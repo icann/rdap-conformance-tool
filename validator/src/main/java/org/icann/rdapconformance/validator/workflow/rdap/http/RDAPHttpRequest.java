@@ -880,10 +880,21 @@ public class RDAPHttpRequest {
             ? getDefaultIPv6Address()
             : getDefaultIPv4Address();
 
-        // If local bind IP is null, treat as unknown host
+        // No local source address for this stack (e.g. a container without IPv6 egress): the
+        // server cannot be reached, so report it instead of failing silently.
         if (localBindIp == null) {
-            tracker.completeTrackingById(trackingId, ZERO, ConnectionStatus.UNKNOWN_HOST);
-            return new SimpleHttpResponse(trackingId, ZERO, EMPTY_STRING, originalUri, new Header[ZERO]);
+            logger.warn("No local {} source address available; cannot connect to {}",
+                protocol, remoteAddress.getHostAddress());
+            qctx.setServerIpAddress(remoteAddress.getHostAddress());
+            qctx.setHttpMethod(method);
+            tracker.updateIPAddressById(trackingId, remoteAddress.getHostAddress());
+            if (canRecordError) {
+                qctx.addError(ZERO, -13007, "no response available", "Failed to connect to server.");
+            }
+            tracker.completeTrackingById(trackingId, ZERO, ConnectionStatus.CONNECTION_FAILED);
+            SimpleHttpResponse resp = new SimpleHttpResponse(trackingId, ZERO, EMPTY_STRING, originalUri, new Header[ZERO]);
+            resp.setConnectionStatusCode(ConnectionStatus.CONNECTION_FAILED);
+            return resp;
         }
 
         // Special case: if remote is 127.0.0.1, bind to 127.0.0.1

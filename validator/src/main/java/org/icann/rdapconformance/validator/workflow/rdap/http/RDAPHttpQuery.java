@@ -361,7 +361,15 @@ public class RDAPHttpQuery implements RDAPQuery {
             // if we exit the loop without a redirect, we have a final response
             httpResponse = response;
         } catch (Exception e) {
-            logger.debug("Exception when making HTTP request", e);
+            // Failures inside the HTTP exchange are classified by RDAPHttpRequest; anything that
+            // escapes to here happened before a connection was attempted and was not reported.
+            logger.warn("Exception when making HTTP request to {}", currentUri, e);
+            isQuerySuccessful = false;
+            this.setErrorStatus(ConnectionStatus.CONNECTION_FAILED);
+            if (queryContext != null) {
+                queryContext.addError(ZERO, -13007, "no response available", "Failed to connect to server.");
+                queryContext.getConnectionTracker().updateCurrentConnection(ConnectionStatus.CONNECTION_FAILED);
+            }
         }
     }
 
