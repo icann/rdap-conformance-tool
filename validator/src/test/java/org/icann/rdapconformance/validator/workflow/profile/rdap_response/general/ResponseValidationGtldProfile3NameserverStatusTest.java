@@ -7,8 +7,8 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidatio
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.json.JSONArray;
-import org.testng.annotations.BeforeMethod;
-import org.testng.annotations.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class ResponseValidationGtldProfile3NameserverStatusTest extends ProfileJsonValidationTestBase {
 
@@ -18,7 +18,7 @@ public class ResponseValidationGtldProfile3NameserverStatusTest extends ProfileJ
         super("/validators/nameserver/valid.json", "gtldProfile3NameserverStatus_Validation");
     }
 
-    @BeforeMethod
+    @BeforeEach
     public void setUp() throws IOException {
         super.setUp();
         queryContext.setQueryType(RDAPQueryType.NAMESERVER);

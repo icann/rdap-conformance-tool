@@ -5,7 +5,7 @@ import java.util.Map;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.json.JSONArray;
-import org.testng.annotations.Test;
+import org.junit.jupiter.api.Test;
 
 public class ResponseValidationGtldProfile3TelUriTest extends ProfileJsonValidationTestBase {
 

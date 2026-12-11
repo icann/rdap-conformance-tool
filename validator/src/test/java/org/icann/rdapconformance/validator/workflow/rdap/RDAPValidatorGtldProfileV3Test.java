@@ -20,8 +20,8 @@ import org.icann.rdapconformance.validator.workflow.profile.rdap_response.genera
 import org.icann.rdapconformance.validator.workflow.profile.rdap_response.general.ResponseValidationGtldProfile3TelUri;
 import org.icann.rdapconformance.validator.workflow.profile.rdap_response.general.ResponseValidationGtldProfile3TelUriSyntax;
 import org.icann.rdapconformance.validator.workflow.profile.tig_section.general.TigValidation1Dot3_2024;
-import org.testng.annotations.BeforeMethod;
-import org.testng.annotations.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class RDAPValidatorGtldProfileV3Test {
 
@@ -29,7 +29,7 @@ public class RDAPValidatorGtldProfileV3Test {
     private RDAPValidatorConfiguration config;
     private RDAPValidator validator;
 
-    @BeforeMethod
+    @BeforeEach
     public void setUp() {
         queryContext = mock(QueryContext.class, RETURNS_DEEP_STUBS);
         config = mock(RDAPValidatorConfiguration.class);

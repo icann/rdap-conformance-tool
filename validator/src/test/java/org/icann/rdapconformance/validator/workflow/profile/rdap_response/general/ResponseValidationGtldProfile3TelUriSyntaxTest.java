@@ -16,8 +16,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 import org.mockito.ArgumentCaptor;
-import org.testng.annotations.DataProvider;
-import org.testng.annotations.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.Test;
 
 public class ResponseValidationGtldProfile3TelUriSyntaxTest extends ProfileJsonValidationTestBase {
 
@@ -39,8 +40,7 @@ public class ResponseValidationGtldProfile3TelUriSyntaxTest extends ProfileJsonV
         return List.of("tel", Map.of("type", type), "uri", value);
     }
 
-    @DataProvider
-    public Object[][] invalidValues() {
+    public static Object[][] invalidValues() {
         return new Object[][] {
             {"+1.9999999999"},            // missing scheme
             {"tel:"},                     // empty number
@@ -52,7 +52,8 @@ public class ResponseValidationGtldProfile3TelUriSyntaxTest extends ProfileJsonV
         };
     }
 
-    @Test(dataProvider = "invalidValues")
+    @ParameterizedTest
+    @MethodSource("invalidValues")
     public void testValidate_InvalidTelUri_AddResult66007(Object value) {
         List<Object> tel = tel("voice", value);
         replaceValue(TEL_JPATH, tel);
@@ -66,8 +67,7 @@ public class ResponseValidationGtldProfile3TelUriSyntaxTest extends ProfileJsonV
         validate(-66007, TEL_POINTER + ":" + new JSONArray(tel), MESSAGE);
     }
 
-    @DataProvider
-    public Object[][] validValues() {
+    public static Object[][] validValues() {
         return new Object[][] {
             {"tel:+1-201-555-0123;ext=1234"},         // global number with extension
             {"tel:7042;phone-context=example.com"},   // local number with phone-context
@@ -79,7 +79,8 @@ public class ResponseValidationGtldProfile3TelUriSyntaxTest extends ProfileJsonV
         };
     }
 
-    @Test(dataProvider = "validValues")
+    @ParameterizedTest
+    @MethodSource("validValues")
     public void testValidate_ValidTelUri_Ok(String value) {
         replaceValue(TEL_JPATH, tel("fax", value));
         validate();

@@ -682,7 +682,7 @@ public class RDAPHttpQueryTest extends HttpTestingUtils {
     public void test_WithHttpsExpiredCertificate_GtldProfileV3_Reports13011And66009() {
         // Drives the real request path against a server with an expired leaf certificate.
         if (System.getenv("GITHUB_ACTIONS") != null || System.getenv("CI") != null) {
-            throw new SkipException("Skipping external SSL test in CI environment");
+            throw new TestAbortedException("Skipping external SSL test in CI environment");
         }
         String url = "https://expired.badssl.com";
         doReturn(URI.create(url)).when(config).getUri();
@@ -693,7 +693,7 @@ public class RDAPHttpQueryTest extends HttpTestingUtils {
         assertThat(rdapHttpQuery.run()).isFalse();
         ConformanceError actual = rdapHttpQuery.getErrorStatus();
         if (actual == ConnectionStatus.HANDSHAKE_FAILED) {
-            throw new SkipException("Skipping: TLS handshake failed before certificate evaluation "
+            throw new TestAbortedException("Skipping: TLS handshake failed before certificate evaluation "
                 + "(likely VPN/proxy/network interception of external endpoint " + url + ")");
         }
         assertThat(actual).isEqualTo(ConnectionStatus.EXPIRED_CERTIFICATE);

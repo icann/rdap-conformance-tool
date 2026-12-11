@@ -12,8 +12,8 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import org.testng.annotations.BeforeMethod;
-import org.testng.annotations.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class ResponseValidationGtldProfile3EntitySearchTest extends ProfileJsonValidationTestBase {
 
@@ -25,7 +25,7 @@ public class ResponseValidationGtldProfile3EntitySearchTest extends ProfileJsonV
         super("/validators/profile/rdapConformance/valid.json", "gtldProfile3EntitySearch_Validation");
     }
 
-    @BeforeMethod
+    @BeforeEach
     public void setUp() throws IOException {
         super.setUp();
         httpResponse = mock(HttpResponse.class);

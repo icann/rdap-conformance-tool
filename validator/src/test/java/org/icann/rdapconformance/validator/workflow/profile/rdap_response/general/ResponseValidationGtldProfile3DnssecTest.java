@@ -13,7 +13,7 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.mockito.ArgumentCaptor;
-import org.testng.annotations.Test;
+import org.junit.jupiter.api.Test;
 
 public class ResponseValidationGtldProfile3DnssecTest extends ProfileValidationTestBase {
 

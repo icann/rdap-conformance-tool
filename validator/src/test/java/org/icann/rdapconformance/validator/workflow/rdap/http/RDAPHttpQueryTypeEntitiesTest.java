@@ -4,13 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.http.RDAPHttpQueryTypeProcessor.RDAPHttpQueryType;
-import org.testng.annotations.DataProvider;
-import org.testng.annotations.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.Test;
 
 public class RDAPHttpQueryTypeEntitiesTest {
 
-    @DataProvider(name = "entitySearchUris")
-    public Object[][] entitySearchUris() {
+    public static Object[][] entitySearchUris() {
         return new Object[][] {
             {"https://rdap.example/entities?fn=John", "John"},
             {"https://rdap.example/entities?fn=John%20Doe", "John%20Doe"},
@@ -19,7 +19,8 @@ public class RDAPHttpQueryTypeEntitiesTest {
         };
     }
 
-    @Test(dataProvider = "entitySearchUris")
+    @ParameterizedTest
+    @MethodSource("entitySearchUris")
     public void entitySearch_isDetectedAsEntities(String uri, String expectedValue) {
         RDAPHttpQueryType type = RDAPHttpQueryType.getType(uri);
 

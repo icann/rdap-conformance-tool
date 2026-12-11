@@ -17,8 +17,8 @@ import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import org.testng.annotations.BeforeMethod;
-import org.testng.annotations.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Uses a real {@link RDAPValidatorResults} (not a mock) because the nested entity schema
@@ -35,7 +35,7 @@ public class ResponseValidationGtldProfile3EntitySearchResultsTest {
     private JSONObject jsonObject;
     private JSONObject validEntity;
 
-    @BeforeMethod
+    @BeforeEach
     public void setUp() throws IOException {
         RDAPValidatorConfiguration config = mock(RDAPValidatorConfiguration.class);
         doReturn(true).when(config).isGtldRegistrar();
