@@ -51,6 +51,17 @@ public class JpathUtilTest {
     }
 
     @Test
+    public void testJsonNodeOverloads() {
+        tools.jackson.databind.JsonNode node = org.icann.rdapconformance.validator.json.RdapJson.parse(
+            "{\"a\":[{\"b\":1},{\"b\":2}]}");
+
+        assertThat(jpathUtil.getPointerFromJPath(node, "$.a[*].b"))
+            .containsExactlyInAnyOrder("#/a/0/b", "#/a/1/b");
+        assertThat(jpathUtil.exists(node, "$.a[1]")).isTrue();
+        assertThat(jpathUtil.exists(node, "$.a[2]")).isFalse();
+    }
+
+    @Test
     public void testExists_JSONObject_ExistingPath() {
         boolean exists = jpathUtil.exists(testJsonObject, "$.name");
         

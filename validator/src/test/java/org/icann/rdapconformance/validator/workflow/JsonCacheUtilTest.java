@@ -48,6 +48,22 @@ public class JsonCacheUtilTest {
   }
 
   @Test
+  public void testGetCachedJsonNodeReturnsSameInstance() {
+    String json = "{\"key\":\"value\",\"number\":123}";
+
+    tools.jackson.databind.JsonNode node1 = JsonCacheUtil.getCachedJsonNode(json);
+    tools.jackson.databind.JsonNode node2 = JsonCacheUtil.getCachedJsonNode(json);
+
+    assertThat(node1).isSameAs(node2);
+    assertThat(node1.get("key").asString()).isEqualTo("value");
+    assertThat(JsonCacheUtil.getCachedJsonNode("[1,2]").isArray()).isTrue();
+    assertThatThrownBy(() -> JsonCacheUtil.getCachedJsonNode("{\"a\":1,\"a\":2}"))
+        .isInstanceOf(RuntimeException.class);
+    assertThatThrownBy(() -> JsonCacheUtil.getCachedJsonNode(""))
+        .isInstanceOf(RuntimeException.class);
+  }
+
+  @Test
   public void testGetCachedJsonObjectReturnsSameInstance() {
     String json = "{\"key\":\"value\",\"number\":123}";
     
