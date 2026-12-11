@@ -20,15 +20,15 @@ import org.icann.rdapconformance.validator.workflow.rdap.HttpTestingUtils;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
 import org.icann.rdapconformance.validator.workflow.rdap.ValidationTest;
-import org.testng.annotations.BeforeMethod;
-import org.testng.annotations.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class DomainCaseFoldingValidationTest extends HttpTestingUtils implements ValidationTest {
 
   private RDAPValidatorResults results;
   private HttpResponse<String> httpsResponse;
 
-  @BeforeMethod
+  @BeforeEach
   public void setUp() {
     super.setUp();
     results = mock(RDAPValidatorResults.class); // Mock results for verify() calls
@@ -575,6 +575,291 @@ public class DomainCaseFoldingValidationTest extends HttpTestingUtils implements
 
     // Should PASS — only the link "value" differs, which must be ignored
     validateOk(results);
+  }
+
+  private static final String LINK_TEMPLATE = "{\"objectClassName\":\"domain\",\"ldhName\":\"test.example\","
+      + "\"notices\":[{\"title\":\"T\",\"links\":[{\"value\":\"%s\",\"rel\":\"%s\",\"href\":\"%s\",\"type\":\"%s\"}]}],"
+      + "\"links\":[{\"value\":\"%s\",\"rel\":\"%s\",\"href\":\"%s\",\"type\":\"%s\"}]}";
+
+  private static com.fasterxml.jackson.databind.JsonNode linkJson(String value, String rel, String href, String type)
+      throws Exception {
+    return new com.fasterxml.jackson.databind.ObjectMapper().readTree(String.format(LINK_TEMPLATE,
+        value, rel, href, type, value, rel, href, type));
+  }
+
+  @Test
+  public void testLinkComparator_ValueDiffers_ShouldPass() throws Exception {
+    DomainCaseFoldingValidation.CaseFoldingJsonComparator comparator =
+        new DomainCaseFoldingValidation.CaseFoldingJsonComparator();
+
+    assertThat(comparator.compare(
+        linkJson("https://orbot.example/x", "self", "https://rdap.example.com/domain/test.example", "application/rdap+json"),
+        linkJson("https://orkut.example/y", "self", "https://rdap.example.com/domain/test.example", "application/rdap+json")))
+        .isZero();
+  }
+
+  @Test
+  public void testLinkComparator_HrefRelTypeCaseOnly_ShouldPass() throws Exception {
+    DomainCaseFoldingValidation.CaseFoldingJsonComparator comparator =
+        new DomainCaseFoldingValidation.CaseFoldingJsonComparator();
+
+    assertThat(comparator.compare(
+        linkJson("orbot", "self", "https://rdap.example.com/domain/test.example", "application/rdap+json"),
+        linkJson("orkut", "SELF", "https://RDAP.example.com/domain/tEsT.ExAmPlE", "Application/RDAP+JSON")))
+        .isZero();
+  }
+
+  @Test
+  public void testLinkComparator_HrefTextDiffers_ShouldPass() throws Exception {
+    DomainCaseFoldingValidation.CaseFoldingJsonComparator comparator =
+        new DomainCaseFoldingValidation.CaseFoldingJsonComparator();
+
+    // "href" is ignored entirely (confirmed by Andy Newton)
+    assertThat(comparator.compare(
+        linkJson("orbot", "self", "https://rdap.example.com/domain/test.example", "application/rdap+json"),
+        linkJson("orbot", "self", "https://rdap.example.com/domain/other.example", "application/rdap+json")))
+        .isZero();
+  }
+
+  @Test
+  public void testLinkComparator_RelTextDiffers_ShouldFail() throws Exception {
+    DomainCaseFoldingValidation.CaseFoldingJsonComparator comparator =
+        new DomainCaseFoldingValidation.CaseFoldingJsonComparator();
+
+    assertThat(comparator.compare(
+        linkJson("orbot", "self", "https://rdap.example.com/domain/test.example", "application/rdap+json"),
+        linkJson("orbot", "related", "https://rdap.example.com/domain/test.example", "application/rdap+json")))
+        .isNotZero();
+  }
+
+  @Test
+  public void testDoValidate_LinkValueOrbotVsOrkut_ShouldPass() throws Exception {
+    WireMockConfiguration wmConfig = wireMockConfig().dynamicHttpsPort().bindAddress(WIREMOCK_HOST);
+    prepareWiremock(wmConfig);
+
+    String href = "https://rdap.example.com/domain/test.example";
+    givenUri("http");
+    doReturn(config.getUri()).when(httpsResponse).uri();
+    doReturn(200).when(httpsResponse).statusCode();
+    doReturn(String.format(LINK_TEMPLATE, "orbot", "self", href, "application/rdap+json",
+        "orbot", "self", href, "application/rdap+json")).when(httpsResponse).body();
+
+    stubFor(get(urlEqualTo("/domain/tEsT.ExAmPlE"))
+        .withScheme("http")
+        .willReturn(aResponse()
+            .withStatus(200)
+            .withHeader("Content-Type", "application/rdap+json")
+            .withBody(String.format(LINK_TEMPLATE, "orkut", "self", href, "application/rdap+json",
+                "orkut", "self", href, "application/rdap+json"))));
+
+    validateOk(results);
+  }
+
+  @Test
+  public void testDoValidate_LinkHrefTextDiffers_ShouldPass() throws Exception {
+    WireMockConfiguration wmConfig = wireMockConfig().dynamicHttpsPort().bindAddress(WIREMOCK_HOST);
+    prepareWiremock(wmConfig);
+
+    givenUri("http");
+    doReturn(config.getUri()).when(httpsResponse).uri();
+    doReturn(200).when(httpsResponse).statusCode();
+    doReturn(String.format(LINK_TEMPLATE,
+        "orbot", "self", "https://rdap.example.com/domain/test.example", "application/rdap+json",
+        "orbot", "self", "https://rdap.example.com/domain/test.example", "application/rdap+json"))
+        .when(httpsResponse).body();
+
+    stubFor(get(urlEqualTo("/domain/tEsT.ExAmPlE"))
+        .withScheme("http")
+        .willReturn(aResponse()
+            .withStatus(200)
+            .withHeader("Content-Type", "application/rdap+json")
+            .withBody(String.format(LINK_TEMPLATE,
+                "orbot", "self", "https://rdap.example.com/domain/test.example", "application/rdap+json",
+                "orbot", "self", "https://rdap.example.com/domain/other.example", "application/rdap+json"))));
+
+    // Should PASS — link "href" is ignored entirely
+    validateOk(results);
+  }
+
+  @Test
+  public void testDoValidate_LinkRelTextDiffers_ShouldFail() throws Exception {
+    WireMockConfiguration wmConfig = wireMockConfig().dynamicHttpsPort().bindAddress(WIREMOCK_HOST);
+    prepareWiremock(wmConfig);
+
+    String caseFoldedPath = "/domain/tEsT.ExAmPlE";
+    String href = "https://rdap.example.com/domain/test.example";
+    givenUri("http");
+    doReturn(config.getUri()).when(httpsResponse).uri();
+    doReturn(200).when(httpsResponse).statusCode();
+    doReturn(String.format(LINK_TEMPLATE, "orbot", "self", href, "application/rdap+json",
+        "orbot", "self", href, "application/rdap+json")).when(httpsResponse).body();
+
+    stubFor(get(urlEqualTo(caseFoldedPath))
+        .withScheme("http")
+        .willReturn(aResponse()
+            .withStatus(200)
+            .withHeader("Content-Type", "application/rdap+json")
+            .withBody(String.format(LINK_TEMPLATE, "orbot", "self", href, "application/rdap+json",
+                "orbot", "related", href, "application/rdap+json"))));
+
+    validateNotOk(results,
+        -10403, config.getUri().resolve(caseFoldedPath).toString(),
+        "RDAP responses do not match when handling domain label case folding.");
+  }
+
+  // ---------------------------------------------------------------------------
+  // Coverage: null response, invalid JSON, relative redirect, redirect statuses
+  // ---------------------------------------------------------------------------
+
+  private static final String MISMATCH_MESSAGE =
+      "RDAP responses do not match when handling domain label case folding.";
+
+  @Test
+  public void testDoValidateNoRedirectsAllowedNullResponseShouldFail() {
+    WireMockConfiguration wmConfig = wireMockConfig().dynamicHttpsPort().bindAddress(WIREMOCK_HOST);
+    prepareWiremock(wmConfig);
+
+    givenUri("http");
+    doReturn(0).when(config).getMaxRedirects();
+    doReturn(config.getUri()).when(httpsResponse).uri();
+    doReturn(200).when(httpsResponse).statusCode();
+    doReturn(RDAP_RESPONSE).when(httpsResponse).body();
+
+    // maxRedirects == 0 -> no request is made -> null response
+    validateNotOk(results, -10403,
+        config.getUri().resolve("/domain/tEsT.ExAmPlE").toString(), MISMATCH_MESSAGE);
+  }
+
+  @Test
+  public void testDoValidateInvalidJsonShouldFail() {
+    WireMockConfiguration wmConfig = wireMockConfig().dynamicHttpsPort().bindAddress(WIREMOCK_HOST);
+    prepareWiremock(wmConfig);
+
+    String caseFoldedPath = "/domain/tEsT.ExAmPlE";
+    givenUri("http");
+    doReturn(config.getUri()).when(httpsResponse).uri();
+    doReturn(200).when(httpsResponse).statusCode();
+    doReturn(RDAP_RESPONSE).when(httpsResponse).body();
+
+    stubFor(get(urlEqualTo(caseFoldedPath))
+        .withScheme("http")
+        .willReturn(aResponse()
+            .withStatus(200)
+            .withHeader("Content-Type", "application/rdap+json")
+            .withBody("{not valid json")));
+
+    validateNotOk(results, -10403,
+        config.getUri().resolve(caseFoldedPath).toString(), MISMATCH_MESSAGE);
+  }
+
+  @Test
+  public void testRedirectHandlingRelativeLocationShouldPass() {
+    WireMockConfiguration wmConfig = wireMockConfig().dynamicHttpsPort().bindAddress(WIREMOCK_HOST);
+    prepareWiremock(wmConfig);
+
+    givenUri("http");
+    doReturn(config.getUri()).when(httpsResponse).uri();
+    doReturn(200).when(httpsResponse).statusCode();
+    doReturn(RDAP_RESPONSE).when(httpsResponse).body();
+
+    stubFor(get(urlEqualTo("/domain/tEsT.ExAmPlE"))
+        .withScheme("http")
+        .willReturn(aResponse()
+            .withStatus(307)
+            .withHeader("Location", "/domain/test.example")));
+    stubFor(get(urlEqualTo("/domain/test.example"))
+        .withScheme("http")
+        .willReturn(aResponse()
+            .withStatus(200)
+            .withHeader("Content-Type", "application/rdap+json")
+            .withBody(RDAP_RESPONSE)));
+
+    validateOk(results);
+  }
+
+  @Test
+  public void testIsRedirectStatusAllCodes() throws Exception {
+    DomainCaseFoldingValidation validator =
+        new DomainCaseFoldingValidation(httpsResponse, queryContext, RDAPQueryType.DOMAIN);
+    java.lang.reflect.Method m =
+        DomainCaseFoldingValidation.class.getDeclaredMethod("isRedirectStatus", int.class);
+    m.setAccessible(true);
+
+    for (int code : new int[] {301, 302, 303, 307, 308}) {
+      assertThat((boolean) m.invoke(validator, code)).as("status %d", code).isTrue();
+    }
+    for (int code : new int[] {200, 304, 404}) {
+      assertThat((boolean) m.invoke(validator, code)).as("status %d", code).isFalse();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Coverage: CaseFoldingJsonComparator edge cases
+  // ---------------------------------------------------------------------------
+
+  private static com.fasterxml.jackson.databind.JsonNode json(String s) throws Exception {
+    return new com.fasterxml.jackson.databind.ObjectMapper().readTree(s);
+  }
+
+  private static int cmp(String a, String b) throws Exception {
+    return new DomainCaseFoldingValidation.CaseFoldingJsonComparator().compare(json(a), json(b));
+  }
+
+  @Test
+  public void testComparatorLinksNotArrayUsesGenericComparison() throws Exception {
+    assertThat(cmp("{\"links\":\"A\"}", "{\"links\":\"a\"}"))
+        .as("non-array links compared case-insensitively").isZero();
+    assertThat(cmp("{\"links\":[\"x\"]}", "{\"links\":\"x\"}"))
+        .as("array vs non-array links").isNotZero();
+  }
+
+  @Test
+  public void testComparatorArraysDifferentSizeShouldFail() throws Exception {
+    assertThat(cmp("[{\"a\":1},{\"a\":2}]", "[{\"a\":1}]"))
+        .as("generic arrays of different size").isNotZero();
+    assertThat(cmp("{\"links\":[{\"rel\":\"self\"},{\"rel\":\"about\"}]}",
+        "{\"links\":[{\"rel\":\"self\"}]}"))
+        .as("links arrays of different size").isNotZero();
+  }
+
+  @Test
+  public void testComparatorArraysUnmatchedElementShouldFail() throws Exception {
+    assertThat(cmp("[{\"a\":1},{\"a\":2}]", "[{\"a\":2},{\"a\":3}]"))
+        .as("arrays with an unmatched element").isNotZero();
+    assertThat(cmp("[{\"a\":1},{\"a\":2}]", "[{\"a\":2},{\"a\":1}]"))
+        .as("same elements in different order").isZero();
+  }
+
+  @Test
+  public void testComparatorNonObjectLinks() throws Exception {
+    assertThat(cmp("{\"links\":[\"ABC\"]}", "{\"links\":[\"abc\"]}"))
+        .as("text links differing only by case").isZero();
+    assertThat(cmp("{\"links\":[{\"rel\":\"x\"}]}", "{\"links\":[\"x\"]}"))
+        .as("object link vs text link").isNotZero();
+    assertThat(cmp("{\"links\":[\"x\"]}", "{\"links\":[{\"rel\":\"x\"}]}"))
+        .as("text link vs object link").isNotZero();
+  }
+
+  @Test
+  public void testComparatorOtherLinkPropertyDiffersShouldFail() throws Exception {
+    assertThat(cmp("{\"links\":[{\"rel\":\"self\",\"title\":\"A\"}]}",
+        "{\"links\":[{\"rel\":\"self\",\"title\":\"B\"}]}"))
+        .as("links with different title").isNotZero();
+  }
+
+  @Test
+  public void testComparatorMissingOrNullRelAndType() throws Exception {
+    assertThat(cmp("{\"links\":[{\"title\":\"t\"}]}", "{\"links\":[{\"title\":\"t\"}]}"))
+        .as("rel/type absent on both sides").isZero();
+    assertThat(cmp("{\"links\":[{\"rel\":null,\"title\":\"t\"}]}",
+        "{\"links\":[{\"title\":\"t\"}]}"))
+        .as("rel null vs rel absent").isZero();
+    assertThat(cmp("{\"links\":[{\"title\":\"t\"}]}",
+        "{\"links\":[{\"rel\":\"self\",\"title\":\"t\"}]}"))
+        .as("rel absent only on first link").isNotZero();
+    assertThat(cmp("{\"links\":[{\"rel\":\"self\",\"title\":\"t\"}]}",
+        "{\"links\":[{\"title\":\"t\"}]}"))
+        .as("rel absent only on second link").isNotZero();
   }
 
 }

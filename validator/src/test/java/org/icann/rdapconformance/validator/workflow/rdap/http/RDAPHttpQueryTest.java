@@ -20,11 +20,13 @@ import java.security.Security;
 
 import org.icann.rdapconformance.validator.ConformanceError;
 import org.mockito.Mockito;
-import org.testng.SkipException;
-import org.testng.annotations.BeforeMethod;
-import org.testng.annotations.DataProvider;
-import org.testng.annotations.Ignore;
-import org.testng.annotations.Test;
+import org.opentest4j.TestAbortedException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 import org.mockito.MockedStatic;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -41,7 +43,6 @@ import java.net.InetAddress;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.lang.reflect.Method;
 import java.net.URI;
 import java.net.http.HttpHeaders;
 import java.util.Optional;
@@ -69,13 +70,11 @@ public class RDAPHttpQueryTest extends HttpTestingUtils {
     private RDAPHttpQuery rdapHttpQuery;
     private QueryContext queryContext;
 
-    @DataProvider(name = "fault")
     public static Object[][] serverFault() {
         return new Object[][]{{Fault.EMPTY_RESPONSE}, {Fault.RANDOM_DATA_THEN_CLOSE}, {Fault.MALFORMED_RESPONSE_CHUNK},
             {Fault.CONNECTION_RESET_BY_PEER}};
     }
 
-    @DataProvider(name = "tlsErrors")
     public static Object[][] serverTlsErrors() {
         // TODO the following data rely on web resources that may change without notice, should create our own certificates, CRL, etc.
         // Note: we have our own certs now, the only issue is the revoked cert. This is kept in case we need to rollback to the original test cases.
@@ -87,11 +86,11 @@ public class RDAPHttpQueryTest extends HttpTestingUtils {
         };
     }
 
-    @BeforeMethod
-    public void setUp(Method method) {
+    @BeforeEach
+    public void setUp(TestInfo testInfo) {
         super.setUp();
         WireMockConfiguration wmConfig = wireMockConfig().dynamicHttpsPort().bindAddress(WIREMOCK_HOST);
-        if (method.getName().contains("LocalTrustStore")) {
+        if (testInfo.getTestMethod().orElseThrow().getName().contains("LocalTrustStore")) {
             setHttpsTrustStore(wmConfig);
         }
         prepareWiremock(wmConfig);
@@ -114,7 +113,7 @@ public class RDAPHttpQueryTest extends HttpTestingUtils {
     }
 
     @Test
-    @Ignore("System properties are not taken into account when launched among other tests, works as a standalone test though")
+    @Disabled("System properties are not taken into account when launched among other tests, works as a standalone test though")
     public void test_WithHttps_LocalTrustStore() {
         givenUri("https");
         stubFor(get(urlEqualTo(REQUEST_PATH)).withPort(wireMockServer.httpsPort())
@@ -127,8 +126,9 @@ public class RDAPHttpQueryTest extends HttpTestingUtils {
         assertThat(rdapHttpQuery.hasNameserverSearchResults()).isFalse();
     }
 
-    @Test(dataProvider = "fault")
-    @Ignore("System properties are not taken into account when launched among other tests, works as a standalone test though")
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("serverFault")
+    @Disabled("System properties are not taken into account when launched among other tests, works as a standalone test though")
     public void test_ServerFaultWithHttps_LocalTrustStore(Fault fault) {
         givenUri("https");
         stubFor(get(urlEqualTo(REQUEST_PATH)).withScheme("https")
@@ -155,8 +155,9 @@ public class RDAPHttpQueryTest extends HttpTestingUtils {
     }
 
 
-    @Ignore
-    @Test(dataProvider = "fault")
+    @Disabled
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("serverFault")
     public void test_ServerFault_ReturnsErrorStatus20(Fault fault) {
         RDAPValidatorResults results = queryContext.getResults();
         results.clear();
@@ -534,17 +535,16 @@ public class RDAPHttpQueryTest extends HttpTestingUtils {
                                                                   .build(queryContext));
     }
 
-    @DataProvider(name = "clientErrorStatusCodes")
     public static Object[][] clientErrorStatusCodes() {
         return new Object[][]{{400}, {401}, {403}, {409}, {422}, {499}};
     }
 
-    @DataProvider(name = "serverErrorStatusCodes")
     public static Object[][] serverErrorStatusCodes() {
         return new Object[][]{{500}, {502}, {503}, {504}};
     }
 
-    @Test(dataProvider = "clientErrorStatusCodes")
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("clientErrorStatusCodes")
     public void test_ClientErrorStatus_CausesEarlyTermination(int statusCode) {
         RDAPValidatorResults results = queryContext.getResults();
         results.clear();
@@ -567,7 +567,8 @@ public class RDAPHttpQueryTest extends HttpTestingUtils {
                                                                   .build(queryContext));
     }
 
-    @Test(dataProvider = "serverErrorStatusCodes")
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("serverErrorStatusCodes")
     public void test_ServerErrorStatus_ContinuesValidation(int statusCode) {
         RDAPValidatorResults results = queryContext.getResults();
         results.clear();
@@ -640,12 +641,13 @@ public class RDAPHttpQueryTest extends HttpTestingUtils {
     }
 
 
-    @Test(dataProvider = "tlsErrors")
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("serverTlsErrors")
     public void test_WithHttpsCertificateError_ReturnsAppropriateErrorStatus(String url,
                                                                              ConnectionStatus expectedStatus) {
         // Skip in CI due to external dependency and network restrictions
         if (System.getenv("GITHUB_ACTIONS") != null || System.getenv("CI") != null) {
-            throw new SkipException("Skipping external SSL test in CI environment");
+            throw new TestAbortedException("Skipping external SSL test in CI environment");
         }
 
         // These need to be set before the first call to RDAPHttpQuery.run()
@@ -668,7 +670,7 @@ public class RDAPHttpQueryTest extends HttpTestingUtils {
         // remains reproducible for the general public.
         if (actual == ConnectionStatus.HANDSHAKE_FAILED
                 && expectedStatus != ConnectionStatus.HANDSHAKE_FAILED) {
-            throw new SkipException(
+            throw new TestAbortedException(
                     "Skipping: TLS handshake failed before certificate evaluation "
                             + "(likely VPN/proxy/network interception of external endpoint " + url + ")");
         }
@@ -1307,6 +1309,234 @@ public class RDAPHttpQueryTest extends HttpTestingUtils {
             // The redirect to fd12:3456:789a::1 (ULA) should be blocked
             List<URI> redirects = rdapHttpQuery.getRedirects();
             assertThat(redirects).isEmpty();
+        }
+    }
+
+    @Test
+    public void test_RedirectToPublicIPInConfiguredBlockedCidr_IsBlocked() throws Exception {
+        queryContext.getResults().clear();
+
+        URI uri1 = URI.create("http://external.example.com/domain/test.example");
+        // TEST-NET-1 (RFC 5737): globally "public" as far as the JDK is concerned
+        URI orgUri = URI.create("http://192.0.2.77/internal/acl-protected");
+
+        doReturn(uri1).when(config).getUri();
+        rdapHttpQuery.ssrfProtectionEnabled = true;
+        queryContext.setSsrfBlockedCidrs(List.of("192.0.2.0/24", "2001:db8::/32"));
+
+        RDAPHttpRequest.SimpleHttpResponse response1 = mock(RDAPHttpRequest.SimpleHttpResponse.class);
+        when(response1.statusCode()).thenReturn(REDIRECT);
+        when(response1.body()).thenReturn("");
+        when(response1.uri()).thenReturn(uri1);
+        when(response1.headers()).thenReturn(
+                HttpHeaders.of(Map.of(LOCATION, List.of(orgUri.toString())), (k, v) -> true));
+        when(response1.getConnectionStatusCode()).thenReturn(ConnectionStatus.SUCCESS);
+
+        try (MockedStatic<RDAPHttpRequest> mockedStatic = mockStatic(RDAPHttpRequest.class)) {
+            mockedStatic.when(() -> RDAPHttpRequest.makeRequest(
+                            any(QueryContext.class), eq(uri1), anyInt(), eq("GET"), eq(true)))
+                    .thenReturn(response1);
+
+            rdapHttpQuery.run();
+
+            assertThat(rdapHttpQuery.getRedirects()).isEmpty();
+        }
+    }
+
+    @Test
+    public void test_RedirectToPublicIPv6InConfiguredBlockedCidr_IsBlocked() throws Exception {
+        queryContext.getResults().clear();
+
+        URI uri1 = URI.create("http://external.example.com/domain/test.example");
+        URI orgUri = URI.create("http://[2001:db8:0:270::173]/internal");
+
+        doReturn(uri1).when(config).getUri();
+        rdapHttpQuery.ssrfProtectionEnabled = true;
+        queryContext.setSsrfBlockedCidrs(List.of("2001:db8::/32"));
+
+        RDAPHttpRequest.SimpleHttpResponse response1 = mock(RDAPHttpRequest.SimpleHttpResponse.class);
+        when(response1.statusCode()).thenReturn(REDIRECT);
+        when(response1.body()).thenReturn("");
+        when(response1.uri()).thenReturn(uri1);
+        when(response1.headers()).thenReturn(
+                HttpHeaders.of(Map.of(LOCATION, List.of(orgUri.toString())), (k, v) -> true));
+        when(response1.getConnectionStatusCode()).thenReturn(ConnectionStatus.SUCCESS);
+
+        try (MockedStatic<RDAPHttpRequest> mockedStatic = mockStatic(RDAPHttpRequest.class)) {
+            mockedStatic.when(() -> RDAPHttpRequest.makeRequest(
+                            any(QueryContext.class), eq(uri1), anyInt(), eq("GET"), eq(true)))
+                    .thenReturn(response1);
+
+            rdapHttpQuery.run();
+
+            assertThat(rdapHttpQuery.getRedirects()).isEmpty();
+        }
+    }
+
+    @Test
+    public void test_RedirectToPublicIPInConfiguredBlockedCidr_AllowlistTakesPrecedence() throws Exception {
+        queryContext.getResults().clear();
+
+        URI uri1 = URI.create("http://external.example.com/domain/test.example");
+        URI qaUri = URI.create("http://192.0.2.77/domain/test.example");
+
+        doReturn(uri1).when(config).getUri();
+        rdapHttpQuery.ssrfProtectionEnabled = true;
+        queryContext.setSsrfBlockedCidrs(List.of("192.0.2.0/24"));
+        queryContext.addSsrfAllowedHost("192.0.2.77");
+
+        RDAPHttpRequest.SimpleHttpResponse response1 = mock(RDAPHttpRequest.SimpleHttpResponse.class);
+        when(response1.statusCode()).thenReturn(REDIRECT);
+        when(response1.body()).thenReturn("");
+        when(response1.uri()).thenReturn(uri1);
+        when(response1.headers()).thenReturn(
+                HttpHeaders.of(Map.of(LOCATION, List.of(qaUri.toString())), (k, v) -> true));
+        when(response1.getConnectionStatusCode()).thenReturn(ConnectionStatus.SUCCESS);
+
+        RDAPHttpRequest.SimpleHttpResponse response2 = mock(RDAPHttpRequest.SimpleHttpResponse.class);
+        when(response2.statusCode()).thenReturn(200);
+        when(response2.body()).thenReturn(RDAP_RESPONSE);
+        when(response2.uri()).thenReturn(qaUri);
+        when(response2.headers()).thenReturn(
+                HttpHeaders.of(Map.of("Content-Type", List.of("application/rdap+json")), (k, v) -> true));
+        when(response2.getConnectionStatusCode()).thenReturn(ConnectionStatus.SUCCESS);
+
+        try (MockedStatic<RDAPHttpRequest> mockedStatic = mockStatic(RDAPHttpRequest.class)) {
+            mockedStatic.when(() -> RDAPHttpRequest.makeRequest(
+                            any(QueryContext.class), eq(uri1), anyInt(), eq("GET"), eq(true)))
+                    .thenReturn(response1);
+            mockedStatic.when(() -> RDAPHttpRequest.makeRequest(
+                            any(QueryContext.class), eq(qaUri), anyInt(), eq("GET"), eq(true)))
+                    .thenReturn(response2);
+
+            rdapHttpQuery.run();
+
+            assertThat(rdapHttpQuery.getRedirects()).containsExactly(qaUri);
+        }
+    }
+
+    /**
+     * Allowlist entries are stored as hostnames; the redirect gate must honour them by name
+     * even when every address the name resolves to is private or inside a blocked CIDR.
+     */
+    /**
+     * Redirect to a hostname on the hostname blocklist is refused even though the name resolves
+     * to an address that is otherwise allowed; with the same name allowlisted it is followed
+     * (allowlist > hostname blocklist).
+     */
+    @Test
+    public void test_RedirectToBlocklistedHostname_IsBlocked_UnlessAllowlisted() throws Exception {
+        String localName = java.net.InetAddress.getLocalHost().getHostName();
+        boolean resolvable;
+        try {
+            resolvable = java.net.InetAddress.getAllByName(localName).length > 0;
+        } catch (java.net.UnknownHostException e) {
+            resolvable = false;
+        }
+        org.junit.jupiter.api.Assumptions.assumeTrue(
+                !"localhost".equalsIgnoreCase(localName) && resolvable,
+                "No usable local hostname for this test");
+
+        URI uri1 = URI.create("http://external.example.com/domain/test.example");
+        URI blockedUri = URI.create("http://" + localName + "/domain/test.example");
+
+        doReturn(uri1).when(config).getUri();
+        rdapHttpQuery.ssrfProtectionEnabled = true;
+        queryContext.setSsrfProtectionEnabled(true); // hostname policy lives in the context
+        // Let every resolved address through so only the hostname rule can block the hop
+        for (java.net.InetAddress a : java.net.InetAddress.getAllByName(localName)) {
+            queryContext.addSsrfAllowedHost(a.getHostAddress());
+        }
+        queryContext.setSsrfBlockedHosts(List.of(localName));
+
+        RDAPHttpRequest.SimpleHttpResponse response1 = mock(RDAPHttpRequest.SimpleHttpResponse.class);
+        when(response1.statusCode()).thenReturn(REDIRECT);
+        when(response1.body()).thenReturn("");
+        when(response1.uri()).thenReturn(uri1);
+        when(response1.headers()).thenReturn(
+                HttpHeaders.of(Map.of(LOCATION, List.of(blockedUri.toString())), (k, v) -> true));
+        when(response1.getConnectionStatusCode()).thenReturn(ConnectionStatus.SUCCESS);
+
+        RDAPHttpRequest.SimpleHttpResponse response2 = mock(RDAPHttpRequest.SimpleHttpResponse.class);
+        when(response2.statusCode()).thenReturn(200);
+        when(response2.body()).thenReturn(RDAP_RESPONSE);
+        when(response2.uri()).thenReturn(blockedUri);
+        when(response2.headers()).thenReturn(
+                HttpHeaders.of(Map.of("Content-Type", List.of("application/rdap+json")), (k, v) -> true));
+        when(response2.getConnectionStatusCode()).thenReturn(ConnectionStatus.SUCCESS);
+
+        try (MockedStatic<RDAPHttpRequest> mockedStatic = mockStatic(RDAPHttpRequest.class)) {
+            mockedStatic.when(() -> RDAPHttpRequest.makeRequest(
+                            any(QueryContext.class), eq(uri1), anyInt(), eq("GET"), eq(true)))
+                    .thenReturn(response1);
+            mockedStatic.when(() -> RDAPHttpRequest.makeRequest(
+                            any(QueryContext.class), eq(blockedUri), anyInt(), eq("GET"), eq(true)))
+                    .thenReturn(response2);
+
+            queryContext.getResults().clear();
+            rdapHttpQuery.run();
+            assertThat(rdapHttpQuery.getRedirects())
+                    .as("hop to blocklisted hostname must not be followed").isEmpty();
+
+            // Same name allowlisted: the hop is followed again
+            queryContext.addSsrfAllowedHost(localName);
+            queryContext.getResults().clear();
+            rdapHttpQuery.run();
+            assertThat(rdapHttpQuery.getRedirects()).containsExactly(blockedUri);
+        }
+    }
+
+    @Test
+    public void test_RedirectToAllowlistedHostname_IsNotBlocked_EvenIfResolvedIpIsBlocked() throws Exception {
+        String localName = java.net.InetAddress.getLocalHost().getHostName();
+        java.net.InetAddress[] resolved;
+        try {
+            resolved = java.net.InetAddress.getAllByName(localName);
+        } catch (java.net.UnknownHostException e) {
+            resolved = new java.net.InetAddress[0];
+        }
+        org.junit.jupiter.api.Assumptions.assumeTrue(
+                !"localhost".equalsIgnoreCase(localName) && resolved.length > 0,
+                "No usable local hostname for this test");
+
+        queryContext.getResults().clear();
+        URI uri1 = URI.create("http://external.example.com/domain/test.example");
+        URI qaUri = URI.create("http://" + localName + "/domain/test.example");
+
+        doReturn(uri1).when(config).getUri();
+        rdapHttpQuery.ssrfProtectionEnabled = true;
+        // Block every address the name resolves to, then allowlist the name itself
+        queryContext.setSsrfBlockedCidrs(
+                java.util.Arrays.stream(resolved).map(java.net.InetAddress::getHostAddress).toList());
+        queryContext.addSsrfAllowedHost(localName.toUpperCase());
+
+        RDAPHttpRequest.SimpleHttpResponse response1 = mock(RDAPHttpRequest.SimpleHttpResponse.class);
+        when(response1.statusCode()).thenReturn(REDIRECT);
+        when(response1.body()).thenReturn("");
+        when(response1.uri()).thenReturn(uri1);
+        when(response1.headers()).thenReturn(
+                HttpHeaders.of(Map.of(LOCATION, List.of(qaUri.toString())), (k, v) -> true));
+        when(response1.getConnectionStatusCode()).thenReturn(ConnectionStatus.SUCCESS);
+
+        RDAPHttpRequest.SimpleHttpResponse response2 = mock(RDAPHttpRequest.SimpleHttpResponse.class);
+        when(response2.statusCode()).thenReturn(200);
+        when(response2.body()).thenReturn(RDAP_RESPONSE);
+        when(response2.uri()).thenReturn(qaUri);
+        when(response2.headers()).thenReturn(
+                HttpHeaders.of(Map.of("Content-Type", List.of("application/rdap+json")), (k, v) -> true));
+        when(response2.getConnectionStatusCode()).thenReturn(ConnectionStatus.SUCCESS);
+
+        try (MockedStatic<RDAPHttpRequest> mockedStatic = mockStatic(RDAPHttpRequest.class)) {
+            mockedStatic.when(() -> RDAPHttpRequest.makeRequest(
+                            any(QueryContext.class), eq(uri1), anyInt(), eq("GET"), eq(true)))
+                    .thenReturn(response1);
+            mockedStatic.when(() -> RDAPHttpRequest.makeRequest(
+                            any(QueryContext.class), eq(qaUri), anyInt(), eq("GET"), eq(true)))
+                    .thenReturn(response2);
+
+            rdapHttpQuery.run();
+
+            assertThat(rdapHttpQuery.getRedirects()).containsExactly(qaUri);
         }
     }
 

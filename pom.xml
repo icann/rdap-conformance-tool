@@ -24,7 +24,7 @@
     </distributionManagement>
 
     <properties>
-        <rdap-conformance.version>3.1.5</rdap-conformance.version>
+        <rdap-conformance.version>4.0.4</rdap-conformance.version>
 
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
@@ -37,15 +37,15 @@
         <json-smart.version>2.5.2</json-smart.version>
         <dnsjava.version>3.6.3</dnsjava.version>
         <commons-text.version>1.10.0</commons-text.version>
-        <testng.version>7.9.0</testng.version>
+        <junit-jupiter.version>5.11.4</junit-jupiter.version>
         <assertj-core.version>3.27.7</assertj-core.version>
-        <mockito-testng.version>0.5.2</mockito-testng.version>
+        <mockito.version>5.2.0</mockito.version>
         <slf4j-simple.version>2.0.13</slf4j-simple.version>
         <wiremock.version>3.0.3</wiremock.version>
         <jaxb-impl.version>4.0.5</jaxb-impl.version>
         <jaxb.version>4.0.1</jaxb.version>
         <javassist.version>3.25.0-GA</javassist.version>
-        <owasp-html-sanitizer.version>20211018.1</owasp-html-sanitizer.version>
+        <owasp-html-sanitizer.version>20260101.1</owasp-html-sanitizer.version>
         <!-- This allows tests to work under Java 21. Bytebuddy is a dependency
              of mockito, and long story short... updates aren't yet available
              for mockito to use the correct version of ByteBuddy yet.           -->
@@ -157,9 +157,17 @@
 
             <!-- test dependencies -->
             <dependency>
-                <groupId>org.testng</groupId>
-                <artifactId>testng</artifactId>
-                <version>${testng.version}</version>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit-jupiter.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.junit.jupiter</groupId>
+                <artifactId>junit-jupiter</artifactId>
+                <version>${junit-jupiter.version}</version>
                 <scope>test</scope>
             </dependency>
 
@@ -172,8 +180,8 @@
 
             <dependency>
                 <groupId>org.mockito</groupId>
-                <artifactId>mockito-testng</artifactId>
-                <version>${mockito-testng.version}</version>
+                <artifactId>mockito-core</artifactId>
+                <version>${mockito.version}</version>
                 <scope>test</scope>
             </dependency>
 

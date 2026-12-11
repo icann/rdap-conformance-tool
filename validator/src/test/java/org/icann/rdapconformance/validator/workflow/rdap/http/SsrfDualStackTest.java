@@ -19,9 +19,9 @@ import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfigurat
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResultsImpl;
 import org.icann.rdapconformance.validator.schemavalidator.RDAPDatasetServiceMock;
-import org.testng.annotations.AfterMethod;
-import org.testng.annotations.BeforeMethod;
-import org.testng.annotations.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests for the SSRF protocol-scoped check in RDAPHttpRequest.
@@ -47,7 +47,7 @@ public class SsrfDualStackTest {
     private WireMockServer wireMockServer;
     private RDAPValidatorConfiguration config;
 
-    @BeforeMethod
+    @BeforeEach
     public void setUp() {
         config = mock(RDAPValidatorConfiguration.class);
         doReturn(10).when(config).getTimeout();
@@ -59,7 +59,7 @@ public class SsrfDualStackTest {
         wireMockServer.start();
     }
 
-    @AfterMethod
+    @AfterEach
     public void tearDown() {
         if (wireMockServer != null && wireMockServer.isRunning()) {
             wireMockServer.stop();
@@ -156,6 +156,110 @@ public class SsrfDualStackTest {
                 .isEqualTo(ConnectionStatus.UNKNOWN_HOST);
     }
 
+    /**
+     * Public IPv4 that sits inside an operator-configured CIDR (e.g. the organisation's own
+     * address space) must be blocked on the IPv4 round even though the JDK considers it public.
+     */
+    @Test
+    public void ssrf_IPv4Round_PublicIPv4InConfiguredCidr_IsBlocked() throws Exception {
+        URI uri = URI.create("http://" + TEST_HOST + ":" + wireMockServer.port() + REQUEST_PATH);
+        doReturn(uri).when(config).getUri();
+
+        RDAPValidatorResults results = new RDAPValidatorResultsImpl();
+        RDAPDatasetServiceMock datasetService = new RDAPDatasetServiceMock();
+        datasetService.download(true);
+
+        QueryContext qctx = QueryContext.forTesting("", results, config, datasetService);
+        qctx.setSsrfProtectionEnabled(true);
+        qctx.setStackToV4();
+        qctx.setSsrfBlockedCidrs(List.of("192.0.2.0/24"));
+
+        injectDnsResolver(qctx, buildFakeDnsResolver(
+                TEST_HOST, InetAddress.getByName("192.0.2.10"), null));
+
+        HttpResponse<String> response = RDAPHttpRequest.makeRequest(qctx, uri, 5, "GET", false, true);
+        RDAPHttpRequest.SimpleHttpResponse simple = (RDAPHttpRequest.SimpleHttpResponse) response;
+
+        assertThat(simple.statusCode()).isEqualTo(0);
+        assertThat(simple.getConnectionStatusCode()).isEqualTo(ConnectionStatus.UNKNOWN_HOST);
+        assertThat(results.getAll()).anyMatch(r -> r.getCode() == -13007);
+    }
+
+    /**
+     * Public IPv6 inside a configured CIDR is blocked on the IPv6 round — the original
+     * WireMock/2620::/23 gap that --no-ipv6-queries used to work around.
+     */
+    @Test
+    public void ssrf_IPv6Round_PublicIPv6InConfiguredCidr_IsBlocked() throws Exception {
+        URI uri = URI.create("http://" + TEST_HOST + ":" + wireMockServer.port() + REQUEST_PATH);
+        doReturn(uri).when(config).getUri();
+
+        RDAPValidatorResults results = new RDAPValidatorResultsImpl();
+        RDAPDatasetServiceMock datasetService = new RDAPDatasetServiceMock();
+        datasetService.download(true);
+
+        QueryContext qctx = QueryContext.forTesting("", results, config, datasetService);
+        qctx.setSsrfProtectionEnabled(true);
+        qctx.setStackToV6();
+        qctx.setSsrfBlockedCidrs(List.of("2001:db8::/32"));
+
+        injectDnsResolver(qctx, buildFakeDnsResolver(
+                TEST_HOST, null, InetAddress.getByName("2001:db8:0:270::173")));
+
+        HttpResponse<String> response = RDAPHttpRequest.makeRequest(qctx, uri, 5, "GET", false, false);
+        RDAPHttpRequest.SimpleHttpResponse simple = (RDAPHttpRequest.SimpleHttpResponse) response;
+
+        assertThat(simple.statusCode()).isEqualTo(0);
+        assertThat(simple.getConnectionStatusCode()).isEqualTo(ConnectionStatus.UNKNOWN_HOST);
+    }
+
+    /**
+     * --ssrf-allowed-hosts wins over a configured CIDR (QA hosts inside blocked org space).
+     */
+    @Test
+    public void ssrf_IPv4Round_PublicIPv4InConfiguredCidr_AllowlistedHost_IsNotBlocked() throws Exception {
+        URI uri = URI.create("http://" + TEST_HOST + ":" + wireMockServer.port() + REQUEST_PATH);
+        doReturn(uri).when(config).getUri();
+
+        RDAPValidatorResults results = new RDAPValidatorResultsImpl();
+        RDAPDatasetServiceMock datasetService = new RDAPDatasetServiceMock();
+        datasetService.download(true);
+
+        QueryContext qctx = QueryContext.forTesting("", results, config, datasetService);
+        qctx.setSsrfProtectionEnabled(true);
+        qctx.setStackToV4();
+        qctx.setSsrfBlockedCidrs(List.of("192.0.2.0/24"));
+        qctx.addSsrfAllowedHost(TEST_HOST);
+
+        injectDnsResolver(qctx, buildFakeDnsResolver(
+                TEST_HOST, InetAddress.getByName("192.0.2.10"), null));
+
+        HttpResponse<String> response = RDAPHttpRequest.makeRequest(qctx, uri, 5, "GET", false, false);
+        RDAPHttpRequest.SimpleHttpResponse simple = (RDAPHttpRequest.SimpleHttpResponse) response;
+
+        // Passing the SSRF gate means anything other than the synthetic UNKNOWN_HOST block
+        assertThat(simple.getConnectionStatusCode()).isNotEqualTo(ConnectionStatus.UNKNOWN_HOST);
+    }
+
+    /**
+     * Regression: a hostname in the allowlist must be stored as a name, not resolved to a
+     * single IP at insertion time (round-robin DNS would otherwise miss sibling records).
+     */
+    @Test
+    public void addSsrfAllowedHost_hostnameIsStoredAsName_ipLiteralsAreCanonicalised() throws Exception {
+        doReturn(URI.create("http://example.com/domain/test.example")).when(config).getUri();
+        QueryContext qctx = QueryContext.forTesting("", new RDAPValidatorResultsImpl(), config,
+                new RDAPDatasetServiceMock());
+
+        qctx.addSsrfAllowedHost("One.One.One.One");          // resolvable public hostname
+        qctx.addSsrfAllowedHost("2620:0:2830:270::173");      // compressed IPv6 literal
+        qctx.addSsrfAllowedHost("127.0.0.1");
+
+        assertThat(qctx.getSsrfAllowedHosts())
+                .contains("one.one.one.one", "2620:0:2830:270:0:0:0:173", "127.0.0.1")
+                .doesNotContain("1.1.1.1", "1.0.0.1");
+    }
+
     @Test
     public void ssrf_IPv4Round_PrivateIPv4_IsBlocked_EmitsError() throws Exception {
         URI uri = URI.create("http://" + TEST_HOST + ":" + wireMockServer.port() + REQUEST_PATH);
@@ -182,6 +286,130 @@ public class SsrfDualStackTest {
         assertThat(results.getAll())
                 .as("SSRF block must emit -13007")
                 .anyMatch(r -> r.getCode() == -13007);
+    }
+
+    // -------------------------------------------------------------------------
+    // Hostname blocklist
+    // -------------------------------------------------------------------------
+
+    /**
+     * A hostname covered by a configured wildcard is refused BEFORE DNS: the resolver knows
+     * nothing about the host, yet the result is the SSRF block (-13007), not a plain
+     * "no address" UNKNOWN_HOST without error code.
+     */
+    @Test
+    public void ssrf_BlockedHostnameWildcard_IsBlockedBeforeDns_EmitsError() throws Exception {
+        URI uri = URI.create("http://rdap." + TEST_HOST + ":" + wireMockServer.port() + REQUEST_PATH);
+        doReturn(uri).when(config).getUri();
+
+        RDAPValidatorResults results = new RDAPValidatorResultsImpl();
+        RDAPDatasetServiceMock datasetService = new RDAPDatasetServiceMock();
+        datasetService.download(true);
+
+        QueryContext qctx = QueryContext.forTesting("", results, config, datasetService);
+        qctx.setSsrfProtectionEnabled(true);
+        qctx.setStackToV4();
+        qctx.setSsrfBlockedHosts(List.of("*." + TEST_HOST));
+
+        // Resolver deliberately has NO entry for the host: a DNS lookup would yield "no address".
+        injectDnsResolver(qctx, buildFakeDnsResolver("unrelated.example", null, null));
+
+        HttpResponse<String> response = RDAPHttpRequest.makeRequest(qctx, uri, 5, "GET", false, true);
+        RDAPHttpRequest.SimpleHttpResponse simple = (RDAPHttpRequest.SimpleHttpResponse) response;
+
+        assertThat(simple.statusCode()).isEqualTo(0);
+        assertThat(simple.getConnectionStatusCode()).isEqualTo(ConnectionStatus.UNKNOWN_HOST);
+        assertThat(results.getAll())
+                .as("hostname block must be reported as the SSRF -13007 error")
+                .anyMatch(r -> r.getCode() == -13007);
+    }
+
+    /** The wildcard does not cover the apex; the apex resolves normally (public IP, not blocked). */
+    @Test
+    public void ssrf_BlockedHostnameWildcard_ApexIsNotBlocked() throws Exception {
+        URI uri = URI.create("http://" + TEST_HOST + ":" + wireMockServer.port() + REQUEST_PATH);
+        doReturn(uri).when(config).getUri();
+
+        RDAPValidatorResults results = new RDAPValidatorResultsImpl();
+        RDAPDatasetServiceMock datasetService = new RDAPDatasetServiceMock();
+        datasetService.download(true);
+
+        QueryContext qctx = QueryContext.forTesting("", results, config, datasetService);
+        qctx.setSsrfProtectionEnabled(true);
+        qctx.setStackToV4();
+        qctx.setSsrfBlockedHosts(List.of("*." + TEST_HOST));
+
+        injectDnsResolver(qctx, buildFakeDnsResolver(TEST_HOST, InetAddress.getByName("192.0.2.10"), null));
+
+        HttpResponse<String> response = RDAPHttpRequest.makeRequest(qctx, uri, 5, "GET", false, true);
+        RDAPHttpRequest.SimpleHttpResponse simple = (RDAPHttpRequest.SimpleHttpResponse) response;
+
+        assertThat(simple.getConnectionStatusCode()).isNotEqualTo(ConnectionStatus.UNKNOWN_HOST);
+        assertThat(results.getAll()).noneMatch(r -> r.getCode() == -13007);
+    }
+
+    /** --ssrf-allowed-hosts wins over the hostname blocklist (QA WireMock under *.icann.org). */
+    @Test
+    public void ssrf_BlockedHostnameWildcard_AllowlistedHost_IsNotBlocked() throws Exception {
+        String host = "ts-wire-mock." + TEST_HOST;
+        URI uri = URI.create("http://" + host + ":" + wireMockServer.port() + REQUEST_PATH);
+        doReturn(uri).when(config).getUri();
+
+        RDAPValidatorResults results = new RDAPValidatorResultsImpl();
+        RDAPDatasetServiceMock datasetService = new RDAPDatasetServiceMock();
+        datasetService.download(true);
+
+        QueryContext qctx = QueryContext.forTesting("", results, config, datasetService);
+        qctx.setSsrfProtectionEnabled(true);
+        qctx.setStackToV4();
+        qctx.setSsrfBlockedHosts(List.of("*." + TEST_HOST));
+        qctx.addSsrfAllowedHost(host.toUpperCase());
+
+        injectDnsResolver(qctx, buildFakeDnsResolver(host, InetAddress.getByName("192.0.2.10"), null));
+
+        HttpResponse<String> response = RDAPHttpRequest.makeRequest(qctx, uri, 5, "GET", false, true);
+        RDAPHttpRequest.SimpleHttpResponse simple = (RDAPHttpRequest.SimpleHttpResponse) response;
+
+        assertThat(simple.getConnectionStatusCode()).isNotEqualTo(ConnectionStatus.UNKNOWN_HOST);
+        assertThat(results.getAll()).noneMatch(r -> r.getCode() == -13007);
+    }
+
+    /** Hostname policy is a no-op when SSRF protection is off (plain CLI behaviour unchanged). */
+    @Test
+    public void isSsrfBlockedHostname_ProtectionDisabled_NeverBlocks() {
+        doReturn(URI.create("http://example.com/domain/test.example")).when(config).getUri();
+        QueryContext qctx = QueryContext.forTesting("", new RDAPValidatorResultsImpl(), config,
+                new RDAPDatasetServiceMock());
+        qctx.setSsrfBlockedHosts(List.of("*.example.com", "example.com"));
+
+        qctx.setSsrfProtectionEnabled(false);
+        assertThat(qctx.isSsrfBlockedHostname("www.example.com")).isFalse();
+
+        qctx.setSsrfProtectionEnabled(true);
+        assertThat(qctx.isSsrfBlockedHostname("www.example.com")).isTrue();
+        assertThat(qctx.isSsrfBlockedHostname("example.com")).isTrue();
+        assertThat(qctx.isSsrfBlockedHostname("notexample.com")).isFalse();
+        assertThat(qctx.isSsrfBlockedHostname("192.0.2.1")).isFalse();
+    }
+
+    /** Precedence inside the single policy method: allowlist > hostname > CIDR. */
+    @Test
+    public void isSsrfBlockedConnection_HostnameBlocklist_RespectsAllowlistPrecedence() throws Exception {
+        doReturn(URI.create("http://example.com/domain/test.example")).when(config).getUri();
+        QueryContext qctx = QueryContext.forTesting("", new RDAPValidatorResultsImpl(), config,
+                new RDAPDatasetServiceMock());
+        qctx.setSsrfProtectionEnabled(true);
+        qctx.setSsrfBlockedHosts(List.of("*.example.com"));
+        InetAddress publicIp = InetAddress.getByName("198.51.100.7");
+
+        assertThat(qctx.isSsrfBlockedConnection("rdap.example.com", publicIp))
+                .as("public IP but blocklisted name").isTrue();
+        assertThat(qctx.isSsrfBlockedConnection("example.com", publicIp))
+                .as("apex not covered").isFalse();
+
+        qctx.addSsrfAllowedHost("rdap.example.com");
+        assertThat(qctx.isSsrfBlockedConnection("rdap.example.com", publicIp))
+                .as("allowlist wins over hostname blocklist").isFalse();
     }
 
     // -------------------------------------------------------------------------

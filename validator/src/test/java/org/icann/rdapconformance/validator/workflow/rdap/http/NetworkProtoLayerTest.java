@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.net.http.HttpResponse;
 import org.icann.rdapconformance.validator.NetworkProtocol;
 import org.icann.rdapconformance.validator.QueryContext;
-import org.testng.annotations.Ignore;
-import org.testng.annotations.Test;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 
 import java.net.URI;
 
@@ -16,7 +16,7 @@ public class NetworkProtoLayerTest {
     public static int TIMEOUT = 15;
 
     // TODO: this test doesn't work in GitHub actions because of the network restrictions?
-    @Ignore
+    @Disabled
     @Test
     public void testProtoV6() throws Exception {
         // Create QueryContext with IPv6 protocol
@@ -27,11 +27,12 @@ public class NetworkProtoLayerTest {
         HttpResponse<String> response = RDAPHttpRequest.makeRequest(qctx, URI.create(EXTERNAL_SITE), TIMEOUT, "GET");
         System.out.println(response.statusCode());
         System.out.println(response.body());
-        assertThat(true); // this isn't a true assertion, but a placeholder for something to test, but how?
+        assertThat(response).as("IPv6 response").isNotNull();
+        assertThat(response.statusCode()).as("IPv6 status code").isPositive();
     }
 
     // TODO: this test doesn't work in GitHub actions because of the network restrictions?
-    @Ignore
+    @Disabled
     @Test
     public void testProtoV4() throws Exception {
         // Create QueryContext with IPv4 protocol
@@ -42,6 +43,7 @@ public class NetworkProtoLayerTest {
         HttpResponse<String> response = RDAPHttpRequest.makeRequest(qctx, URI.create(EXTERNAL_SITE), TIMEOUT, "GET");
         System.out.println(response.statusCode());
         System.out.println(response.body());
-        assertThat(true); // this isn't a true assertion, but a placeholder for something to test, but how?
+        assertThat(response).as("IPv4 response").isNotNull();
+        assertThat(response.statusCode()).as("IPv4 status code").isPositive();
     }
 }

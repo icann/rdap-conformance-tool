@@ -7,16 +7,16 @@ import org.icann.rdapconformance.validator.configuration.ConfigurationFile;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
 
-import org.testng.annotations.BeforeMethod;
-import org.testng.annotations.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.anyInt;
-import static org.testng.Assert.assertTrue;
-import static org.testng.Assert.assertFalse;
-import static org.testng.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class ConnectionTrackerTest {
 
@@ -26,7 +26,7 @@ public class ConnectionTrackerTest {
     private RDAPValidatorConfiguration config;
     private ConfigurationFile configFile;
 
-    @BeforeMethod
+    @BeforeEach
     public void setUp() {
         config = mock(RDAPValidatorConfiguration.class);
         configFile = mock(ConfigurationFile.class);
@@ -213,5 +213,27 @@ public class ConnectionTrackerTest {
 
         assertTrue(result, "Should return true for 404");
         assertEquals(resultCountBefore, resultCountAfter, "Pure method should not add any results");
+    }
+
+    @Test
+    public void testToString_DisplaysRedirectChainAndFollowStatus() {
+        URI first = URI.create("https://example.com/rdap/domain/a");
+        URI second = URI.create("https://example.com/rdap/domain/b");
+        URI orphan = URI.create("https://example.com/rdap/domain/c");
+        String firstId = connectionTracker.startTrackingNewConnection(first, "GET", true, NetworkProtocol.IPv4);
+        String secondId = connectionTracker.startTrackingNewConnection(second, "GET", true, NetworkProtocol.IPv4);
+        String orphanId = connectionTracker.startTrackingNewConnection(orphan, "GET", false, NetworkProtocol.IPv4);
+        connectionTracker.getConnectionByTrackingId(firstId).setRedirectedToId(secondId);
+        connectionTracker.getConnectionByTrackingId(secondId).setRedirectFollow(true);
+        // A follow-up whose originating connection is not tracked is displayed on its own
+        connectionTracker.getConnectionByTrackingId(orphanId).setRedirectFollow(true);
+
+        String display = connectionTracker.toString();
+
+        assertTrue(display.contains("[REDIRECTED]"));
+        assertTrue(display.contains("\u2514\u2500\u25ba"));
+        assertTrue(display.contains("3 connections"));
+        assertTrue(connectionTracker.getConnectionByTrackingId(secondId).toString().contains("REDIRECT"));
+        assertTrue(connectionTracker.getConnectionByTrackingId(firstId).toString().contains("[REDIRECTED]"));
     }
 }

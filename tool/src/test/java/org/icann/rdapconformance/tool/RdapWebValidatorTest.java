@@ -1,7 +1,7 @@
 package org.icann.rdapconformance.tool;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.testng.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.net.URI;
@@ -18,9 +18,10 @@ import java.util.concurrent.TimeUnit;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.testng.annotations.DataProvider;
-import org.testng.annotations.Ignore;
-import org.testng.annotations.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests for RdapWebValidator to ensure web-safe operation.
@@ -134,14 +135,14 @@ public class RdapWebValidatorTest {
         }
     }
 
-    @Test(expectedExceptions = IllegalArgumentException.class)
+    @Test
     public void testInvalidURI() {
         // Test that invalid URIs are handled appropriately
-        new RdapWebValidator("not-a-valid-uri");
+        assertThrows(IllegalArgumentException.class, () -> new RdapWebValidator("not-a-valid-uri"));
     }
 
     @Test
-    @Ignore // requires network access
+    @Disabled // requires network access
     public void testWebExampleBasicUsage() {
         // Test the example usage pattern
         RdapWebExample.ValidationResponse response =
@@ -679,8 +680,7 @@ public class RdapWebValidatorTest {
         assertThat(cfg.getUri().getHost()).isEqualTo("rdap.example.org");
     }
 
-    @DataProvider(name = "invalidUris")
-    public Object[][] invalidUris() {
+    public static Object[][] invalidUris() {
         return new Object[][]{
                 {null}, {""}, {"   "},
                 {"ftp://example.com/domain/x"},
@@ -688,10 +688,10 @@ public class RdapWebValidatorTest {
         };
     }
 
-    @Test(dataProvider = "invalidUris",
-            expectedExceptions = IllegalArgumentException.class)
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("invalidUris")
     public void validateAndCreateURI_rejectsInvalid(String uri) {
-        RdapWebValidator.validateAndCreateURI(uri);
+        assertThrows(IllegalArgumentException.class, () -> RdapWebValidator.validateAndCreateURI(uri));
     }
 
     @Test
@@ -786,7 +786,9 @@ public class RdapWebValidatorTest {
         @Override public boolean isNoIpv6Queries()           { return false; }
         @Override public boolean isNetworkEnabled()          { return true; }
         @Override public boolean isAdditionalConformanceQueries() { return false; }
-        @Override public void clean()                        { }
+        @Override public void clean() {
+            // Intentionally empty: this test config holds no resources or temp files to clean up
+        }
 
         @Override
         public List<String> getSsrfAllowedHosts() {
@@ -809,5 +811,30 @@ public class RdapWebValidatorTest {
                     }
                 });
         }
+    }
+
+    @Test
+    public void testNormalizeIdnUri_UnicodeHostAndPath_ConvertedToPunycode() {
+        URI raw = URI.create("https://rdap.nic.xn--d1acj3b/domain/nic.дети");
+        URI normalized = RdapWebValidator.normalizeIdnUri(raw);
+        assertThat(normalized.toString())
+            .isEqualTo("https://rdap.nic.xn--d1acj3b/domain/nic.xn--d1acj3b");
+    }
+
+    @Test
+    public void testNormalizeIdnUri_AlreadyPunycode_Unchanged() {
+        URI raw = URI.create("https://rdap.nic.xn--d1acj3b/domain/nic.xn--d1acj3b");
+        assertThat(RdapWebValidator.normalizeIdnUri(raw)).isEqualTo(raw);
+    }
+
+    @Test
+    public void testNormalizeIdnUri_AsciiUri_Unchanged() {
+        URI raw = URI.create("https://rdap.example.com/domain/test.example");
+        assertThat(RdapWebValidator.normalizeIdnUri(raw)).isEqualTo(raw);
+    }
+
+    @Test
+    public void testNormalizeIdnUri_Null_ReturnsNull() {
+        assertThat(RdapWebValidator.normalizeIdnUri(null)).isNull();
     }
 }

@@ -1,6 +1,7 @@
 package org.icann.rdapconformance.tool;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
@@ -9,8 +10,9 @@ import static org.mockito.Mockito.never;
 import org.icann.rdapconformance.validator.ToolResult;
 import org.icann.rdapconformance.validator.workflow.ValidatorWorkflow;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResultFile;
-import org.testng.annotations.DataProvider;
-import org.testng.annotations.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,8 +25,7 @@ public class RdapConformanceToolCallBranchesTest {
 
     private static final String INVALID_DNS = "999.999.999.999";
 
-    @DataProvider(name = "loggingLevels")
-    public Object[][] loggingLevels() {
+    public static Object[][] loggingLevels() {
         return new Object[][]{
                 {LoggingLevel.CLI}, {LoggingLevel.INFO}, {LoggingLevel.DEBUG},
                 {LoggingLevel.ERROR}, {LoggingLevel.VERBOSE},
@@ -36,7 +37,8 @@ public class RdapConformanceToolCallBranchesTest {
      * dataset/config/network work. Running it per logging level also covers the
      * whole logging switch and the logback reconfiguration branches.
      */
-    @Test(dataProvider = "loggingLevels")
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("loggingLevels")
     public void call_invalidDnsResolver_perLoggingLevel(LoggingLevel level) throws Exception {
         RdapConformanceTool tool = new RdapConformanceTool();
         tool.setLogging(level);
@@ -62,6 +64,102 @@ public class RdapConformanceToolCallBranchesTest {
         RdapConformanceTool tool = new RdapConformanceTool();
         tool.setCustomDnsResolver("not-an-ip");
         assertThat(tool.call()).isEqualTo(ToolResult.BAD_USER_INPUT.getCode());
+    }
+
+    // ---------- --ssrf-blocked-cidrs-file ----------
+
+    @Test
+    public void call_ssrfBlockedCidrsFileMissing_returnsBadUserInput() throws Exception {
+        RdapConformanceTool tool = new RdapConformanceTool();
+        tool.setLogging(LoggingLevel.ERROR);
+        tool.setSsrfBlockedCidrsFile(new java.io.File("/tmp/no-such-cidrs-" + System.nanoTime() + ".txt"));
+        assertThat(tool.call()).isEqualTo(ToolResult.BAD_USER_INPUT.getCode());
+    }
+
+    @Test
+    public void call_ssrfBlockedCidrsFileMalformed_returnsBadUserInput() throws Exception {
+        Path bad = Files.createTempFile("cidrs", ".txt");
+        Files.writeString(bad, "192.0.2.0/24\nnot a cidr\n");
+        try {
+            RdapConformanceTool tool = new RdapConformanceTool();
+            tool.setLogging(LoggingLevel.ERROR);
+            tool.setSsrfBlockedCidrsFile(bad.toFile());
+            assertThat(tool.call()).isEqualTo(ToolResult.BAD_USER_INPUT.getCode());
+        } finally {
+            Files.deleteIfExists(bad);
+        }
+    }
+
+    @Test
+    public void getSsrfBlockedCidrs_readsFileIgnoringCommentsAndBlankLines() throws Exception {
+        Path file = Files.createTempFile("cidrs", ".txt");
+        Files.writeString(file, "# org space\n192.0.2.0/24\n\n2001:db8::/32 # v6\n203.0.113.9\n");
+        try {
+            RdapConformanceTool tool = new RdapConformanceTool();
+            picocli.CommandLine cl = new picocli.CommandLine(tool);
+            cl.registerConverter(java.net.URI.class, new RdapConformanceTool.IdnAwareUriConverter());
+            cl.parseArgs("--config", "/tmp/nonexistent.json",
+                    "--ssrf-blocked-cidrs-file", file.toString(),
+                    "https://rdap.example.com/domain/test.example");
+
+            assertThat(tool.getSsrfBlockedCidrs())
+                    .containsExactly("192.0.2.0/24", "2001:db8::/32", "203.0.113.9");
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    @Test
+    public void getSsrfBlockedCidrs_defaultIsEmpty() {
+        assertThat(new RdapConformanceTool().getSsrfBlockedCidrs()).isEmpty();
+    }
+
+    // ---------- --ssrf-blocked-hosts-file ----------
+
+    @Test
+    public void call_ssrfBlockedHostsFileMissing_returnsBadUserInput() throws Exception {
+        RdapConformanceTool tool = new RdapConformanceTool();
+        tool.setLogging(LoggingLevel.ERROR);
+        tool.setSsrfBlockedHostsFile(new java.io.File("/tmp/no-such-hosts-" + System.nanoTime() + ".txt"));
+        assertThat(tool.call()).isEqualTo(ToolResult.BAD_USER_INPUT.getCode());
+    }
+
+    @Test
+    public void call_ssrfBlockedHostsFileMalformed_returnsBadUserInput() throws Exception {
+        Path bad = Files.createTempFile("hosts", ".txt");
+        Files.writeString(bad, "*.icann.org\nfoo*.bar\n");
+        try {
+            RdapConformanceTool tool = new RdapConformanceTool();
+            tool.setLogging(LoggingLevel.ERROR);
+            tool.setSsrfBlockedHostsFile(bad.toFile());
+            assertThat(tool.call()).isEqualTo(ToolResult.BAD_USER_INPUT.getCode());
+        } finally {
+            Files.deleteIfExists(bad);
+        }
+    }
+
+    @Test
+    public void getSsrfBlockedHosts_readsFileIgnoringCommentsAndBlankLines() throws Exception {
+        Path file = Files.createTempFile("hosts", ".txt");
+        Files.writeString(file, "# internal names\nicann.org\n\n*.icann.org # subdomains\n*.svc.cluster.local\n");
+        try {
+            RdapConformanceTool tool = new RdapConformanceTool();
+            picocli.CommandLine cl = new picocli.CommandLine(tool);
+            cl.registerConverter(java.net.URI.class, new RdapConformanceTool.IdnAwareUriConverter());
+            cl.parseArgs("--config", "/tmp/nonexistent.json",
+                    "--ssrf-blocked-hosts-file", file.toString(),
+                    "https://rdap.example.com/domain/test.example");
+
+            assertThat(tool.getSsrfBlockedHosts())
+                    .containsExactly("icann.org", "*.icann.org", "*.svc.cluster.local");
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    @Test
+    public void getSsrfBlockedHosts_defaultIsEmpty() {
+        assertThat(new RdapConformanceTool().getSsrfBlockedHosts()).isEmpty();
     }
 
     // ---------- validateWithoutNetwork ----------
@@ -132,11 +230,11 @@ public class RdapConformanceToolCallBranchesTest {
         assertThat(tool.getConfigurationFile().toString()).contains("config.json");
     }
 
-    @Test(expectedExceptions = IllegalArgumentException.class)
+    @Test
     public void getConfigurationFile_invalidUri_throwsOnUnix() {
         RdapConformanceTool tool = new RdapConformanceTool();
         tool.setConfigurationFile("ht tp://bad uri with spaces");
-        tool.getConfigurationFile(); // non-Windows -> rethrow
+        assertThrows(IllegalArgumentException.class, tool::getConfigurationFile); // non-Windows -> rethrow
     }
 
     @Test
