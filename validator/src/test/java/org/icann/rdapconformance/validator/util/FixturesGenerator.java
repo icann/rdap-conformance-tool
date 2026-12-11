@@ -20,17 +20,6 @@ public class FixturesGenerator {
    * @param testClassName fully qualified name of the test class that produced the fixture
    * @param testMethodName name of the test method that produced the fixture
    */
-  public static void generate(String testClassName, String testMethodName,
-      org.json.JSONObject jsonObject) throws IOException {
-    generate(testClassName, testMethodName, RdapJson.parseObject(jsonObject.toString()));
-  }
-
-  /**
-   * Writes the fixture produced by a test.
-   *
-   * @param testClassName fully qualified name of the test class that produced the fixture
-   * @param testMethodName name of the test method that produced the fixture
-   */
   public static void generate(String testClassName, String testMethodName, ObjectNode jsonObject)
       throws IOException {
     String objectName = testClassName

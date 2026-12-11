@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.assertj.core.api.Assertions;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.junit.jupiter.api.Test;
+import org.icann.rdapconformance.validator.json.RdapJson;
 
 public class SchemaValidatorPort43Test extends SchemaValidatorTest {
 
@@ -21,7 +22,7 @@ public class SchemaValidatorPort43Test extends SchemaValidatorTest {
   @Test
   public void stdRdapPort43WhoisServerAllValidations() {
     jsonObject.put(name, "-wrong");
-    Assertions.assertThat(schemaValidator.validate(jsonObject.toString())).isFalse();
+    Assertions.assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isFalse();
     assertThat(results.getAll())
         .contains(
             RDAPValidationResult.builder()

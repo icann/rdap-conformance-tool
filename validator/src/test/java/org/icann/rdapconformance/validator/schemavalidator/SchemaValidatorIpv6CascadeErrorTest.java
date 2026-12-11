@@ -10,9 +10,9 @@ import java.util.stream.Collectors;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.Ipv6AddressSpace;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.SpecialIPv6Addresses;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.icann.rdapconformance.validator.json.RdapJson;
 
 /**
  * Test to ensure IPv6 validation does not generate cascade errors.
@@ -53,7 +53,7 @@ public class SchemaValidatorIpv6CascadeErrorTest extends SchemaValidatorTest {
     jsonObject.put("ipv6", "ffff:41d0:404:200::2df6"); // Non-global unicast (starts with ffff:)
 
     // Validate the IPv6 address
-    assertThat(schemaValidator.validate(jsonObject.toString())).isFalse();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isFalse();
 
     // Get all results - convert Set to List
     List<RDAPValidationResult> allResults = results.getAll().stream().collect(Collectors.toList());
@@ -107,7 +107,7 @@ public class SchemaValidatorIpv6CascadeErrorTest extends SchemaValidatorTest {
     jsonObject.put("ipv6", "::1"); // Loopback - special address
 
     // Validate the IPv6 address
-    assertThat(schemaValidator.validate(jsonObject.toString())).isFalse();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isFalse();
 
     // Get all results - convert Set to List
     List<RDAPValidationResult> allResults = results.getAll().stream().collect(Collectors.toList());
@@ -142,7 +142,7 @@ public class SchemaValidatorIpv6CascadeErrorTest extends SchemaValidatorTest {
     jsonObject.put("ipv6", "invalid-ipv6-syntax"); // Invalid syntax
 
     // Validate the IPv6 address
-    assertThat(schemaValidator.validate(jsonObject.toString())).isFalse();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isFalse();
 
     // Get all results - convert Set to List
     List<RDAPValidationResult> allResults = results.getAll().stream().collect(Collectors.toList());

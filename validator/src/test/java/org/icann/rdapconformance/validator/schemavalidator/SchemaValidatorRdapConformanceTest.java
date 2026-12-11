@@ -8,6 +8,7 @@ import java.util.List;
 import org.assertj.core.api.Assertions;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.RDAPExtensions;
 import org.junit.jupiter.api.Test;
+import org.icann.rdapconformance.validator.util.TestJson;
 
 public class SchemaValidatorRdapConformanceTest extends SchemaValidatorForArrayOfStringTest {
 
@@ -51,7 +52,7 @@ public class SchemaValidatorRdapConformanceTest extends SchemaValidatorForArrayO
   @Test
   public void noRdapLevel0() {
     List<String> listWithNoRdapLevel0 = List.of("icann_rdap_technical_implementation_guide_0");
-    jsonObject.put("rdapConformance", listWithNoRdapLevel0);
+    jsonObject.set("rdapConformance", TestJson.wrap(listWithNoRdapLevel0));
     validate(-10503, "#/rdapConformance:[\"icann_rdap_technical_implementation_guide_0\"]", "The #/rdapConformance data structure does not include rdap_level_0.");
   }
 }

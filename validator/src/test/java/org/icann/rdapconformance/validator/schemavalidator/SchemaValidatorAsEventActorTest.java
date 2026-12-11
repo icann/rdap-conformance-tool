@@ -6,9 +6,11 @@ import static org.mockito.Mockito.doReturn;
 import java.io.IOException;
 import java.util.List;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.EventActionJsonValues;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
+import tools.jackson.databind.node.ObjectNode;
 
 public class SchemaValidatorAsEventActorTest extends SchemaValidatorForArrayTest {
 
@@ -99,8 +101,8 @@ public class SchemaValidatorAsEventActorTest extends SchemaValidatorForArrayTest
    */
   @Test
   public void eventActionShallAppearsOnce() {
-    JSONObject firstEventWithEventAction = jsonObject.getJSONArray("asEventActor").getJSONObject(0);
-    jsonObject.getJSONArray("asEventActor").put(firstEventWithEventAction);
+    ObjectNode firstEventWithEventAction = TestJson.object(jsonObject, "asEventActor", 0);
+    RdapJson.getArray(jsonObject, "asEventActor").add(firstEventWithEventAction);
     validate(-11310, "#/asEventActor/1/eventAction:registration", "An eventAction value exists more than once within the events array.");
   }
 
@@ -109,8 +111,8 @@ public class SchemaValidatorAsEventActorTest extends SchemaValidatorForArrayTest
    */
   @Test
   public void eventActionCanAppearTwiceInTwoDistinctEvents() {
-    jsonObject.put("someOtherObject", new JSONObject(jsonObject.toString()));
-    schemaValidator.validate(jsonObject.toString());
+    jsonObject.set("someOtherObject", RdapJson.parseObject(RdapJson.toLegacyString(jsonObject)));
+    schemaValidator.validate(RdapJson.toLegacyString(jsonObject));
     assertThat(results.getAll())
         .filteredOn("code", -11310)
         .isEmpty();

@@ -1,13 +1,14 @@
 package org.icann.rdapconformance.validator.configuration;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class DefinitionErrorTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
 
     @Test
     public void testConstructor_ValidParameters() {
@@ -90,7 +91,7 @@ public class DefinitionErrorTest {
         
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> objectMapper.readValue(json, DefinitionError.class))
             .isInstanceOf(Exception.class)
-            .hasMessageContaining("Unrecognized field \"extra\"");
+            .hasMessageContaining("Unrecognized property \"extra\"");
     }
     
     @Test

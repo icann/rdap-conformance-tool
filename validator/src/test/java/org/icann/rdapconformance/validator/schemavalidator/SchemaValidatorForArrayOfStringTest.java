@@ -1,6 +1,7 @@
 package org.icann.rdapconformance.validator.schemavalidator;
 
 import java.util.List;
+import org.icann.rdapconformance.validator.util.TestJson;
 
 public abstract class SchemaValidatorForArrayOfStringTest extends SchemaValidatorForArrayTest {
 
@@ -11,12 +12,12 @@ public abstract class SchemaValidatorForArrayOfStringTest extends SchemaValidato
   }
 
   protected void notListOfString(int errorCode) {
-    jsonObject.put(name, List.of(0));
+    jsonObject.set(name, TestJson.wrap(List.of(0)));
     validateIsNotAJsonString(errorCode, "#/"+name+"/0:0");
   }
 
   protected String wrongEnum() {
-    jsonObject.put(name, List.of(WRONG_ENUM_VALUE));
+    jsonObject.set(name, TestJson.wrap(List.of(WRONG_ENUM_VALUE)));
     return "#/"+name+"/0:"+WRONG_ENUM_VALUE;
   }
 

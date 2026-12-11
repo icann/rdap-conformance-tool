@@ -7,6 +7,7 @@ import java.util.List;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.RoleJsonValues;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.icann.rdapconformance.validator.util.TestJson;
 
 public class SchemaValidatorRolesTest extends SchemaValidatorForArrayOfStringTest {
 
@@ -53,7 +54,7 @@ public class SchemaValidatorRolesTest extends SchemaValidatorForArrayOfStringTes
    */
   @Test
   public void duplicates() {
-    jsonObject.put("roles", List.of("registrar", "registrar"));
+    jsonObject.set("roles", TestJson.wrap(List.of("registrar", "registrar")));
     validate(-11803, "{\"roles\":[\"registrar\",\"registrar\"]}", "A #/roles value appeared more than once.");
   }
 }

@@ -4,8 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
 
 public class SchemaValidatorIpAddressTest extends SchemaValidatorTest {
 
@@ -38,8 +39,8 @@ public class SchemaValidatorIpAddressTest extends SchemaValidatorTest {
   @Test
   public void v4NOrv6() {
     // no v4 nor v6:
-    jsonObject.put("ipAddress", new JSONObject());
-    schemaValidator.validate(jsonObject.toString());
+    jsonObject.set("ipAddress", RdapJson.createObject());
+    schemaValidator.validate(RdapJson.toLegacyString(jsonObject));
     assertThat(results.getAll())
         .contains(
             RDAPValidationResult.builder()
@@ -60,7 +61,7 @@ public class SchemaValidatorIpAddressTest extends SchemaValidatorTest {
    */
   @Test
   public void v4Invalid() {
-    jsonObject.getJSONObject("ipAddress").put("v4", List.of("0.0.0.wrong-ipv4"));
+    RdapJson.getObject(jsonObject, "ipAddress").set("v4", TestJson.wrap(List.of("0.0.0.wrong-ipv4")));
     validate(-10100, "#/ipAddress/v4/0:0.0.0.wrong-ipv4",
         "The IPv4 address is not syntactically valid in dot-decimal notation.");
   }
@@ -70,7 +71,7 @@ public class SchemaValidatorIpAddressTest extends SchemaValidatorTest {
    */
   @Test
   public void v4NotJsonString() {
-    jsonObject.getJSONObject("ipAddress").put("v4", List.of(0));
+    RdapJson.getObject(jsonObject, "ipAddress").set("v4", TestJson.wrap(List.of(0)));
     validateIsNotAJsonString(-11405, "#/ipAddress/v4/0:0");
   }
 
@@ -79,7 +80,7 @@ public class SchemaValidatorIpAddressTest extends SchemaValidatorTest {
    */
   @Test
   public void v4NotDotDecimal() {
-    jsonObject.getJSONObject("ipAddress").put("v4", List.of("999"));
+    RdapJson.getObject(jsonObject, "ipAddress").set("v4", TestJson.wrap(List.of("999")));
     validate(-10100, "#/ipAddress/v4/0:999",
         "The IPv4 address is not syntactically valid in dot-decimal notation.");
   }
@@ -89,8 +90,8 @@ public class SchemaValidatorIpAddressTest extends SchemaValidatorTest {
    */
   @Test
   public void v6Invalid() {
-    jsonObject.getJSONObject("ipAddress").remove("v4");
-    jsonObject.getJSONObject("ipAddress").put("v6", List.of("0:0:0:wrong-ipv6"));
+    RdapJson.getObject(jsonObject, "ipAddress").remove("v4");
+    RdapJson.getObject(jsonObject, "ipAddress").set("v6", TestJson.wrap(List.of("0:0:0:wrong-ipv6")));
     validateWithoutGroupTests(-10200, "#/ipAddress/v6/0:0:0:0:wrong-ipv6",
         "The IPv6 address is not syntactically valid.");
   }
@@ -100,8 +101,8 @@ public class SchemaValidatorIpAddressTest extends SchemaValidatorTest {
    */
   @Test
   public void v6NotJsonString() {
-    jsonObject.getJSONObject("ipAddress").remove("v4");
-    jsonObject.getJSONObject("ipAddress").put("v6", List.of(0));
+    RdapJson.getObject(jsonObject, "ipAddress").remove("v4");
+    RdapJson.getObject(jsonObject, "ipAddress").set("v6", TestJson.wrap(List.of(0)));
     validateIsNotAJsonString(-11408, "#/ipAddress/v6/0:0");
   }
 
@@ -110,8 +111,8 @@ public class SchemaValidatorIpAddressTest extends SchemaValidatorTest {
    */
   @Test
   public void v6NotSyntacticallyValid() {
-    jsonObject.getJSONObject("ipAddress").remove("v4");
-    jsonObject.getJSONObject("ipAddress").put("v6", List.of("999"));
+    RdapJson.getObject(jsonObject, "ipAddress").remove("v4");
+    RdapJson.getObject(jsonObject, "ipAddress").set("v6", TestJson.wrap(List.of("999")));
     validateWithoutGroupTests(-10200, "#/ipAddress/v6/0:999",
         "The IPv6 address is not syntactically valid.");
   }

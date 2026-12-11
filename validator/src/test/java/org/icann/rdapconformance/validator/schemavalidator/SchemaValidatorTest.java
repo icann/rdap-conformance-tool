@@ -19,7 +19,9 @@ import org.icann.rdapconformance.validator.util.FixturesGenerator;
 import org.icann.rdapconformance.validator.workflow.rdap.*;
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
+import tools.jackson.databind.node.ObjectNode;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -28,7 +30,7 @@ public abstract class SchemaValidatorTest {
   protected final String validJsonResourcePath;
   protected QueryContext queryContext;
   protected RDAPValidatorConfiguration config;
-  protected JSONObject jsonObject;
+  protected ObjectNode jsonObject;
   protected RDAPValidatorResults results;
   protected String rdapContent;
   protected RDAPDatasetService datasets;
@@ -73,7 +75,7 @@ public abstract class SchemaValidatorTest {
     results = queryContext.getResults();
     results.clear();
     rdapContent = getResource(validJsonResourcePath);
-    jsonObject = new JSONObject(rdapContent);
+    jsonObject = RdapJson.parseObject(rdapContent);
     schemaValidator = new SchemaValidator(schemaName, results, datasets, queryContext);
     name = schemaValidator.getSchema().getTitle();
   }
@@ -90,13 +92,13 @@ public abstract class SchemaValidatorTest {
   }
 
   protected void insertForbiddenKey() {
-    JSONObject value = new JSONObject();
+    ObjectNode value = RdapJson.createObject();
     value.put("test", "value");
-    jsonObject.getJSONObject(name).put("unknown", List.of(value));
+    RdapJson.getObject(jsonObject, name).set("unknown", TestJson.wrap(List.of(value)));
   }
 
   protected void validateWithoutGroupTests(int errorCode, String value, String msg) {
-    assertThat(schemaValidator.validate(jsonObject.toString())).isFalse();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isFalse();
     assertThat(results.getAll())
         .contains(RDAPValidationResult.builder()
             .code(errorCode)
@@ -118,7 +120,7 @@ public abstract class SchemaValidatorTest {
 
   protected void validateAuthorizedKeys(int errorCode, List<String> authorizedKeys) {
     insertForbiddenKey();
-    assertThat(schemaValidator.validate(jsonObject.toString())).isFalse();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isFalse();
     assertThat(results.getAll())
         .filteredOn("code", errorCode)
         .first()
@@ -170,7 +172,7 @@ public abstract class SchemaValidatorTest {
   protected void validateSubValidation(int errorCode, String validationName,
       String value) {
     String key = getKey(value);
-    assertThat(schemaValidator.validate(jsonObject.toString())).isFalse();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isFalse();
     assertThat(results.getAll()).contains(
         RDAPValidationResult.builder()
             .code(errorCode)
@@ -193,7 +195,7 @@ public abstract class SchemaValidatorTest {
   }
 
   protected void validateNotEnum(int errorCode, String enumType, String value) {
-    assertThat(schemaValidator.validate(jsonObject.toString())).isFalse();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isFalse();
     assertThat(results.getAll())
         .filteredOn("code", errorCode)
         .first()
@@ -203,7 +205,7 @@ public abstract class SchemaValidatorTest {
   }
 
   protected void validateKeyMissing(int errorCode, String key) {
-    assertThat(schemaValidator.validate(jsonObject.toString())).isFalse();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isFalse();
     assertThat(results.getAll())
         .filteredOn(r -> r.getCode() == errorCode && r.getMessage().equals("The " + key + " element does not exist."))
         .hasSize(1);

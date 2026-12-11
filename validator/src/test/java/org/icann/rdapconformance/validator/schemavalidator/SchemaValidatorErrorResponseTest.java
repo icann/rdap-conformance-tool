@@ -3,9 +3,8 @@ package org.icann.rdapconformance.validator.schemavalidator;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
+import org.icann.rdapconformance.validator.json.RdapJson;
 
 public class SchemaValidatorErrorResponseTest extends SchemaValidatorObjectTest {
 
@@ -43,9 +42,9 @@ public class SchemaValidatorErrorResponseTest extends SchemaValidatorObjectTest 
    */
   @Test
   public void minimalErrorCodeOnly() {
-    jsonObject = new JSONObject();
+    jsonObject = RdapJson.createObject();
     jsonObject.put("errorCode", 418);
-    assertThat(schemaValidator.validate(jsonObject.toString())).isTrue();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isTrue();
     assertThat(results.getGroupOk()).contains(validationName);
   }
 
@@ -54,10 +53,10 @@ public class SchemaValidatorErrorResponseTest extends SchemaValidatorObjectTest 
    */
   @Test
   public void errorCodeWithTitleOnly() {
-    jsonObject = new JSONObject();
+    jsonObject = RdapJson.createObject();
     jsonObject.put("errorCode", 404);
     jsonObject.put("title", "Not Found");
-    assertThat(schemaValidator.validate(jsonObject.toString())).isTrue();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isTrue();
     assertThat(results.getGroupOk()).contains(validationName);
   }
 
@@ -66,10 +65,10 @@ public class SchemaValidatorErrorResponseTest extends SchemaValidatorObjectTest 
    */
   @Test
   public void errorCodeWithDescriptionOnly() {
-    jsonObject = new JSONObject();
+    jsonObject = RdapJson.createObject();
     jsonObject.put("errorCode", 500);
-    jsonObject.put("description", new JSONArray().put("Internal error"));
-    assertThat(schemaValidator.validate(jsonObject.toString())).isTrue();
+    jsonObject.set("description", RdapJson.createArray().add("Internal error"));
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isTrue();
     assertThat(results.getGroupOk()).contains(validationName);
   }
 
@@ -78,10 +77,10 @@ public class SchemaValidatorErrorResponseTest extends SchemaValidatorObjectTest 
    */
   @Test
   public void missingErrorCodeShouldFail() {
-    jsonObject = new JSONObject();
+    jsonObject = RdapJson.createObject();
     jsonObject.put("title", "Error");
-    jsonObject.put("description", new JSONArray().put("Something went wrong"));
-    assertThat(schemaValidator.validate(jsonObject.toString())).isFalse();
+    jsonObject.set("description", RdapJson.createArray().add("Something went wrong"));
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isFalse();
     assertThat(results.getAll())
         .filteredOn(r -> r.getCode() == -12101)
         .hasSize(1);
