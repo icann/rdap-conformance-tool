@@ -2,9 +2,10 @@ package org.icann.rdapconformance.validator.workflow.profile.rdap_response.gener
 
 import java.util.List;
 import java.util.Map;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
-import org.json.JSONArray;
 import org.junit.jupiter.api.Test;
 
 public class ResponseValidationGtldProfile3TelUriTest extends ProfileJsonValidationTestBase {
@@ -28,7 +29,7 @@ public class ResponseValidationGtldProfile3TelUriTest extends ProfileJsonValidat
     }
 
     private static String expected(List<Object> tel) {
-        return TEL_POINTER + ":" + new JSONArray(tel);
+        return TEL_POINTER + ":" + RdapJson.toLegacyString(TestJson.wrap(tel));
     }
 
     @Test
@@ -81,10 +82,10 @@ public class ResponseValidationGtldProfile3TelUriTest extends ProfileJsonValidat
     @Test
     public void testValidate_TopLevelVcardArray_EntityLookup_AddResult66006() {
         List<Object> tel = tel("voice", "text", "+1.9999999999");
-        jsonObject.put("vcardArray", new JSONArray().put("vcard").put(new JSONArray()
-            .put(new JSONArray(List.of("version", Map.of(), "text", "4.0")))
-            .put(new JSONArray(tel))));
-        validate(-66006, "#/vcardArray/1/1:" + new JSONArray(tel), MESSAGE);
+        jsonObject.set("vcardArray", RdapJson.createArray().add("vcard").add(RdapJson.createArray()
+            .add(TestJson.wrap(List.of("version", Map.of(), "text", "4.0")))
+            .add(TestJson.wrap(tel))));
+        validate(-66006, "#/vcardArray/1/1:" + RdapJson.toLegacyString(TestJson.wrap(tel)), MESSAGE);
     }
 
     @Test

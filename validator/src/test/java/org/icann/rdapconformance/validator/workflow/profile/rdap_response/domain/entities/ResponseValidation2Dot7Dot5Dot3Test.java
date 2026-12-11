@@ -1,5 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain.entities;
 
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -42,10 +44,10 @@ public class ResponseValidation2Dot7Dot5Dot3Test extends ResponseDomainValidatio
     // there is no email, nor remark, so we have an invalid object:
     List<String> vcardArrayElement = getValue("$.entities[0].vcardArray[*][*][*]");
     assertThat(vcardArrayElement).doesNotContain("email");
-    Object remarks = jsonObject.query("#/entities/0/remarks");
+    Object remarks = RdapJson.query(jsonObject, "#/entities/0/remarks");
     assertThat(remarks).isNull();
 
-    validate(-55000, "#/entities/0:" + jsonObject.query("#/entities/0"),
+    validate(-55000, "#/entities/0:" + RdapJson.valueToString(RdapJson.query(jsonObject, "#/entities/0")),
         "An entity with the administrative, technical, or billing role "
             + "without a valid \"EMAIL REDACTED FOR PRIVACY\" remark was found. "
             + "See section 2.7.5.3 of the RDAP_Response_Profile_2_1.");

@@ -77,10 +77,10 @@ public class ResponseValidationTechEmail_2024 extends ProfileJsonValidation {
     }
 
     public boolean validateRedactedArrayForEmailValue() {
-        ObjectNode redactedEmail = extractRedactedEmailObjectNode();
+        ObjectNode redactedEmail = extractRedactedEmailObject();
         if(Objects.nonNull(redactedEmail)) {
             // First validate the redaction properties before reporting -65503
-            boolean redactionValid = validateRedactedPropertiesNode(redactedEmail);
+            boolean redactionValid = validateRedactedProperties(redactedEmail);
 
             // Only add -65503 if the redaction properties are valid
             // If redaction properties are invalid, the validateRedactedProperties method will have added appropriate errors
@@ -101,17 +101,17 @@ public class ResponseValidationTechEmail_2024 extends ProfileJsonValidation {
     }
 
     private boolean validateRedactedArrayForNoEmailValue() {
-        ObjectNode redactedEmail = extractRedactedEmailObjectNode();
+        ObjectNode redactedEmail = extractRedactedEmailObject();
         if(Objects.isNull(redactedEmail)) {
             // For Tech Email, we don't require a redaction if email is not present
             // This differs from Registrant Email which requires redaction
             return true;
         }
 
-        return validateRedactedPropertiesNode(redactedEmail);
+        return validateRedactedProperties(redactedEmail);
     }
 
-    private ObjectNode extractRedactedEmailObjectNode() {
+    public ObjectNode extractRedactedEmailObject() {
         ObjectNode redactedEmail = null;
         redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
         for (String redactedJsonPointer : redactedPointersValue) {
@@ -140,7 +140,7 @@ public class ResponseValidationTechEmail_2024 extends ProfileJsonValidation {
         return redactedEmail;
     }
 
-    private boolean validateRedactedPropertiesNode(ObjectNode redactedEmail) {
+    public boolean validateRedactedProperties(ObjectNode redactedEmail) {
         if(Objects.isNull(redactedEmail)) {
             logger.debug("redactedEmail object is null");
             return true;
@@ -155,18 +155,18 @@ public class ResponseValidationTechEmail_2024 extends ProfileJsonValidation {
             pathLangValue = RdapJson.get(redactedEmail, "pathLang");
             if(textOf(pathLangValue) instanceof String pathLang) {
                 if (pathLang.trim().equalsIgnoreCase("jsonpath")) {
-                    return validatePrePathBasedOnPathLangNode(redactedEmail);
+                    return validatePrePathBasedOnPathLang(redactedEmail);
                 }
             }
             return true;
         } catch (Exception e) {
             logger.debug("pathLang is not found due to {}", e.getMessage());
-            return validatePrePathBasedOnPathLangNode(redactedEmail);
+            return validatePrePathBasedOnPathLang(redactedEmail);
         }
     }
 
     // Verify that the prePath property is either absent or is present with a valid JSONPath expression.
-    private boolean validatePrePathBasedOnPathLangNode(ObjectNode redactedEmail) {
+    public boolean validatePrePathBasedOnPathLang(ObjectNode redactedEmail) {
         if(Objects.isNull(redactedEmail)) {
             logger.debug("redactedEmail object for prePath validations is null");
             return true;
@@ -195,18 +195,18 @@ public class ResponseValidationTechEmail_2024 extends ProfileJsonValidation {
                             .message("jsonpath must evaluate to a zero set for redaction by removal of Tech Email.")
                             .build(queryContext));
                     isValid = false;
-                    return validateMethodPropertyNode(redactedEmail);
+                    return validateMethodProperty(redactedEmail);
                 }
             }
         } catch (Exception e) {
             logger.debug("prePath property is not found, no validations defined. Error: {}", e.getMessage());
         }
 
-        return validateMethodPropertyNode(redactedEmail);
+        return validateMethodProperty(redactedEmail);
     }
 
     // Verify that the method property is either absent or is present as is a JSON string of "removal".
-    private boolean validateMethodPropertyNode(ObjectNode redactedEmail) {
+    public boolean validateMethodProperty(ObjectNode redactedEmail) {
         if(Objects.isNull(redactedEmail)) {
             logger.debug("redactedEmail object for method validations is null");
             return true;
@@ -314,32 +314,7 @@ public class ResponseValidationTechEmail_2024 extends ProfileJsonValidation {
         return value;
     }
 
-    /**
-     * Test-facing org.json adapter; delegates to {@link #extractRedactedEmailObjectNode()}.
-     */
-    public org.json.JSONObject extractRedactedEmailObject() {
-        ObjectNode node = extractRedactedEmailObjectNode();
-        return node == null ? null : new org.json.JSONObject(RdapJson.toLegacyString(node));
-    }
 
-    /**
-     * Test-facing org.json adapter; delegates to {@link #validateRedactedPropertiesNode(ObjectNode)}.
-     */
-    public boolean validateRedactedProperties(org.json.JSONObject legacy) {
-        return validateRedactedPropertiesNode(legacy == null ? null : RdapJson.parseObject(legacy.toString()));
-    }
 
-    /**
-     * Test-facing org.json adapter; delegates to {@link #validatePrePathBasedOnPathLangNode(ObjectNode)}.
-     */
-    public boolean validatePrePathBasedOnPathLang(org.json.JSONObject legacy) {
-        return validatePrePathBasedOnPathLangNode(legacy == null ? null : RdapJson.parseObject(legacy.toString()));
-    }
 
-    /**
-     * Test-facing org.json adapter; delegates to {@link #validateMethodPropertyNode(ObjectNode)}.
-     */
-    public boolean validateMethodProperty(org.json.JSONObject legacy) {
-        return validateMethodPropertyNode(legacy == null ? null : RdapJson.parseObject(legacy.toString()));
-    }
 }

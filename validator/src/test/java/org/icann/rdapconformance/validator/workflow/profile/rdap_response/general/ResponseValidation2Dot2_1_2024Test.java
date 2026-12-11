@@ -1,5 +1,11 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import java.io.IOException;
 
 import static org.icann.rdapconformance.validator.schemavalidator.SchemaValidatorTest.getResource;
@@ -9,8 +15,6 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.EPPRoid;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -118,7 +122,7 @@ public class ResponseValidation2Dot2_1_2024Test extends ProfileJsonValidationTes
         
         // Load real-world data from icann.org RDAP response
         String realWorldContent = getResource("/validators/profile/response_validations/handle/icann_org_domain_id_real_world.json");
-        jsonObject = new JSONObject(realWorldContent);
+        jsonObject = RdapJson.parseObject(realWorldContent);
         
         // The real data has:
         // 1. domain object with NO handle property
@@ -170,7 +174,7 @@ public class ResponseValidation2Dot2_1_2024Test extends ProfileJsonValidationTes
             queryContext.getResults(),
             RDAPQueryType.DOMAIN
         );
-        testContext.setRdapResponseData(jsonObject.toString());
+        testContext.setRdapResponseData(RdapJson.toLegacyString(jsonObject));
         ResponseValidation2Dot2_1_2024 validation = new ResponseValidation2Dot2_1_2024(testContext);
         
         boolean result = validation.validate();
@@ -215,10 +219,10 @@ public class ResponseValidation2Dot2_1_2024Test extends ProfileJsonValidationTes
     public void testValidPrePath_ShouldPass() {
         // Test when prePath is valid and redaction is proper
         
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         
         jsonObject.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Domain ID");
+        object(redactedObject, "name").put("type", "Registry Domain ID");
         redactedObject.put("prePath", "$.handle");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "removal");
@@ -231,10 +235,10 @@ public class ResponseValidation2Dot2_1_2024Test extends ProfileJsonValidationTes
     public void testMissingPrePathProperty_ShouldPass() {
         // Test when prePath property is missing entirely
         
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         
         jsonObject.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Domain ID");
+        object(redactedObject, "name").put("type", "Registry Domain ID");
         redactedObject.remove("prePath"); // Remove prePath property completely
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "removal");
@@ -247,10 +251,10 @@ public class ResponseValidation2Dot2_1_2024Test extends ProfileJsonValidationTes
     public void testMissingPathLangProperty_ShouldPass() {
         // Test when pathLang property is missing entirely
         
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         
         jsonObject.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Domain ID");
+        object(redactedObject, "name").put("type", "Registry Domain ID");
         redactedObject.put("prePath", "$.handle");
         redactedObject.remove("pathLang"); // Remove pathLang property completely
         redactedObject.put("method", "removal");
@@ -266,24 +270,24 @@ public class ResponseValidation2Dot2_1_2024Test extends ProfileJsonValidationTes
         jsonObject.remove("handle"); // Remove handle to trigger redaction validation
         
         // Create redacted object with non-string name.type
-        JSONObject badRedactedObject = new JSONObject();
-        JSONObject badName = new JSONObject();
+        ObjectNode badRedactedObject = RdapJson.createObject();
+        ObjectNode badName = RdapJson.createObject();
         badName.put("type", 123); // Non-string type
-        badRedactedObject.put("name", badName);
+        badRedactedObject.set("name", badName);
         
         // Add valid "Registry Domain ID" redaction after the bad one
-        JSONObject goodRedactedObject = new JSONObject();
-        JSONObject goodName = new JSONObject();
+        ObjectNode goodRedactedObject = RdapJson.createObject();
+        ObjectNode goodName = RdapJson.createObject();
         goodName.put("type", "Registry Domain ID");
-        goodRedactedObject.put("name", goodName);
+        goodRedactedObject.set("name", goodName);
         goodRedactedObject.put("prePath", "$.handle");
         goodRedactedObject.put("pathLang", "jsonpath");
         goodRedactedObject.put("method", "removal");
         
         // Clear and rebuild redacted array
-        jsonObject.put("redacted", new JSONArray());
-        jsonObject.getJSONArray("redacted").put(badRedactedObject);
-        jsonObject.getJSONArray("redacted").put(goodRedactedObject);
+        jsonObject.set("redacted", RdapJson.createArray());
+        array(jsonObject, "redacted").add(badRedactedObject);
+        array(jsonObject, "redacted").add(goodRedactedObject);
         
         // Expected: Should pass because the code skips bad object and finds valid redaction
         validate();
@@ -296,24 +300,24 @@ public class ResponseValidation2Dot2_1_2024Test extends ProfileJsonValidationTes
         jsonObject.remove("handle"); // Remove handle to trigger redaction validation
         
         // Create redacted objects that only have name.description
-        JSONArray newRedactedArray = new JSONArray();
+        ArrayNode newRedactedArray = RdapJson.createArray();
         
-        JSONObject adminContact = new JSONObject();
-        JSONObject adminName = new JSONObject();
+        ObjectNode adminContact = RdapJson.createObject();
+        ObjectNode adminName = RdapJson.createObject();
         adminName.put("description", "Administrative Contact");
-        adminContact.put("name", adminName);
+        adminContact.set("name", adminName);
         adminContact.put("method", "removal");
         
-        JSONObject techContact = new JSONObject();
-        JSONObject techName = new JSONObject();
+        ObjectNode techContact = RdapJson.createObject();
+        ObjectNode techName = RdapJson.createObject();
         techName.put("description", "Technical Contact");
-        techContact.put("name", techName);
+        techContact.set("name", techName);
         techContact.put("method", "removal");
         
-        newRedactedArray.put(adminContact);
-        newRedactedArray.put(techContact);
+        newRedactedArray.add(adminContact);
+        newRedactedArray.add(techContact);
         
-        jsonObject.put("redacted", newRedactedArray);
+        jsonObject.set("redacted", newRedactedArray);
         
         // Expected: Should trigger -46202 because no "Registry Domain ID" redaction found
         String expectedValue = "#/redacted/0:{\"method\":\"removal\",\"name\":{\"description\":\"Administrative Contact\"}}, #/redacted/1:{\"method\":\"removal\",\"name\":{\"description\":\"Technical Contact\"}}";
@@ -324,10 +328,10 @@ public class ResponseValidation2Dot2_1_2024Test extends ProfileJsonValidationTes
     public void testInvalidPrePathValue_ShouldTrigger46203() {
         // Test when prePath is not "$.handle"
         
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         
         jsonObject.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Domain ID");
+        object(redactedObject, "name").put("type", "Registry Domain ID");
         redactedObject.put("prePath", "$.invalidPath");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "removal");
@@ -341,10 +345,10 @@ public class ResponseValidation2Dot2_1_2024Test extends ProfileJsonValidationTes
     public void testInvalidMethodValue_ShouldTrigger46204() {
         // Test when method is not "removal"
         
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         
         jsonObject.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Domain ID");
+        object(redactedObject, "name").put("type", "Registry Domain ID");
         redactedObject.put("prePath", "$.handle");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "emptyValue"); // Wrong method
@@ -358,10 +362,10 @@ public class ResponseValidation2Dot2_1_2024Test extends ProfileJsonValidationTes
     public void testMissingMethodProperty_ShouldPass() {
         // Test when method property is missing entirely
         
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         
         jsonObject.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Domain ID");
+        object(redactedObject, "name").put("type", "Registry Domain ID");
         redactedObject.put("prePath", "$.handle");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.remove("method"); // Remove method property completely

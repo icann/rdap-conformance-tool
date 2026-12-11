@@ -1,12 +1,15 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain.entities;
 
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.icann.rdapconformance.validator.schemavalidator.SchemaValidatorTest.getResource;
 
 import java.io.IOException;
 import java.util.List;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
-import org.json.JSONArray;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -18,10 +21,8 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated2Test extends
     super.setUp();
     String validVcardJson = getResource(
         "/validators/profile/rdap_response/domain/entities/vcard/valid.json");
-    jsonObject
-        .getJSONArray("entities")
-        .getJSONObject(0)
-        .put("vcardArray", new JSONArray(validVcardJson));
+    object(jsonObject, "entities", 0)
+        .set("vcardArray", RdapJson.parseArray(validVcardJson));
   }
 
   public ProfileValidation getProfileValidation() {
@@ -190,7 +191,7 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated2Test extends
   private void validate52101() {
     entitiesWithRole("registrant");
     remarkMemberIs("title", "NOT REDACTED FOR PRIVACY");
-    validate(-52101, "#/entities/0:" + jsonObject.query("#/entities/0"),
+    validate(-52101, "#/entities/0:" + RdapJson.valueToString(RdapJson.query(jsonObject, "#/entities/0")),
             "An entity without a remark titled \"REDACTED FOR PRIVACY\" " +
                     "does not have all the necessary information of handle, fn, adr, tel, street and city.");
   }

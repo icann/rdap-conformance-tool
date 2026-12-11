@@ -1,5 +1,10 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain;
 
+import tools.jackson.databind.node.ObjectNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -7,7 +12,6 @@ import static org.mockito.Mockito.doReturn;
 
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -53,12 +57,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65800_RegistryDomainIdDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Registry Domain ID");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Registry Domain ID");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65800, expectedValue,
                 "A redaction object with a description of Registry Domain ID exists. " +
@@ -70,8 +74,8 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65800_OtherDescription_ShouldNotTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Some Other Field");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Some Other Field");
+        array(jsonObject, "redacted").add(redacted);
         validate();
     }
 
@@ -80,9 +84,9 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65800_NoNameObject_ShouldNotTrigger() {
-        JSONObject redacted = new JSONObject();
+        ObjectNode redacted = RdapJson.createObject();
         redacted.put("method", "removal");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        array(jsonObject, "redacted").add(redacted);
         validate();
     }
 
@@ -91,11 +95,11 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65800_NoDescriptionProperty_ShouldNotTrigger() {
-        JSONObject redacted = new JSONObject();
-        JSONObject name = new JSONObject();
+        ObjectNode redacted = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("type", "Registry Domain ID"); // only type, no description
-        redacted.put("name", name);
-        jsonObject.getJSONArray("redacted").put(redacted);
+        redacted.set("name", name);
+        array(jsonObject, "redacted").add(redacted);
         validate();
     }
 
@@ -105,12 +109,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65801_RegistryRegistrantIdDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Registry Registrant ID");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Registry Registrant ID");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65801, expectedValue,
                 "A redaction object with a description of Registry Registrant ID exists. " +
@@ -124,12 +128,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65802_RegistrantNameDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Registrant Name");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Registrant Name");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65802, expectedValue,
                 "A redaction object with a description of Registrant Name exists. " +
@@ -143,12 +147,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65803_RegistrantOrganizationDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Registrant Organization");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Registrant Organization");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65803, expectedValue,
                 "A redaction object with a description of Registrant Organization exists. " +
@@ -162,12 +166,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65804_RegistrantStreetDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Registrant Street");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Registrant Street");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65804, expectedValue,
                 "A redaction object with a description of Registrant Street exists. " +
@@ -177,12 +181,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
     /** * Test -65805: redaction object with name.description = "Registrant City" → warning emitted. * Note: validateNotOk verifies exactly one results.add() call via Mockito, * so this test also implicitly guarantees that no other warning code fires. */
     @Test
     public void test65805_RegistrantCityDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Registrant City");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Registrant City");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65805, expectedValue,
                 "A redaction object with a description of Registrant City exists. " +
@@ -194,12 +198,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65806_RegistrantPostalCodeDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Registrant Postal Code");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Registrant Postal Code");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65806, expectedValue,
                 "A redaction object with a description of Registrant Postal Code exists. " +
@@ -211,12 +215,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65807_RegistrantPhoneDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Registrant Phone");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Registrant Phone");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65807, expectedValue,
                 "A redaction object with a description of Registrant Phone exists. " +
@@ -228,12 +232,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65808_RegistrantPhoneExtDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Registrant Phone Ext");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Registrant Phone Ext");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65808, expectedValue,
                 "A redaction object with a description of Registrant Phone Ext exists. " +
@@ -245,12 +249,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65809_RegistrantFaxDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Registrant Fax");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Registrant Fax");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65809, expectedValue,
                 "A redaction object with a description of Registrant Fax exists. " +
@@ -262,12 +266,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65810_RegistrantFaxExtDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Registrant Fax Ext");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Registrant Fax Ext");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65810, expectedValue,
                 "A redaction object with a description of Registrant Fax Ext exists. " +
@@ -279,12 +283,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65811_RegistrantEmailDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Registrant Email");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Registrant Email");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65811, expectedValue,
                 "A redaction object with a description of Registrant Email exists. " +
@@ -296,12 +300,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65812_RegistryTechIDDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Registry Tech ID");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Registry Tech ID");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65812, expectedValue,
                 "A redaction object with a description of Registry Tech ID exists. " +
@@ -313,12 +317,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65813_TechNameDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Tech Name");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Tech Name");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65813, expectedValue,
                 "A redaction object with a description of Tech Name exists. " +
@@ -328,12 +332,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
     /** * Test -65814: redaction object with name.description = "Tech Phone" → warning emitted. */
     @Test
     public void test65814_TechPhoneDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Tech Phone");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Tech Phone");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65814, expectedValue,
                 "A redaction object with a description of Tech Phone exists. " +
@@ -345,12 +349,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65815_TechPhoneExtDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Tech Phone Ext");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Tech Phone Ext");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65815, expectedValue,
                 "A redaction object with a description of Tech Phone Ext exists. " +
@@ -362,12 +366,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void test65816_TechEmailDescription_ShouldTrigger() {
-        JSONObject redacted = buildRedactionWithDescription("Tech Email");
-        jsonObject.getJSONArray("redacted").put(redacted);
+        ObjectNode redacted = buildRedactionWithDescription("Tech Email");
+        array(jsonObject, "redacted").add(redacted);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
         String expectedValue = "#/redacted/" + insertedIndex + ":" +
-                jsonObject.getJSONArray("redacted").getJSONObject(insertedIndex).toString();
+                RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65816, expectedValue,
                 "A redaction object with a description of Tech Email exists. " +
@@ -381,24 +385,24 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
      */
     @Test
     public void testMultipleDescriptions_AllWarningsTriggered() {
-        jsonObject.getJSONArray("redacted")
-                .put(buildRedactionWithDescription("Registry Domain ID"))
-                .put(buildRedactionWithDescription("Registry Registrant ID"))
-                .put(buildRedactionWithDescription("Registrant Name"))
-                .put(buildRedactionWithDescription("Registrant Organization"))
-                .put(buildRedactionWithDescription("Registrant Street"))
-                .put(buildRedactionWithDescription("Registrant City"))
-                .put(buildRedactionWithDescription("Registrant Postal Code"))
-                .put(buildRedactionWithDescription("Registrant Phone"))
-                .put(buildRedactionWithDescription("Registrant Phone Ext"))
-                .put(buildRedactionWithDescription("Registrant Fax"))
-                .put(buildRedactionWithDescription("Registrant Fax Ext"))
-                .put(buildRedactionWithDescription("Registrant Email"))
-                .put(buildRedactionWithDescription("Registry Tech ID"))
-                .put(buildRedactionWithDescription("Tech Name"))
-                .put(buildRedactionWithDescription("Tech Phone"))
-                .put(buildRedactionWithDescription("Tech Phone Ext"))
-                .put(buildRedactionWithDescription("Tech Email"));
+        array(jsonObject, "redacted")
+                .add(buildRedactionWithDescription("Registry Domain ID"))
+                .add(buildRedactionWithDescription("Registry Registrant ID"))
+                .add(buildRedactionWithDescription("Registrant Name"))
+                .add(buildRedactionWithDescription("Registrant Organization"))
+                .add(buildRedactionWithDescription("Registrant Street"))
+                .add(buildRedactionWithDescription("Registrant City"))
+                .add(buildRedactionWithDescription("Registrant Postal Code"))
+                .add(buildRedactionWithDescription("Registrant Phone"))
+                .add(buildRedactionWithDescription("Registrant Phone Ext"))
+                .add(buildRedactionWithDescription("Registrant Fax"))
+                .add(buildRedactionWithDescription("Registrant Fax Ext"))
+                .add(buildRedactionWithDescription("Registrant Email"))
+                .add(buildRedactionWithDescription("Registry Tech ID"))
+                .add(buildRedactionWithDescription("Tech Name"))
+                .add(buildRedactionWithDescription("Tech Phone"))
+                .add(buildRedactionWithDescription("Tech Phone Ext"))
+                .add(buildRedactionWithDescription("Tech Email"));
 
         updateQueryContextJsonData();
         ProfileValidation validation = getProfileValidation();
@@ -419,12 +423,12 @@ public class ResponseValidationRedactionDescriptionWarningTest extends ProfileJs
 
     // ── helpers ────────────────────────────────────────────────────────────────
 
-    private JSONObject buildRedactionWithDescription(String description) {
-        JSONObject redacted = new JSONObject();
-        JSONObject name = new JSONObject();
+    private ObjectNode buildRedactionWithDescription(String description) {
+        ObjectNode redacted = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("description", description);
-        redacted.put("name", name);
-        redacted.put("reason", new JSONObject().put("description", "Server policy"));
+        redacted.set("name", name);
+        redacted.set("reason", RdapJson.createObject().put("description", "Server policy"));
         return redacted;
     }
 }

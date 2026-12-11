@@ -1,5 +1,11 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.icann.rdapconformance.validator.schemavalidator.SchemaValidatorTest.getResource;
 
@@ -7,8 +13,6 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -60,8 +64,8 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
 
     @Test
     public void ResponseValidation2Dot7Dot6Dot2_2024_No_Technical() {
-        JSONArray roles = jsonObject.getJSONArray("entities").getJSONObject(1).getJSONArray("roles");
-        roles.put(0, "registrar");
+        ArrayNode roles = array(jsonObject, "entities", 1, "roles");
+        roles.set(0, "registrar");
         validate();
     }
 
@@ -83,7 +87,7 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
         } catch (IOException e) {
             throw new RuntimeException("Failed to load test JSON", e);
         }
-        jsonObject = new JSONObject(jsonResponse);
+        jsonObject = RdapJson.parseObject(jsonResponse);
         
         ProfileValidation validation = getProfileValidation();
         boolean isValid = validation.validate();
@@ -101,7 +105,7 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
         } catch (IOException e) {
             throw new RuntimeException("Failed to load test JSON", e);
         }
-        jsonObject = new JSONObject(jsonResponse);
+        jsonObject = RdapJson.parseObject(jsonResponse);
         
         // Remove handle to test missing handle scenario  
         removeKey("$.['entities'][0]['handle']");
@@ -114,14 +118,14 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
     @Test
     public void testTechnicalEntity_WithVoiceTypeAsArray_MultipleValues() {
         // Test case where type is an array with multiple values including "voice"
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        jsonObject.getJSONArray("redacted").remove(0);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(jsonObject, "redacted").remove(0);
+        array(technicalEntity, "roles").set(0, "technical");
         
-        JSONArray telProperty = technicalEntity.getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject params = telProperty.getJSONObject(1);
+        ArrayNode telProperty = array(technicalEntity, "vcardArray", 1, 4);
+        ObjectNode params = object(telProperty, 1);
         // Set type as array with multiple values
-        params.put("type", new JSONArray().put("voice").put("work").put("home"));
+        params.set("type", RdapJson.createArray().add("voice").add("work").add("home"));
         
         validate();
     }
@@ -129,13 +133,13 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
     @Test
     public void testTechnicalEntity_WithVoiceTypeAsArray_NoVoice() {
         // Test case where type is an array but doesn't contain "voice"
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(technicalEntity, "roles").set(0, "technical");
         
-        JSONArray telProperty = technicalEntity.getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject params = telProperty.getJSONObject(1);
+        ArrayNode telProperty = array(technicalEntity, "vcardArray", 1, 4);
+        ObjectNode params = object(telProperty, 1);
         // Set type as array without "voice"
-        params.put("type", new JSONArray().put("work").put("home"));
+        params.set("type", RdapJson.createArray().add("work").add("home"));
         
         // Remove existing redacted array to trigger -65100
         jsonObject.remove("redacted");
@@ -147,13 +151,13 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
     @Test 
     public void testTechnicalEntity_WithMalformedVcardProperty() {
         // Test case with malformed vcard property to trigger catch block in hasTechnicalVoiceTelProperty
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(technicalEntity, "roles").set(0, "technical");
         
-        JSONArray vcardProps = technicalEntity.getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardProps = array(technicalEntity, "vcardArray", 1);
         
         // Add malformed property - not an array but an object
-        vcardProps.put(new JSONObject().put("invalid", "structure"));
+        vcardProps.add(RdapJson.createObject().put("invalid", "structure"));
         
         // Remove original tel with voice to trigger redaction requirement
         vcardProps.remove(4);
@@ -167,19 +171,19 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
     @Test
     public void testTechnicalEntity_WithNonStringInTypeArray() {
         // Test case where type array contains non-string elements (exception handling)
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        jsonObject.getJSONArray("redacted").remove(0);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(jsonObject, "redacted").remove(0);
+        array(technicalEntity, "roles").set(0, "technical");
         
-        JSONArray telProperty = technicalEntity.getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject params = telProperty.getJSONObject(1);
+        ArrayNode telProperty = array(technicalEntity, "vcardArray", 1, 4);
+        ObjectNode params = object(telProperty, 1);
         
         // Set type as array with mixed types including non-strings
-        JSONArray typeArray = new JSONArray();
-        typeArray.put(123); // number
-        typeArray.put(new JSONObject()); // object
-        typeArray.put("voice"); // string at the end
-        params.put("type", typeArray);
+        ArrayNode typeArray = RdapJson.createArray();
+        typeArray.add(123); // number
+        typeArray.add(RdapJson.createObject()); // object
+        typeArray.add("voice"); // string at the end
+        params.set("type", typeArray);
         
         validate();
     }
@@ -187,14 +191,14 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
     @Test
     public void testTechnicalEntity_WithEmptyTypeArray() {
         // Test case where type is an empty array
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(technicalEntity, "roles").set(0, "technical");
         
-        JSONArray telProperty = technicalEntity.getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject params = telProperty.getJSONObject(1);
+        ArrayNode telProperty = array(technicalEntity, "vcardArray", 1, 4);
+        ObjectNode params = object(telProperty, 1);
         
         // Set type as empty array
-        params.put("type", new JSONArray());
+        params.set("type", RdapJson.createArray());
         
         // Remove existing redacted array to trigger -65100
         jsonObject.remove("redacted");
@@ -205,8 +209,8 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
     @Test
     public void testTechnicalEntity_WithNullVcardArray() {
         // Test case where vcardArray is missing
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(technicalEntity, "roles").set(0, "technical");
         
         // Remove vcardArray entirely
         technicalEntity.remove("vcardArray");
@@ -220,11 +224,11 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
     @Test
     public void testTechnicalEntity_WithShortVcardArray() {
         // Test case where vcardArray doesn't have enough elements
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(technicalEntity, "roles").set(0, "technical");
         
         // Replace with vcardArray that only has the "vcard" string
-        technicalEntity.put("vcardArray", new JSONArray().put("vcard"));
+        technicalEntity.set("vcardArray", RdapJson.createArray().add("vcard"));
         
         // Remove existing redacted array to trigger -65100
         jsonObject.remove("redacted");
@@ -235,13 +239,13 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
     @Test
     public void testTechnicalEntity_WithInvalidTelProperty() {
         // Test case with tel property that isn't properly formed
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(technicalEntity, "roles").set(0, "technical");
         
-        JSONArray vcardProps = technicalEntity.getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardProps = array(technicalEntity, "vcardArray", 1);
         
         // Replace tel property with one that has too few elements
-        vcardProps.put(4, new JSONArray().put("tel"));
+        vcardProps.set(4, RdapJson.createArray().add("tel"));
         
         // Remove existing redacted array to trigger -65100
         jsonObject.remove("redacted");
@@ -252,11 +256,11 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
     @Test
     public void testTechnicalEntity_WithTypeAsUnexpectedObject() {
         // Test case where type is neither string nor array (covers else branch in hasVoiceType)
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(technicalEntity, "roles").set(0, "technical");
         
-        JSONArray telProperty = technicalEntity.getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject params = telProperty.getJSONObject(1);
+        ArrayNode telProperty = array(technicalEntity, "vcardArray", 1, 4);
+        ObjectNode params = object(telProperty, 1);
         
         // Set type as a number or boolean (unexpected type)
         params.put("type", 42);
@@ -270,40 +274,40 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
     @Test
     public void testRedactedArray_WithMalformedNameObject() {
         // Test redacted array exception handling with various malformed entries
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(technicalEntity, "roles").set(0, "technical");
         
         // Remove tel voice
-        JSONArray vcardProps = technicalEntity.getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardProps = array(technicalEntity, "vcardArray", 1);
         vcardProps.remove(4);
         
         // Add redacted array with various malformed entries to trigger exception handling
-        JSONArray redactedArray = new JSONArray();
+        ArrayNode redactedArray = RdapJson.createArray();
         
         // Add entry without name property at all
-        redactedArray.put(new JSONObject().put("method", "removal"));
+        redactedArray.add(RdapJson.createObject().put("method", "removal"));
         
         // Add entry with name as string instead of object
-        redactedArray.put(new JSONObject().put("name", "invalid"));
+        redactedArray.add(RdapJson.createObject().put("name", "invalid"));
         
         // Add entry with name object but no type
-        redactedArray.put(new JSONObject().put("name", new JSONObject().put("description", "something")));
+        redactedArray.add(RdapJson.createObject().set("name", RdapJson.createObject().put("description", "something")));
         
         // Add entry with name.type as non-string
-        redactedArray.put(new JSONObject().put("name", new JSONObject().put("type", 123)));
+        redactedArray.add(RdapJson.createObject().set("name", RdapJson.createObject().put("type", 123)));
         
-        jsonObject.put("redacted", redactedArray);
+        jsonObject.set("redacted", redactedArray);
         
         validate(-65100, "#/redacted/0:{\"method\":\"removal\"}, #/redacted/1:{\"name\":\"invalid\"}, #/redacted/2:{\"name\":{\"description\":\"something\"}}, #/redacted/3:{\"name\":{\"type\":123}}", "a redaction of type Tech Phone is required.");
     }
 
     @Test
     public void ResponseValidation2Dot7Dot6Dot2_2024_65100() {
-        JSONObject telVoiceObject = jsonObject.getJSONArray("entities").getJSONObject(1).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4).getJSONObject(1);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode telVoiceObject = object(jsonObject, "entities", 1, "vcardArray", 1, 4, 1);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         telVoiceObject.remove("type");
-        redactedObject.getJSONObject("name").put("type", "test");
+        object(redactedObject, "name").put("type", "test");
         validate(-65100, telPointer, "a redaction of type Tech Phone is required.");
     }
 
@@ -320,10 +324,10 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
                 "  \"postPath\" : \"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\n" +
                 "  \"pathLang\" : \"jsonpath\"\n" +
                 "}";
-        JSONObject telVoiceObject = jsonObject.getJSONArray("entities").getJSONObject(1).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4).getJSONObject(1);
-        jsonObject.getJSONArray("redacted").put(new JSONObject(redactedTechPhone));
-        jsonObject.getJSONArray("redacted").getJSONObject(0).getJSONObject("name").put("type", "test");
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(3);
+        ObjectNode telVoiceObject = object(jsonObject, "entities", 1, "vcardArray", 1, 4, 1);
+        array(jsonObject, "redacted").add(RdapJson.parseObject(redactedTechPhone));
+        object(jsonObject, "redacted", 0, "name").put("type", "test");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 3);
 
         telVoiceObject.remove("type");
         redactedObject.put("pathLang", "test");
@@ -343,12 +347,12 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
                 "  \"postPath\" : \"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\n" +
                 "  \"pathLang\" : \"jsonpath\"\n" +
                 "}";
-        JSONObject telVoiceObject = jsonObject.getJSONArray("entities").getJSONObject(1).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4).getJSONObject(1);
-        jsonObject.getJSONArray("redacted").put(new JSONObject(redactedTechPhone));
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(3);
+        ObjectNode telVoiceObject = object(jsonObject, "entities", 1, "vcardArray", 1, 4, 1);
+        array(jsonObject, "redacted").add(RdapJson.parseObject(redactedTechPhone));
+        ObjectNode redactedObject = object(jsonObject, "redacted", 3);
 
         telVoiceObject.remove("type");
-        redactedObject.put("pathLang", new JSONObject());
+        redactedObject.set("pathLang", RdapJson.createObject());
         validate(-65101, pathLangObjectPointer, "jsonpath is invalid for Tech Phone.");
     }
 
@@ -365,9 +369,9 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
                 "  \"postPath\" : \"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\n" +
                 "  \"pathLang\" : \"jsonpath\"\n" +
                 "}";
-        JSONObject telVoiceObject = jsonObject.getJSONArray("entities").getJSONObject(1).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4).getJSONObject(1);
-        jsonObject.getJSONArray("redacted").put(new JSONObject(redactedTechPhone));
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(3);
+        ObjectNode telVoiceObject = object(jsonObject, "entities", 1, "vcardArray", 1, 4, 1);
+        array(jsonObject, "redacted").add(RdapJson.parseObject(redactedTechPhone));
+        ObjectNode redactedObject = object(jsonObject, "redacted", 3);
 
         telVoiceObject.remove("type");
         redactedObject.remove("pathLang");
@@ -388,9 +392,9 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
                 "  \"postPath\" : \"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\n" +
                 "  \"pathLang\" : \"jsonpath\"\n" +
                 "}";
-        JSONObject telVoiceObject = jsonObject.getJSONArray("entities").getJSONObject(1).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4).getJSONObject(1);
-        jsonObject.getJSONArray("redacted").put(new JSONObject(redactedTechPhone));
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(3);
+        ObjectNode telVoiceObject = object(jsonObject, "entities", 1, "vcardArray", 1, 4, 1);
+        array(jsonObject, "redacted").add(RdapJson.parseObject(redactedTechPhone));
+        ObjectNode redactedObject = object(jsonObject, "redacted", 3);
 
         telVoiceObject.remove("type");
         redactedObject.remove("pathLang");
@@ -411,9 +415,9 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
                 "  \"postPath\" : \"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\n" +
                 "  \"pathLang\" : \"jsonpath\"\n" +
                 "}";
-        JSONObject telVoiceObject = jsonObject.getJSONArray("entities").getJSONObject(1).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4).getJSONObject(1);
-        jsonObject.getJSONArray("redacted").put(new JSONObject(redactedTechPhone));
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(3);
+        ObjectNode telVoiceObject = object(jsonObject, "entities", 1, "vcardArray", 1, 4, 1);
+        array(jsonObject, "redacted").add(RdapJson.parseObject(redactedTechPhone));
+        ObjectNode redactedObject = object(jsonObject, "redacted", 3);
 
         telVoiceObject.remove("type");
         redactedObject.put("method", "test");
@@ -425,7 +429,7 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
         // Load malformed JSON that has malformed redacted object at index 0 
         // but valid "Tech Phone" redaction at index 1
         String malformedContent = getResource("/validators/profile/response_validations/vcard/malformed_redacted_test.json");
-        jsonObject = new org.json.JSONObject(malformedContent);
+        jsonObject = RdapJson.parseObject(malformedContent);
         
         // This should pass validation because "Tech Phone" redaction exists at index 1,
         // even though index 0 has malformed "name": null  
@@ -438,8 +442,8 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
         // Changed from @.roles[0]=='technical' to @.roles contains 'technical'
 
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
-        jsonObject.getJSONArray("redacted").remove(2);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
+        array(jsonObject, "redacted").remove(2);
 
         // Test JSON has entity with roles: ["technical", "registrant"]
         // Now correctly found with 'contains' operator regardless of role position
@@ -450,18 +454,18 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
     @Test
     public void testTechnicalVoiceTel_NoRedactedTechPhone_ShouldPass() {
         // Technical entity with voice tel, no redacted Tech Phone
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(technicalEntity, "roles").set(0, "technical");
         // Ensure tel property with type "voice" exists
-        JSONArray telProperty = technicalEntity.getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject params = telProperty.getJSONObject(1);
+        ArrayNode telProperty = array(technicalEntity, "vcardArray", 1, 4);
+        ObjectNode params = object(telProperty, 1);
         params.put("type", "voice");
         // Remove any redacted Tech Phone
-        JSONArray redacted = jsonObject.optJSONArray("redacted");
+        ArrayNode redacted = RdapJson.optArray(jsonObject, "redacted");
         if (redacted != null) {
-            for (int i = redacted.length() - 1; i >= 0; i--) {
-                JSONObject obj = redacted.getJSONObject(i);
-                if (obj.has("name") && obj.getJSONObject("name").optString("type").equalsIgnoreCase("Tech Phone")) {
+            for (int i = redacted.size() - 1; i >= 0; i--) {
+                ObjectNode obj = object(redacted, i);
+                if (obj.has("name") && RdapJson.optString(object(obj, "name"), "type").equalsIgnoreCase("Tech Phone")) {
                     redacted.remove(i);
                 }
             }
@@ -472,79 +476,79 @@ public class ResponseValidation2Dot7Dot6Dot2_2024Test extends ProfileJsonValidat
     @Test
     public void testTechnicalVoiceTel_WithRedactedTechPhone_ShouldFail65104() {
         // Technical entity with voice tel, redacted Tech Phone present
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
-        JSONArray telProperty = technicalEntity.getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject params = telProperty.getJSONObject(1);
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(technicalEntity, "roles").set(0, "technical");
+        ArrayNode telProperty = array(technicalEntity, "vcardArray", 1, 4);
+        ObjectNode params = object(telProperty, 1);
         params.put("type", "voice");
         // Add a redacted Tech Phone
-        JSONArray redacted = jsonObject.optJSONArray("redacted");
+        ArrayNode redacted = RdapJson.optArray(jsonObject, "redacted");
         if (redacted == null) {
-            redacted = new JSONArray();
-            jsonObject.put("redacted", redacted);
+            redacted = RdapJson.createArray();
+            jsonObject.set("redacted", redacted);
         }
-        JSONObject techPhoneRedaction = new JSONObject();
-        techPhoneRedaction.put("name", new JSONObject().put("type", "Tech Phone"));
-        redacted.put(techPhoneRedaction);
+        ObjectNode techPhoneRedaction = RdapJson.createObject();
+        techPhoneRedaction.set("name", RdapJson.createObject().put("type", "Tech Phone"));
+        redacted.add(techPhoneRedaction);
         validate(-65104, telPointer1, "a redaction of type Tech Phone was found but tech phone was not redacted.");
     }
 
     @Test
     public void testTechnicalVoiceTel_MultipleRedactedEntries_OneTechPhone_ShouldFail65104() {
         // Technical entity with voice tel, multiple redacted entries, one is Tech Phone
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
-        JSONArray telProperty = technicalEntity.getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject params = telProperty.getJSONObject(1);
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(technicalEntity, "roles").set(0, "technical");
+        ArrayNode telProperty = array(technicalEntity, "vcardArray", 1, 4);
+        ObjectNode params = object(telProperty, 1);
         params.put("type", "voice");
-        JSONArray redacted = jsonObject.optJSONArray("redacted");
+        ArrayNode redacted = RdapJson.optArray(jsonObject, "redacted");
         if (redacted == null) {
-            redacted = new JSONArray();
-            jsonObject.put("redacted", redacted);
+            redacted = RdapJson.createArray();
+            jsonObject.set("redacted", redacted);
         }
         // Add unrelated redacted
-        redacted.put(new JSONObject().put("name", new JSONObject().put("type", "Other")));
+        redacted.add(RdapJson.createObject().set("name", RdapJson.createObject().put("type", "Other")));
         // Add valid Tech Phone redacted
-        redacted.put(new JSONObject().put("name", new JSONObject().put("type", "Tech Phone")));
+        redacted.add(RdapJson.createObject().set("name", RdapJson.createObject().put("type", "Tech Phone")));
         validate(-65104, telPointer2, "a redaction of type Tech Phone was found but tech phone was not redacted.");
     }
 
     @Test
     public void testTechnicalVoiceTel_RedactedTechPhoneWithExtraFields_ShouldFail65104() {
         // Technical entity with voice tel, redacted Tech Phone with extra/malformed fields
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
-        JSONArray telProperty = technicalEntity.getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject params = telProperty.getJSONObject(1);
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(technicalEntity, "roles").set(0, "technical");
+        ArrayNode telProperty = array(technicalEntity, "vcardArray", 1, 4);
+        ObjectNode params = object(telProperty, 1);
         params.put("type", "voice");
-        JSONArray redacted = jsonObject.optJSONArray("redacted");
+        ArrayNode redacted = RdapJson.optArray(jsonObject, "redacted");
         if (redacted == null) {
-            redacted = new JSONArray();
-            jsonObject.put("redacted", redacted);
+            redacted = RdapJson.createArray();
+            jsonObject.set("redacted", redacted);
         }
-        JSONObject techPhoneRedaction = new JSONObject();
-        techPhoneRedaction.put("name", new JSONObject().put("type", "Tech Phone"));
+        ObjectNode techPhoneRedaction = RdapJson.createObject();
+        techPhoneRedaction.set("name", RdapJson.createObject().put("type", "Tech Phone"));
         techPhoneRedaction.put("extra", "value"); // extra field
-        redacted.put(techPhoneRedaction);
+        redacted.add(techPhoneRedaction);
         validate(-65104, telPointer3, "a redaction of type Tech Phone was found but tech phone was not redacted.");
     }
 
     @Test
     public void testTechnicalVoiceTel_RedactedTechPhoneTypeCaseInsensitive_ShouldFail65104() {
         // Technical entity with voice tel, redacted Tech Phone with type case variations
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
-        technicalEntity.getJSONArray("roles").put(0, "technical");
-        JSONArray telProperty = technicalEntity.getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject params = telProperty.getJSONObject(1);
+        ObjectNode technicalEntity = object(jsonObject, "entities", 1);
+        array(technicalEntity, "roles").set(0, "technical");
+        ArrayNode telProperty = array(technicalEntity, "vcardArray", 1, 4);
+        ObjectNode params = object(telProperty, 1);
         params.put("type", "voice");
-        JSONArray redacted = jsonObject.optJSONArray("redacted");
+        ArrayNode redacted = RdapJson.optArray(jsonObject, "redacted");
         if (redacted == null) {
-            redacted = new JSONArray();
-            jsonObject.put("redacted", redacted);
+            redacted = RdapJson.createArray();
+            jsonObject.set("redacted", redacted);
         }
         // Add Tech Phone with different case
-        redacted.put(new JSONObject().put("name", new JSONObject().put("type", "TECH PHONE")));
-        redacted.put(new JSONObject().put("name", new JSONObject().put("type", "tech phone")));
+        redacted.add(RdapJson.createObject().set("name", RdapJson.createObject().put("type", "TECH PHONE")));
+        redacted.add(RdapJson.createObject().set("name", RdapJson.createObject().put("type", "tech phone")));
         validate(-65104, telPointer4, "a redaction of type Tech Phone was found but tech phone was not redacted.");
     }
 }

@@ -1,12 +1,15 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain;
 
+import tools.jackson.databind.node.ObjectNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Map;
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
 public class ResponseValidation2Dot4Dot1Test extends ResponseDomainValidationTestBase {
@@ -71,31 +74,29 @@ public class ResponseValidation2Dot4Dot1Test extends ResponseDomainValidationTes
   @Test
   public void testValidate_NoEntities_AddResults47300() {
     removeKey("entities");
-    validate(-47300, jsonObject.toString(),
+    validate(-47300, RdapJson.toLegacyString(jsonObject),
         "An entity with the registrar role was not found in the domain topmost object.");
   }
 
   @Test
   public void testValidate_NoRegistrarEntity_AddResults47300() {
     replaceValue("$['entities'][0]['roles'][0]", "registry");
-    validate(-47300, jsonObject.toString(),
+    validate(-47300, RdapJson.toLegacyString(jsonObject),
         "An entity with the registrar role was not found in the domain topmost object.");
   }
 
   @Test
   public void testValidate_MoreThanOneRegistrarEntities_AddResults47301() {
     replaceValue("entities",
-        List.of(new JSONObject("{\"objectClassName\":\"entity\",\"handle\":\"292\","
+        List.of((Map<String, Object>) RdapJson.toJava(RdapJson.parseObject("{\"objectClassName\":\"entity\",\"handle\":\"292\","
                 + "\"roles\":[\"registrar\"],\"publicIds\":[{\"type\":\"IANA Registrar ID\","
                 + "\"identifier\":\"292\"}],\"vcardArray\":[\"vcard\","
-                + "[[\"version\",{},\"text\",\"4.0\"],[\"fn\",{},\"text\",\"Example Inc.\"]]]}")
-                .toMap(),
-            new JSONObject("{\"objectClassName\":\"entity\",\"handle\":\"292\","
+                + "[[\"version\",{},\"text\",\"4.0\"],[\"fn\",{},\"text\",\"Example Inc.\"]]]}")),
+            (Map<String, Object>) RdapJson.toJava(RdapJson.parseObject("{\"objectClassName\":\"entity\",\"handle\":\"292\","
                 + "\"roles\":[\"registrar\"],\"publicIds\":[{\"type\":\"IANA Registrar ID\","
                 + "\"identifier\":\"292\"}],\"vcardArray\":[\"vcard\","
-                + "[[\"version\",{},\"text\",\"4.0\"],[\"fn\",{},\"text\",\"Example Inc.\"]]]}")
-                .toMap()));
-    validate(-47301, jsonObject.toString(),
+                + "[[\"version\",{},\"text\",\"4.0\"],[\"fn\",{},\"text\",\"Example Inc.\"]]]}"))));
+    validate(-47301, RdapJson.toLegacyString(jsonObject),
         "More than one entities with the registrar role were found in the domain topmost object.");
   }
 

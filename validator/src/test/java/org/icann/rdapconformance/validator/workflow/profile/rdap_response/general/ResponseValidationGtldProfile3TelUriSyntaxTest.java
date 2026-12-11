@@ -7,14 +7,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import org.json.JSONTokener;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -57,14 +57,14 @@ public class ResponseValidationGtldProfile3TelUriSyntaxTest extends ProfileJsonV
     public void testValidate_InvalidTelUri_AddResult66007(Object value) {
         List<Object> tel = tel("voice", value);
         replaceValue(TEL_JPATH, tel);
-        validate(-66007, TEL_POINTER + ":" + new JSONArray(tel), MESSAGE);
+        validate(-66007, TEL_POINTER + ":" + RdapJson.toLegacyString(TestJson.wrap(tel)), MESSAGE);
     }
 
     @Test
     public void testValidate_FaxTypeInArray_InvalidValue_AddResult66007() {
         List<Object> tel = tel(List.of("work", "fax"), "not-a-tel-uri");
         replaceValue(TEL_JPATH, tel);
-        validate(-66007, TEL_POINTER + ":" + new JSONArray(tel), MESSAGE);
+        validate(-66007, TEL_POINTER + ":" + RdapJson.toLegacyString(TestJson.wrap(tel)), MESSAGE);
     }
 
     public static Object[][] validValues() {
@@ -89,10 +89,10 @@ public class ResponseValidationGtldProfile3TelUriSyntaxTest extends ProfileJsonV
     @Test
     public void testValidate_EntityLookup_TopLevelVcardArray_AddResult66007() throws Exception {
         // Entity lookup response: vcardArray is at the top level, not nested under entities
-        jsonObject = new JSONObject(getResource("/validators/entity/valid.json"));
+        jsonObject = RdapJson.parseObject(getResource("/validators/entity/valid.json"));
         List<Object> tel = tel("voice", "not-a-tel-uri");
         replaceValue("$['vcardArray'][1][3]", tel);
-        validate(-66007, "#/vcardArray/1/3:" + new JSONArray(tel), MESSAGE);
+        validate(-66007, "#/vcardArray/1/3:" + RdapJson.toLegacyString(TestJson.wrap(tel)), MESSAGE);
     }
 
     @Test
@@ -111,7 +111,7 @@ public class ResponseValidationGtldProfile3TelUriSyntaxTest extends ProfileJsonV
         assertThat(captor.getAllValues()).extracting(RDAPValidationResult::getCode)
             .containsExactlyInAnyOrder(-66006, -66007);
         assertThat(captor.getAllValues()).extracting(RDAPValidationResult::getValue)
-            .containsOnly(TEL_POINTER + ":" + new JSONArray(tel));
+            .containsOnly(TEL_POINTER + ":" + RdapJson.toLegacyString(TestJson.wrap(tel)));
     }
 
     @Test
@@ -129,8 +129,9 @@ public class ResponseValidationGtldProfile3TelUriSyntaxTest extends ProfileJsonV
     @Test
     public void testTelUriPattern_IsTheJcardSchemaTelUriPattern() throws Exception {
         try (InputStream is = getClass().getClassLoader().getResourceAsStream("json-schema/jcard.json")) {
-            String schemaPattern = new JSONObject(new JSONTokener(is))
-                .getJSONObject("definitions").getJSONObject("tel-uri").getString("pattern");
+            String schemaPattern = RdapJson.getString(TestJson.object(
+                RdapJson.parseObject(new String(is.readAllBytes(), StandardCharsets.UTF_8)),
+                "definitions", "tel-uri"), "pattern");
             assertThat(ResponseValidationGtldProfile3TelUriSyntax.TEL_URI.pattern()).isEqualTo(schemaPattern);
         }
         assertThat(ResponseValidationGtldProfile3TelUriSyntax.TEL_URI.flags()

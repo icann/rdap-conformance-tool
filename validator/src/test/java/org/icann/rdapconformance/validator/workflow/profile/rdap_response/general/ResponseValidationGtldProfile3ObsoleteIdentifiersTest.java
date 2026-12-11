@@ -1,6 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
 import java.util.List;
+import org.icann.rdapconformance.validator.util.TestJson;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,7 @@ public class ResponseValidationGtldProfile3ObsoleteIdentifiersTest extends Profi
     @Test
     @Override
     public void testValidate_ok() {
-        jsonObject.put("rdapConformance", List.of("rdap_level_0", "gtldProfile3"));
+        jsonObject.set("rdapConformance", TestJson.wrap(List.of("rdap_level_0", "gtldProfile3")));
         validate();
     }
 
@@ -45,8 +46,8 @@ public class ResponseValidationGtldProfile3ObsoleteIdentifiersTest extends Profi
 
     @Test
     public void testTechnicalImplementationGuide1_66001() {
-        jsonObject.put("rdapConformance",
-            List.of("rdap_level_0", "gtldProfile3", "icann_rdap_technical_implementation_guide_1"));
+        jsonObject.set("rdapConformance",
+            TestJson.wrap(List.of("rdap_level_0", "gtldProfile3", "icann_rdap_technical_implementation_guide_1")));
         validate(-66001,
             "#/rdapConformance:[\"rdap_level_0\",\"gtldProfile3\",\"icann_rdap_technical_implementation_guide_1\"]",
             MESSAGE);
@@ -54,8 +55,8 @@ public class ResponseValidationGtldProfile3ObsoleteIdentifiersTest extends Profi
 
     @Test
     public void testResponseProfile1_66001() {
-        jsonObject.put("rdapConformance",
-            List.of("rdap_level_0", "gtldProfile3", "icann_rdap_response_profile_1"));
+        jsonObject.set("rdapConformance",
+            TestJson.wrap(List.of("rdap_level_0", "gtldProfile3", "icann_rdap_response_profile_1")));
         validate(-66001,
             "#/rdapConformance:[\"rdap_level_0\",\"gtldProfile3\",\"icann_rdap_response_profile_1\"]",
             MESSAGE);

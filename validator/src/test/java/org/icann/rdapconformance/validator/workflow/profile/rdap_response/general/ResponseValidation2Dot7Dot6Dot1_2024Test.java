@@ -1,13 +1,17 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import static org.icann.rdapconformance.validator.schemavalidator.SchemaValidatorTest.getResource;
 
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
 public class ResponseValidation2Dot7Dot6Dot1_2024Test extends ProfileJsonValidationTestBase {
@@ -32,7 +36,7 @@ public class ResponseValidation2Dot7Dot6Dot1_2024Test extends ProfileJsonValidat
     @Test
     public void test65000() {
 
-        jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).remove(2);
+        array(jsonObject, "entities", 0, "vcardArray", 1).remove(2);
 
         validate(-65000, "[\"vcard\",[[\"email\",{\"type\":\"work\"},\"text\",\"privacy@dnic.JewellaPrivacy.com\"],[\"version\",{},\"text\",\"4.0\"],[\"org\",{},\"text\",\"Example Inc.\"],[\"adr\",{},\"text\",[\"\",\"Suite 1234\",\"4321 Rue Somewhere\",\"Quebec\",\"QC\",\"G1V 2M2\",\"Canada\"]]]]",
             "The fn property is required on the vcard for the technical contact.");
@@ -40,7 +44,7 @@ public class ResponseValidation2Dot7Dot6Dot1_2024Test extends ProfileJsonValidat
 
     @Test
     public void test65001() {
-        jsonObject.getJSONArray("redacted").getJSONObject(0).getJSONObject("name").put("type", "dummy");
+        object(jsonObject, "redacted", 0, "name").put("type", "dummy");
 
         validate(-65001, "#/redacted/0:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"dummy\"},\"postPath\":\"$.entities[?(@.roles[0]=='technical')]\"}",
             "a redaction of type Tech Name is required.");
@@ -48,21 +52,21 @@ public class ResponseValidation2Dot7Dot6Dot1_2024Test extends ProfileJsonValidat
 
     @Test
     public void test65002() {
-        jsonObject.getJSONArray("redacted").getJSONObject(0).put("postPath", "$.store.book.[");
+        object(jsonObject, "redacted", 0).put("postPath", "$.store.book.[");
         validate(-65002, "{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Tech Name\"},\"postPath\":\"$.store.book.[\"}",
             "jsonpath is invalid for Tech Name");
     }
 
     @Test
     public void test65003() {
-        jsonObject.getJSONArray("redacted").getJSONObject(0).put("postPath", "$.store.book[");
+        object(jsonObject, "redacted", 0).put("postPath", "$.store.book[");
         validate(-65003, "{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Tech Name\"},\"postPath\":\"$.store.book[\"}",
             "jsonpath must evaluate to a non-empty set for redaction by empty value of Tech Name.");
     }
 
     @Test
     public void test65004() {
-        jsonObject.getJSONArray("redacted").getJSONObject(0).put("method", "dummy");
+        object(jsonObject, "redacted", 0).put("method", "dummy");
         validate(-65004, "{\"reason\":{\"description\":\"Server policy\"},\"method\":\"dummy\",\"name\":{\"type\":\"Tech Name\"},\"postPath\":\"$.entities[?(@.roles[0]=='technical')]\"}",
             "Tech Name redaction method must be emptyValue");
     }
@@ -72,7 +76,7 @@ public class ResponseValidation2Dot7Dot6Dot1_2024Test extends ProfileJsonValidat
         // Load malformed JSON that has malformed redacted object at index 0 
         // but valid "Tech Name" redaction at index 2
         String malformedContent = getResource("/validators/profile/response_validations/vcard/malformed_redacted_test.json");
-        jsonObject = new org.json.JSONObject(malformedContent);
+        jsonObject = RdapJson.parseObject(malformedContent);
         
         // This should not pass validation because "Tech Name" redaction exists at index 2,
         // even though index 0 has malformed "name": null. The fn property is preserved
@@ -88,7 +92,7 @@ public class ResponseValidation2Dot7Dot6Dot1_2024Test extends ProfileJsonValidat
         // Changed from @.roles[0]=='technical' to @.roles contains 'technical'
         
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
         
         // Test JSON has entity with roles: ["technical", "registrant"]
         // Now correctly found with 'contains' operator regardless of role position
@@ -103,14 +107,14 @@ public class ResponseValidation2Dot7Dot6Dot1_2024Test extends ProfileJsonValidat
         // This test verifies the technical entity is found and fn validation logic runs
         
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
         
         // Make fn empty to trigger validation
-        JSONArray fnValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(1);
-        fnValue.put(3, ""); // Make fn empty
+        ArrayNode fnValue = array(jsonObject, "entities", 0, "vcardArray", 1, 1);
+        fnValue.set(3, ""); // Make fn empty
         
         // Remove "Tech Name" redaction to trigger -65001 
-        jsonObject.getJSONArray("redacted").getJSONObject(1).getJSONObject("name").put("type", "test");
+        object(jsonObject, "redacted", 1, "name").put("type", "test");
         
         // Expected: Should fail with -65001 because validation logic actually runs
         validate(-65001, 
@@ -123,41 +127,41 @@ public class ResponseValidation2Dot7Dot6Dot1_2024Test extends ProfileJsonValidat
         // NEGATIVE TEST: Ensure postPath validation runs for multi-role technical entities
         
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
         
         // Add required Tech Name redaction with invalid postPath
-        JSONArray redactedArray = jsonObject.getJSONArray("redacted");
-        JSONObject techNameRedaction = new JSONObject();
-        techNameRedaction.put("reason", new JSONObject().put("description", "Server policy"));
+        ArrayNode redactedArray = array(jsonObject, "redacted");
+        ObjectNode techNameRedaction = RdapJson.createObject();
+        techNameRedaction.set("reason", RdapJson.createObject().put("description", "Server policy"));
         techNameRedaction.put("method", "emptyValue");
-        techNameRedaction.put("name", new JSONObject().put("type", "Tech Name"));
+        techNameRedaction.set("name", RdapJson.createObject().put("type", "Tech Name"));
         techNameRedaction.put("postPath", "$invalid[path"); // Invalid JSONPath
-        redactedArray.put(techNameRedaction);
+        redactedArray.add(techNameRedaction);
         
         // Make fn empty to trigger validation
-        JSONArray fnValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(1);
-        fnValue.put(3, ""); // Make fn empty
+        ArrayNode fnValue = array(jsonObject, "entities", 0, "vcardArray", 1, 1);
+        fnValue.set(3, ""); // Make fn empty
         
         // Expected: Should fail with -65002 because validation logic runs and finds invalid JSONPath
-        validate(-65002, techNameRedaction.toString(), "jsonpath is invalid for Tech Name");
+        validate(-65002, RdapJson.toLegacyString(techNameRedaction), "jsonpath is invalid for Tech Name");
     }
 
     @Test
     public void test65005_TechNameRedactionPresentButFnNotEmpty() throws java.io.IOException {
         // Setup: technical entity with non-empty fn and Tech Name redaction present
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
         // Ensure fn is non-empty
-        JSONArray fnValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(1);
-        fnValue.put(3, "Multi Role User");
+        ArrayNode fnValue = array(jsonObject, "entities", 0, "vcardArray", 1, 1);
+        fnValue.set(3, "Multi Role User");
         // Add Tech Name redaction
-        JSONArray redactedArray = jsonObject.getJSONArray("redacted");
-        JSONObject techNameRedaction = new JSONObject();
-        techNameRedaction.put("reason", new JSONObject().put("description", "Server policy"));
+        ArrayNode redactedArray = array(jsonObject, "redacted");
+        ObjectNode techNameRedaction = RdapJson.createObject();
+        techNameRedaction.set("reason", RdapJson.createObject().put("description", "Server policy"));
         techNameRedaction.put("method", "emptyValue");
-        techNameRedaction.put("name", new JSONObject().put("type", "Tech Name"));
+        techNameRedaction.set("name", RdapJson.createObject().put("type", "Tech Name"));
         techNameRedaction.put("postPath", "$.entities[?(@.roles[0]=='technical')]");
-        redactedArray.put(techNameRedaction);
+        redactedArray.add(techNameRedaction);
         // Should trigger -65005
         validate(-65005, "#/redacted/0:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Registrant Organization\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='org')][3]\",\"pathLang\":\"jsonpath\",\"prePath\":\"book\"}, #/redacted/1:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Registrant Name\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='fn')][3]\",\"pathLang\":\"jsonpath\"}, #/redacted/2:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Tech Phone\"},\"prePath\":\"$.entities[?(@.roles[0]=='technical')].vcardArray[1][?(@[1].type=='voice')]\"}, #/redacted/3:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Tech Name\"},\"postPath\":\"$.entities[?(@.roles[0]=='technical')]\"}", "a redaction of type Tech Name was found but tech name was not redacted.");
     }
@@ -166,15 +170,15 @@ public class ResponseValidation2Dot7Dot6Dot1_2024Test extends ProfileJsonValidat
     public void testNoRedactionNeededWhenFnNotEmpty() throws java.io.IOException {
         // Setup: technical entity with non-empty fn and NO Tech Name redaction
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
         // Ensure fn is non-empty
-        JSONArray fnValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(1);
-        fnValue.put(3, "Multi Role User");
+        ArrayNode fnValue = array(jsonObject, "entities", 0, "vcardArray", 1, 1);
+        fnValue.set(3, "Multi Role User");
         // Remove any Tech Name redaction if present
-        JSONArray redactedArray = jsonObject.getJSONArray("redacted");
-        for (int i = redactedArray.length() - 1; i >= 0; i--) {
-            JSONObject red = redactedArray.getJSONObject(i);
-            if (red.has("name") && red.getJSONObject("name").optString("type").equalsIgnoreCase("Tech Name")) {
+        ArrayNode redactedArray = array(jsonObject, "redacted");
+        for (int i = redactedArray.size() - 1; i >= 0; i--) {
+            ObjectNode red = object(redactedArray, i);
+            if (red.has("name") && RdapJson.optString(object(red, "name"), "type").equalsIgnoreCase("Tech Name")) {
                 redactedArray.remove(i);
             }
         }
@@ -186,20 +190,20 @@ public class ResponseValidation2Dot7Dot6Dot1_2024Test extends ProfileJsonValidat
     public void testMalformedRedactedObjectException() throws Exception {
         // Test to cover lines 57-58: Exception handling in redacted object processing
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
 
         // Make fn empty to trigger redaction validation
-        JSONArray fnValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(1);
-        fnValue.put(3, "");
+        ArrayNode fnValue = array(jsonObject, "entities", 0, "vcardArray", 1, 1);
+        fnValue.set(3, "");
 
         // Create malformed redacted object that will cause exception in name extraction
-        JSONArray redactedArray = jsonObject.getJSONArray("redacted");
-        JSONObject malformedRedaction = new JSONObject();
-        malformedRedaction.put("reason", new JSONObject().put("description", "Server policy"));
+        ArrayNode redactedArray = array(jsonObject, "redacted");
+        ObjectNode malformedRedaction = RdapJson.createObject();
+        malformedRedaction.set("reason", RdapJson.createObject().put("description", "Server policy"));
         malformedRedaction.put("method", "emptyValue");
         // Create malformed name object - use array instead of object to cause ClassCastException
-        malformedRedaction.put("name", new JSONArray().put("Tech Name"));
-        redactedArray.put(0, malformedRedaction); // Insert at beginning
+        malformedRedaction.set("name", RdapJson.createArray().add("Tech Name"));
+        redactedArray.set(0, malformedRedaction); // Insert at beginning
 
         // Should trigger -65001 because the malformed redaction is skipped and no valid Tech Name found
         // Update expected value based on actual result
@@ -211,21 +215,21 @@ public class ResponseValidation2Dot7Dot6Dot1_2024Test extends ProfileJsonValidat
     public void testFnValueAccessException() throws Exception {
         // Test to cover line 85: Exception when accessing fn value
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
 
         // Modify the fn array to have insufficient elements (will cause IndexOutOfBoundsException on .get(3))
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONArray fnArray = vcardArray.getJSONArray(1); // Get the fn property array
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ArrayNode fnArray = array(vcardArray, 1); // Get the fn property array
         // Remove elements so .get(3) will fail
-        while (fnArray.length() > 2) {
-            fnArray.remove(fnArray.length() - 1);
+        while (fnArray.size() > 2) {
+            fnArray.remove(fnArray.size() - 1);
         }
 
         // Remove any existing Tech Name redactions to force -65001 error
-        JSONArray redactedArray = jsonObject.getJSONArray("redacted");
-        for (int i = redactedArray.length() - 1; i >= 0; i--) {
-            JSONObject red = redactedArray.getJSONObject(i);
-            if (red.has("name") && red.getJSONObject("name").optString("type").equalsIgnoreCase("Tech Name")) {
+        ArrayNode redactedArray = array(jsonObject, "redacted");
+        for (int i = redactedArray.size() - 1; i >= 0; i--) {
+            ObjectNode red = object(redactedArray, i);
+            if (red.has("name") && RdapJson.optString(object(red, "name"), "type").equalsIgnoreCase("Tech Name")) {
                 redactedArray.remove(i);
             }
         }
@@ -239,47 +243,47 @@ public class ResponseValidation2Dot7Dot6Dot1_2024Test extends ProfileJsonValidat
     public void testPostPathAccessException() throws Exception {
         // Test to cover line 151: Exception when accessing postPath property
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
 
         // Make fn empty to trigger redaction validation
-        JSONArray fnValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(1);
-        fnValue.put(3, "");
+        ArrayNode fnValue = array(jsonObject, "entities", 0, "vcardArray", 1, 1);
+        fnValue.set(3, "");
 
         // Create Tech Name redaction without postPath property
-        JSONArray redactedArray = jsonObject.getJSONArray("redacted");
-        JSONObject techNameRedaction = new JSONObject();
-        techNameRedaction.put("reason", new JSONObject().put("description", "Server policy"));
+        ArrayNode redactedArray = array(jsonObject, "redacted");
+        ObjectNode techNameRedaction = RdapJson.createObject();
+        techNameRedaction.set("reason", RdapJson.createObject().put("description", "Server policy"));
         techNameRedaction.put("method", "emptyValue");
-        techNameRedaction.put("name", new JSONObject().put("type", "Tech Name"));
+        techNameRedaction.set("name", RdapJson.createObject().put("type", "Tech Name"));
         techNameRedaction.put("pathLang", "jsonpath");
         // Don't set postPath - this will cause JSONException when accessing it
-        redactedArray.put(techNameRedaction);
+        redactedArray.add(techNameRedaction);
 
         // Should trigger -65002 because postPath is null (due to exception)
-        validate(-65002, techNameRedaction.toString(), "jsonpath is invalid for Tech Name");
+        validate(-65002, RdapJson.toLegacyString(techNameRedaction), "jsonpath is invalid for Tech Name");
     }
 
     @Test
     public void testMethodAccessException() throws Exception {
         // Test to cover line 163: Exception when accessing method property
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
 
         // Make fn empty to trigger redaction validation
-        JSONArray fnValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(1);
-        fnValue.put(3, "");
+        ArrayNode fnValue = array(jsonObject, "entities", 0, "vcardArray", 1, 1);
+        fnValue.set(3, "");
 
         // Create Tech Name redaction with valid postPath but without method property
-        JSONArray redactedArray = jsonObject.getJSONArray("redacted");
-        JSONObject techNameRedaction = new JSONObject();
-        techNameRedaction.put("reason", new JSONObject().put("description", "Server policy"));
-        techNameRedaction.put("name", new JSONObject().put("type", "Tech Name"));
+        ArrayNode redactedArray = array(jsonObject, "redacted");
+        ObjectNode techNameRedaction = RdapJson.createObject();
+        techNameRedaction.set("reason", RdapJson.createObject().put("description", "Server policy"));
+        techNameRedaction.set("name", RdapJson.createObject().put("type", "Tech Name"));
         techNameRedaction.put("pathLang", "jsonpath");
         techNameRedaction.put("postPath", "$.entities[?(@.roles[0]=='technical')].vcardArray[1][?(@[0]=='fn')][3]");
         // Don't set method - this will cause JSONException when accessing it
-        redactedArray.put(techNameRedaction);
+        redactedArray.add(techNameRedaction);
 
         // Should trigger -65004 because method is null (due to exception)
-        validate(-65004, techNameRedaction.toString(), "Tech Name redaction method must be emptyValue");
+        validate(-65004, RdapJson.toLegacyString(techNameRedaction), "Tech Name redaction method must be emptyValue");
     }
 }

@@ -1,9 +1,13 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.vcard;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -41,8 +45,8 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
     @Test
     public void ResponseValidation2Dot7Dot4Dot8_2024_No_Registrant() {
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
-        JSONArray roles = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("roles");
-        roles.put(0, "registrar");
+        ArrayNode roles = array(jsonObject, "entities", 0, "roles");
+        roles.set(0, "registrar");
         validate();
     }
 
@@ -50,18 +54,18 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
     public void ResponseValidation2Dot7Dot4Dot8_2024_65400() {
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
         // Remove ALL tel properties from registrant entity to trigger validation
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         // Remove email properties from registrant
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        redactedObject.getJSONObject("name").put("type", "test");
+        object(redactedObject, "name").put("type", "test");
         validate(-65400, emailPointer, "A redaction of type Registrant Email is required.");
     }
 
@@ -69,18 +73,18 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
     public void ResponseValidation2Dot7Dot4Dot8_2024_63701_By_PathLang_NotValid() {
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
         // Remove ALL tel properties from registrant entity to trigger validation
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         // Remove both email from registrant
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        object(redactedObject, "name").put("type", "Registrant Email");
         redactedObject.put("prePath", "$test");
         validate(-65401, pathLangBadPointer, "jsonpath is invalid for Registrant Email");
     }
@@ -89,18 +93,18 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
     public void ResponseValidation2Dot7Dot4Dot8_2024_63702_By_MissingPathLang_Bad_PrePath() {
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
         // Remove ALL tel properties from registrant entity to trigger validation
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         // Remove email properties from registrant
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        object(redactedObject, "name").put("type", "Registrant Email");
         redactedObject.remove("pathLang");
         redactedObject.put("prePath", "$.redacted[*]");
         validate(-65402, prePathExistingPointer, "jsonpath must evaluate to a zero set for redaction by removal of Registrant Email.");
@@ -110,18 +114,18 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
     public void ResponseValidation2Dot7Dot4Dot8_2024_63703_By_Method() {
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
         // Remove ALL tel properties from registrant entity to trigger validation
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         // Remove email from registrant
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        object(redactedObject, "name").put("type", "Registrant Email");
         redactedObject.put("method", "test2");
         validate(-65403, methodPointer, "Registrant Email redaction method must be removal if present");
     }
@@ -135,7 +139,7 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
 
         // Load real-world data from icann.org RDAP response
         String realWorldContent = getResource("/validators/profile/response_validations/vcard/icann_org_phone_real_world.json");
-        jsonObject = new JSONObject(realWorldContent);
+        jsonObject = RdapJson.parseObject(realWorldContent);
 
         // The real data has:
         // 1. registrant entity with NO email property parameter
@@ -168,8 +172,8 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
         // Test that when there's no registrant entity, no validations are triggered
 
-        JSONArray roles = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("roles");
-        roles.put(0, "registrar");
+        ArrayNode roles = array(jsonObject, "entities", 0, "roles");
+        roles.set(0, "registrar");
 
         // Expected: Since there's no registrant entity, no phone validations should trigger
         // Test should pass without any validation errors
@@ -182,18 +186,18 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test edge case where redacted array exists but is empty
 
         // Remove ALL tel properties from registrant entity to trigger validation
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
 
         // Remove email properties from registrant
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
         // Clear the redacted array 
-        jsonObject.put("redacted", new JSONArray());
+        jsonObject.set("redacted", RdapJson.createArray());
 
         // Expected: Should trigger -65400 because no "Registrant Email" redaction found
         validate(-65400,
@@ -206,12 +210,12 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
         // Test when there are email properties parameter
 
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        JSONArray existingEmail = vcardArray.getJSONArray(4); // Get existing tel property// Get parameters object
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        ArrayNode existingEmail = array(vcardArray, 4); // Get existing tel property// Get parameters object
         existingEmail.remove(0);
 
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        object(redactedObject, "name").put("type", "Registrant Email");
 
         // Expected: Since no email property exists, redaction validations should trigger
         // and pass because proper "Registrant Email" redaction is configured
@@ -223,14 +227,14 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
         // Test when prePath contains invalid JSONPath syntax
 
-        JSONArray email = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ArrayNode email = array(jsonObject, "entities", 0, "vcardArray", 1, 4);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         email.remove(0); // Remove email parameter to trigger redaction validation
         redactedObject.put("prePath", "$invalid[syntax"); // Invalid JSONPath
 
         // Expected: Should trigger -63701 for invalid JSONPath
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        object(redactedObject, "name").put("type", "Registrant Email");
         String expectedValue = "#/redacted/0:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Registrant Email\"},\"prePath\":\"$invalid[syntax\"}, #/redacted/1:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Tech Phone\"},\"prePath\":\"$.entities[?(@.roles[0]=='technical')].vcardArray[1][?(@[1].type=='voice')]\"}, #/redacted/2:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Registrant Street\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\"pathLang\":\"jsonpath\"}";
         validate(-65401, expectedValue, "jsonpath is invalid for Registrant Email");
     }
@@ -240,12 +244,12 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
         // Test when prePath is valid but evaluates to non-empty set (should be empty for removal)
 
-        JSONArray email = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ArrayNode email = array(jsonObject, "entities", 0, "vcardArray", 1, 4);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         email.remove(0); // Remove email parameter to trigger redaction validation
         redactedObject.put("prePath", "$.entities[*]"); // Valid JSONPath that returns results
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        object(redactedObject, "name").put("type", "Registrant Email");
         // Expected: Should trigger -65402 because prePath should evaluate to zero set for removal
         String expectedValue = "#/redacted/0:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Registrant Email\"},\"prePath\":\"$.entities[*]\"}, #/redacted/1:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Tech Phone\"},\"prePath\":\"$.entities[?(@.roles[0]=='technical')].vcardArray[1][?(@[1].type=='voice')]\"}, #/redacted/2:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Registrant Street\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\"pathLang\":\"jsonpath\"}";
         validate(-65402, expectedValue, "jsonpath must evaluate to a zero set for redaction by removal of Registrant Email.");
@@ -257,12 +261,12 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
         // Test when prePath property is missing entirely
 
-        JSONArray email = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ArrayNode email = array(jsonObject, "entities", 0, "vcardArray", 1, 4);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         email.remove(0); // Remove email parameter to trigger redaction validation
         redactedObject.remove("prePath"); // Remove prePath property completely
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        object(redactedObject, "name").put("type", "Registrant Email");
         // Expected: Should pass because prePath is optional for removal method
         validate();
     }
@@ -272,13 +276,13 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
         // Test when method is not "removal"
 
-        JSONArray email = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ArrayNode email = array(jsonObject, "entities", 0, "vcardArray", 1, 4);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         email.remove(0); // Remove email parameter to trigger redaction validation
         redactedObject.put("method", "emptyValue"); // Wrong method for email validation
 
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        object(redactedObject, "name").put("type", "Registrant Email");
         // Expected: Should trigger -65403 because method must be "removal" for email
         String expectedValue = "#/redacted/0:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Registrant Email\"},\"prePath\":\"$.test\"}, #/redacted/1:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Tech Phone\"},\"prePath\":\"$.entities[?(@.roles[0]=='technical')].vcardArray[1][?(@[1].type=='voice')]\"}, #/redacted/2:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Registrant Street\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\"pathLang\":\"jsonpath\"}";
         validate(-65403, expectedValue, "Registrant Email redaction method must be removal if present");
@@ -289,12 +293,12 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
         // Test when method property is missing entirely
 
-        JSONArray email = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(4);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ArrayNode email = array(jsonObject, "entities", 0, "vcardArray", 1, 4);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         email.remove(0); // Remove email parameter to trigger redaction validation
         redactedObject.remove("method"); // Remove method property completely
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        object(redactedObject, "name").put("type", "Registrant Email");
         // Expected: Should pass because method is optional (defaults to removal behavior)
         validate();
     }
@@ -306,14 +310,14 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // This should trigger error -65404
 
         // Keep the existing email in vCard (email is present)
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         // Ensure email property exists (it should already exist in the test data)
         boolean emailExists = false;
-        for (int i = 0; i < vcardArray.length(); i++) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (!property.isEmpty() && "email".equals(property.getString(0))) {
+        for (int i = 0; i < vcardArray.size(); i++) {
+            ArrayNode property = array(vcardArray, i);
+            if (!property.isEmpty() && "email".equals(property.get(0).stringValue())) {
                 emailExists = true;
                 break;
             }
@@ -321,16 +325,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
 
         // If email doesn't exist, add it
         if (!emailExists) {
-            JSONArray emailProperty = new JSONArray();
-            emailProperty.put("email");
-            emailProperty.put(new JSONObject());
-            emailProperty.put("text");
-            emailProperty.put("test@example.com");
-            vcardArray.put(emailProperty);
+            ArrayNode emailProperty = RdapJson.createArray();
+            emailProperty.add("email");
+            emailProperty.add(RdapJson.createObject());
+            emailProperty.add("text");
+            emailProperty.add("test@example.com");
+            vcardArray.add(emailProperty);
         }
 
         // Set up redaction object for Registrant Email
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        object(redactedObject, "name").put("type", "Registrant Email");
 
         // Expected: Should trigger -65404 because email exists but redaction is also present
         String expectedValue = "#/redacted/0:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Registrant Email\"},\"prePath\":\"$.test\"}, #/redacted/1:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Tech Phone\"},\"prePath\":\"$.entities[?(@.roles[0]=='technical')].vcardArray[1][?(@[1].type=='voice')]\"}, #/redacted/2:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Registrant Street\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\"pathLang\":\"jsonpath\"}";
@@ -344,14 +348,14 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // This should pass (return true)
 
         // Keep the existing email in vCard (email is present)
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         // Ensure email property exists
         boolean emailExists = false;
-        for (int i = 0; i < vcardArray.length(); i++) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (!property.isEmpty() && "email".equals(property.getString(0))) {
+        for (int i = 0; i < vcardArray.size(); i++) {
+            ArrayNode property = array(vcardArray, i);
+            if (!property.isEmpty() && "email".equals(property.get(0).stringValue())) {
                 emailExists = true;
                 break;
             }
@@ -359,16 +363,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
 
         // If email doesn't exist, add it
         if (!emailExists) {
-            JSONArray emailProperty = new JSONArray();
-            emailProperty.put("email");
-            emailProperty.put(new JSONObject());
-            emailProperty.put("text");
-            emailProperty.put("test@example.com");
-            vcardArray.put(emailProperty);
+            ArrayNode emailProperty = RdapJson.createArray();
+            emailProperty.add("email");
+            emailProperty.add(RdapJson.createObject());
+            emailProperty.add("text");
+            emailProperty.add("test@example.com");
+            vcardArray.add(emailProperty);
         }
 
         // Ensure no redaction object exists for Registrant Email
-        redactedObject.getJSONObject("name").put("type", "Other Type");
+        object(redactedObject, "name").put("type", "Other Type");
 
         // Expected: Should pass because email exists and no redaction for it
         validate();
@@ -380,16 +384,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test when pathLang exists and equals "jsonpath" - should call validatePrePathBasedOnPathLang
 
         // Remove email to trigger redaction validation path
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (!property.isEmpty() && "email".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (!property.isEmpty() && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Email");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("prePath", "$.nonexistent.path"); // Valid but non-existent path
 
@@ -403,16 +407,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test when pathLang exists but doesn't equal "jsonpath" - should return true
 
         // Remove email to trigger redaction validation path
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (!property.isEmpty() && "email".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (!property.isEmpty() && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Email");
         redactedObject.put("pathLang", "xpath"); // Different from "jsonpath"
 
         // This should trigger the pathLang != "jsonpath" branch and return true
@@ -425,16 +429,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test case-insensitive matching for pathLang "JSONPATH"
 
         // Remove email to trigger redaction validation path
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (!property.isEmpty() && "email".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (!property.isEmpty() && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Email");
         redactedObject.put("pathLang", "JSONPATH"); // Uppercase - should still match
         redactedObject.put("prePath", "$.nonexistent.path");
 
@@ -448,16 +452,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test pathLang with whitespace - should be trimmed and matched
 
         // Remove email to trigger redaction validation path
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (!property.isEmpty() && "email".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (!property.isEmpty() && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Email");
         redactedObject.put("pathLang", "  jsonpath  "); // With whitespace
         redactedObject.put("prePath", "$.nonexistent.path");
 
@@ -471,16 +475,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test when pathLang exists but is not a string - should return true
 
         // Remove email to trigger redaction validation path
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (!property.isEmpty() && "email".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (!property.isEmpty() && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Email");
         redactedObject.put("pathLang", 123); // Non-string value
 
         // This should not match the instanceof String check and return true
@@ -493,16 +497,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test when pathLang is missing - should trigger exception and call validatePrePathBasedOnPathLang
 
         // Remove email to trigger redaction validation path
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (!property.isEmpty() && "email".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (!property.isEmpty() && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Email");
         // Don't set pathLang - this should trigger the exception handling
         redactedObject.put("prePath", "$.nonexistent.path");
 
@@ -516,16 +520,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test exception handling in validateRedactedProperties
 
         // Remove email to trigger redaction validation path
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (!property.isEmpty() && "email".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (!property.isEmpty() && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Email");
         // Remove pathLang entirely to trigger exception in redactedEmail.get("pathLang")
         redactedObject.remove("pathLang");
 
@@ -539,16 +543,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test when method property is "removal" - should pass validation
 
         // Remove email to trigger redaction validation path
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Email");
         redactedObject.put("method", "removal"); // Valid method
 
         // This should pass validation as method is "removal"
@@ -561,16 +565,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test case-insensitive matching for method "REMOVAL"
 
         // Remove email to trigger redaction validation path
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Email");
         redactedObject.put("method", "REMOVAL"); // Uppercase - should still match
 
         // This should pass validation due to case-insensitive comparison
@@ -583,16 +587,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test method with whitespace - should be trimmed and matched
 
         // Remove email to trigger redaction validation path
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Email");
         redactedObject.put("method", "  removal  "); // With whitespace
 
         // This should pass validation due to trim() call
@@ -605,16 +609,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test when method is not "removal" - should trigger error -65403
 
         // Remove email to trigger redaction validation path
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Email");
         redactedObject.put("method", "invalidMethod"); // Invalid method value
 
         // Expected: Should trigger -65403 because method is not "removal"
@@ -628,16 +632,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test when method exists but is not a string - should pass (skip validation)
 
         // Remove email to trigger redaction validation path
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Email");
         redactedObject.put("method", 456); // Non-string value
 
         // This should not match the instanceof String check and pass without validation
@@ -650,16 +654,16 @@ public class ResponseValidationRegistrantEmail_2024Test extends ProfileJsonValid
         // Test when method property is missing entirely - should trigger exception handling and pass
 
         // Remove email to trigger redaction validation path
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Email");
         // Don't set method property - this should trigger exception handling
         redactedObject.remove("method"); // Ensure method is not present
 

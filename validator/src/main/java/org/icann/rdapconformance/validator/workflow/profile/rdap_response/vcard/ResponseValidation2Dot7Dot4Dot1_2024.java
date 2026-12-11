@@ -86,7 +86,7 @@ public class ResponseValidation2Dot7Dot4Dot1_2024 extends ProfileJsonValidation 
     }
 
     private boolean validateRedactedArrayForNotEmptyFnValue() {
-        var redactedRegistrantName = extractRedactedRegistrantNameNode();
+        var redactedRegistrantName = extractRedactedRegistrantName();
         if(Objects.nonNull(redactedRegistrantName)) {
             results.add(RDAPValidationResult.builder()
                     .code(-63205)
@@ -100,7 +100,7 @@ public class ResponseValidation2Dot7Dot4Dot1_2024 extends ProfileJsonValidation 
     }
 
     private boolean validateRedactedArrayForFnValue() {
-        var redactedRegistrantName = extractRedactedRegistrantNameNode();
+        var redactedRegistrantName = extractRedactedRegistrantName();
         if(Objects.isNull(redactedRegistrantName)) {
             results.add(RDAPValidationResult.builder()
                     .code(-63201)
@@ -111,10 +111,10 @@ public class ResponseValidation2Dot7Dot4Dot1_2024 extends ProfileJsonValidation 
             return false;
         }
 
-        return validateRedactedPropertiesNode(redactedRegistrantName);
+        return validateRedactedProperties(redactedRegistrantName);
     }
 
-    private ObjectNode extractRedactedRegistrantNameNode() {
+    private ObjectNode extractRedactedRegistrantName() {
         ObjectNode redactedRegistrantName = null;
         if (redactedPointersValue == null) {
             redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
@@ -146,7 +146,7 @@ public class ResponseValidation2Dot7Dot4Dot1_2024 extends ProfileJsonValidation 
         return redactedRegistrantName;
     }
 
-    private boolean validateRedactedPropertiesNode(ObjectNode redactedRegistrantName) {
+    private boolean validateRedactedProperties(ObjectNode redactedRegistrantName) {
         if(Objects.isNull(redactedRegistrantName)) {
             logger.debug("redactedRegistrantName object is null");
             return true;
@@ -160,18 +160,18 @@ public class ResponseValidation2Dot7Dot4Dot1_2024 extends ProfileJsonValidation 
             pathLangValue = RdapJson.get(redactedRegistrantName, "pathLang");
             if(textOf(pathLangValue) instanceof String pathLang) {
                 if (pathLang.trim().equalsIgnoreCase("jsonpath")) {
-                    return validatePostPathBasedOnPathLangNode(redactedRegistrantName);
+                    return validatePostPathBasedOnPathLang(redactedRegistrantName);
                 }
             }
             return true;
         } catch (Exception e) {
             logger.debug("pathLang is not found due to {}", e.getMessage());
-            return validatePostPathBasedOnPathLangNode(redactedRegistrantName);
+            return validatePostPathBasedOnPathLang(redactedRegistrantName);
         }
     }
 
     // Verify that the postPath property is either absent or is present with a valid JSONPath expression.
-    private boolean validatePostPathBasedOnPathLangNode(ObjectNode redactedRegistrantName) {
+    private boolean validatePostPathBasedOnPathLang(ObjectNode redactedRegistrantName) {
         if(Objects.isNull(redactedRegistrantName)) {
             logger.debug("redactedRegistrantName object for postPath validations is null");
             return true;
@@ -206,11 +206,11 @@ public class ResponseValidation2Dot7Dot4Dot1_2024 extends ProfileJsonValidation 
             logger.debug("postPath property is not found, no validations defined. Error: {}", e.getMessage());
         }
 
-        return validateMethodPropertyNode(redactedRegistrantName);
+        return validateMethodProperty(redactedRegistrantName);
     }
 
     // Verify that the method property is either absent or is present as is a JSON string of “emptyValue”.
-    private boolean validateMethodPropertyNode(ObjectNode redactedRegistrantName) {
+    private boolean validateMethodProperty(ObjectNode redactedRegistrantName) {
         if(Objects.isNull(redactedRegistrantName)) {
             logger.debug("redactedPhone object for method validations is null");
             return true;
@@ -254,32 +254,7 @@ public class ResponseValidation2Dot7Dot4Dot1_2024 extends ProfileJsonValidation 
         return value;
     }
 
-    /**
-     * Test-facing org.json adapter; delegates to {@link #extractRedactedRegistrantNameNode()}.
-     */
-    private org.json.JSONObject extractRedactedRegistrantName() {
-        ObjectNode node = extractRedactedRegistrantNameNode();
-        return node == null ? null : new org.json.JSONObject(RdapJson.toLegacyString(node));
-    }
 
-    /**
-     * Test-facing org.json adapter; delegates to {@link #validateRedactedPropertiesNode(ObjectNode)}.
-     */
-    private boolean validateRedactedProperties(org.json.JSONObject legacy) {
-        return validateRedactedPropertiesNode(legacy == null ? null : RdapJson.parseObject(legacy.toString()));
-    }
 
-    /**
-     * Test-facing org.json adapter; delegates to {@link #validatePostPathBasedOnPathLangNode(ObjectNode)}.
-     */
-    private boolean validatePostPathBasedOnPathLang(org.json.JSONObject legacy) {
-        return validatePostPathBasedOnPathLangNode(legacy == null ? null : RdapJson.parseObject(legacy.toString()));
-    }
 
-    /**
-     * Test-facing org.json adapter; delegates to {@link #validateMethodPropertyNode(ObjectNode)}.
-     */
-    private boolean validateMethodProperty(org.json.JSONObject legacy) {
-        return validateMethodPropertyNode(legacy == null ? null : RdapJson.parseObject(legacy.toString()));
-    }
 }

@@ -1,5 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response;
 
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -53,7 +55,7 @@ public abstract class HandleValidationTest<T extends HandleValidation> extends
   public HandleValidation getProfileValidation() {
     try {
       // Update QueryContext with current test data and queryType
-      queryContext.setRdapResponseData(jsonObject.toString());
+      queryContext.setRdapResponseData(RdapJson.toLegacyString(jsonObject));
       queryContext.setQueryType(queryType);
 
       return validationClass

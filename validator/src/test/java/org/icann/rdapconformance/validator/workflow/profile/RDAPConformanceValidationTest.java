@@ -1,5 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.profile;
 
+import org.icann.rdapconformance.validator.util.TestJson;
+
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -13,7 +15,7 @@ public abstract class RDAPConformanceValidationTest extends ProfileJsonValidatio
 
   @Test
   public void testValidate_RDAPConformanceDoesNotContainsValue_AddErrorCode() {
-    jsonObject.put("rdapConformance", List.of("rdap_level_0"));
+    jsonObject.set("rdapConformance", TestJson.wrap(List.of("rdap_level_0")));
     validate(getProfileValidation().code, "#/rdapConformance:[\"rdap_level_0\"]",
         getProfileValidation().message);
   }

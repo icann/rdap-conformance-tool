@@ -1,10 +1,13 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain;
 
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.util.TestJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
-import org.json.JSONArray;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -64,11 +67,11 @@ public class ResponseValidation2Dot7Dot2_2024Test extends ProfileJsonValidationT
     @Test
     public void testValidate_RegistrantIsInvalid_AddErrorCode63000() {
         when(queryContext.getConfig().isGtldRegistrar()).thenReturn(true);
-        JSONArray roles = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("roles");
+        ArrayNode roles = array(jsonObject, "entities", 0, "roles");
 
         roles.remove(0);
-        roles.put(0, "registrar");
-        roles.put(1, "technical");
+        TestJson.put(roles, 0, "registrar");
+        TestJson.put(roles, 1, "technical");
         validate(-63000, DOMAIN_PATH, "A domain served by a registrar must have one registrant.");
     }
 

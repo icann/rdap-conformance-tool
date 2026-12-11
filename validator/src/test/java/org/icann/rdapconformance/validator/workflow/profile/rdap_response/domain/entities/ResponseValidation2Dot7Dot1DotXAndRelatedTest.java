@@ -1,5 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain.entities;
 
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import static org.mockito.Mockito.doReturn;
@@ -34,7 +36,7 @@ public abstract class ResponseValidation2Dot7Dot1DotXAndRelatedTest extends
   }
 
   protected void remarkMemberIs(String key, String value) {
-    if (jsonObject.query("#/entities/0/remarks") == null) {
+    if (RdapJson.query(jsonObject, "#/entities/0/remarks") == null) {
       putValue("$['entities'][0]",
           "remarks",
           List.of(Map.of(key, value)));

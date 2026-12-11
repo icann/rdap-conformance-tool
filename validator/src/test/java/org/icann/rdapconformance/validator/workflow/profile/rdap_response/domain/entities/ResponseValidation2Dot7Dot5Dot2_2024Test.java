@@ -1,5 +1,10 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain.entities;
 
+import tools.jackson.databind.node.ObjectNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import static org.icann.rdapconformance.validator.schemavalidator.SchemaValidatorTest.getResource;
 
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
@@ -18,21 +23,21 @@ public class ResponseValidation2Dot7Dot5Dot2_2024Test extends ProfileJsonValidat
 
     @Test
     public void test63900() {
-        jsonObject.getJSONArray("redacted").getJSONObject(0).put("prePath", "$.store.book.[");
+        object(jsonObject, "redacted", 0).put("prePath", "$.store.book.[");
         validate(-63900, "{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Registrant Fax\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\"pathLang\":\"jsonpath\",\"prePath\":\"$.store.book.[\"}",
             "jsonpath is invalid for Registrant Fax");
     }
 
     @Test
     public void test63801() {
-        jsonObject.getJSONArray("redacted").getJSONObject(0).put("prePath", "$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]");
+        object(jsonObject, "redacted", 0).put("prePath", "$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]");
         validate(-63901, "{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Registrant Fax\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\"pathLang\":\"jsonpath\",\"prePath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\"}",
             "jsonpath must evaluate to a zero set for redaction by removal of Registrant Fax.");
     }
 
     @Test
     public void test63902() {
-        jsonObject.getJSONArray("redacted").getJSONObject(0).put("method", "dummy");
+        object(jsonObject, "redacted", 0).put("method", "dummy");
         validate(-63902, "{\"reason\":{\"description\":\"Server policy\"},\"method\":\"dummy\",\"name\":{\"type\":\"Registrant Fax\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\"pathLang\":\"jsonpath\",\"prePath\":\"book\"}",
             "Registrant Fax redaction method must be removal if present");
     }
@@ -42,18 +47,18 @@ public class ResponseValidation2Dot7Dot5Dot2_2024Test extends ProfileJsonValidat
         // Load malformed JSON that has malformed redacted object at index 0 
         // but we need to create a "Registrant Fax" redaction for this test
         String malformedContent = getResource("/validators/profile/response_validations/vcard/malformed_redacted_test.json");
-        jsonObject = new org.json.JSONObject(malformedContent);
+        jsonObject = RdapJson.parseObject(malformedContent);
         
         // Add a "Registrant Fax" redaction to the test data since malformed_redacted_test.json 
         // is focused on Technical contact redactions
-        org.json.JSONObject registrantFaxRedaction = new org.json.JSONObject();
-        registrantFaxRedaction.put("name", new org.json.JSONObject().put("type", "Registrant Fax"));
+        ObjectNode registrantFaxRedaction = RdapJson.createObject();
+        registrantFaxRedaction.set("name", RdapJson.createObject().put("type", "Registrant Fax"));
         registrantFaxRedaction.put("prePath", "$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='tel')]");
         registrantFaxRedaction.put("method", "removal");
-        registrantFaxRedaction.put("reason", new org.json.JSONObject().put("description", "Server policy"));
+        registrantFaxRedaction.set("reason", RdapJson.createObject().put("description", "Server policy"));
         
         // Add it to the redacted array
-        jsonObject.getJSONArray("redacted").put(registrantFaxRedaction);
+        array(jsonObject, "redacted").add(registrantFaxRedaction);
         
         // This should pass validation because "Registrant Fax" redaction exists,
         // even though index 0 has malformed "name": null  
@@ -66,7 +71,7 @@ public class ResponseValidation2Dot7Dot5Dot2_2024Test extends ProfileJsonValidat
         // Changed from @.roles[0]=='registrant' to @.roles contains 'registrant'
         
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
         
         // Test JSON has entity with roles: ["technical", "registrant"]
         // Now correctly found with 'contains' operator regardless of role position

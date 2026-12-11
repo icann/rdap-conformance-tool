@@ -7,11 +7,11 @@ import java.io.IOException;
 import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -33,8 +33,8 @@ public class ResponseValidationGtldProfile3EntitySearchTest extends ProfileJsonV
         queryContext.setQueryType(RDAPQueryType.ENTITIES);
         queryContext.setCurrentHttpResponse(httpResponse);
         // Baseline: a valid entity search response
-        jsonObject.put("entitySearchResults", new JSONArray()
-            .put(new JSONObject(Map.of("objectClassName", "entity", "handle", "ABC-123"))));
+        jsonObject.set("entitySearchResults", RdapJson.createArray()
+            .add(TestJson.objectFromMap(Map.of("objectClassName", "entity", "handle", "ABC-123"))));
     }
 
     @Override
@@ -44,7 +44,7 @@ public class ResponseValidationGtldProfile3EntitySearchTest extends ProfileJsonV
 
     @Test
     public void testValidate_EmptyArray_Ok() {
-        jsonObject.put("entitySearchResults", new JSONArray());
+        jsonObject.set("entitySearchResults", RdapJson.createArray());
         validate();
     }
 
@@ -56,7 +56,7 @@ public class ResponseValidationGtldProfile3EntitySearchTest extends ProfileJsonV
 
     @Test
     public void testValidate_EntitySearchResultsNotArray_AddResult66004() {
-        jsonObject.put("entitySearchResults", new JSONObject(Map.of("objectClassName", "entity")));
+        jsonObject.set("entitySearchResults", TestJson.objectFromMap(Map.of("objectClassName", "entity")));
         validate(-66004, "#/entitySearchResults:{\"objectClassName\":\"entity\"}", MESSAGE);
     }
 
@@ -83,7 +83,7 @@ public class ResponseValidationGtldProfile3EntitySearchTest extends ProfileJsonV
     @Test
     public void testValidate_NoHttpResponse_StillChecksStructure() {
         queryContext.setCurrentHttpResponse(null);
-        jsonObject.put("entitySearchResults", List.of());
+        jsonObject.set("entitySearchResults", TestJson.wrap(List.of()));
         validate();
     }
 }

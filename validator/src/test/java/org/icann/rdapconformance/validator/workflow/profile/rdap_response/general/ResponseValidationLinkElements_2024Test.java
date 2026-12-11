@@ -1,12 +1,15 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
+import tools.jackson.databind.node.ObjectNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
 import org.icann.rdapconformance.validator.schemavalidator.RDAPDatasetServiceMock;
-import org.json.JSONObject;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,7 +26,7 @@ public class ResponseValidationLinkElements_2024Test {
     public static final String BAD_DATA = "src/test/resources/validators/links/invalid_missing_rel_and_value.json";
     public static final String LINKS = "links";
     public static final int EXPECTED = 2;
-    private JSONObject jsonObject;
+    private ObjectNode jsonObject;
     private RDAPValidatorResults results;
     private QueryContext queryContext;
 
@@ -38,7 +41,7 @@ public class ResponseValidationLinkElements_2024Test {
     private void loadJson(String filePath) {
         try {
             String content = new String(Files.readAllBytes(Paths.get(filePath)));
-            jsonObject = new JSONObject(content);
+            jsonObject = RdapJson.parseObject(content);
             // Update QueryContext with the loaded JSON data
             queryContext.setRdapResponseData(content);
         } catch (java.io.IOException e) {
@@ -62,13 +65,13 @@ public class ResponseValidationLinkElements_2024Test {
     @Test
     public void testValidate_LinkWithoutValue_AddErrorCode() {
         loadJson(BAD_DATA);
-        validateNotOk(-10612, "$['links'][0]/value:" + jsonObject.getJSONArray(LINKS).getJSONObject(0), "A 'value' property does not exist in the link object.");
+        validateNotOk(-10612, "$['links'][0]/value:" + RdapJson.toLegacyString(object(jsonObject, LINKS, 0)), "A 'value' property does not exist in the link object.");
     }
 
     @Test
     public void testValidate_LinkWithoutRel_AddErrorCode() {
         loadJson(BAD_DATA);
-        validateNotOk(-10613, "$['links'][1]/rel:" + jsonObject.getJSONArray(LINKS).getJSONObject(0), "A 'rel' property does not exist in the link object.");
+        validateNotOk(-10613, "$['links'][1]/rel:" + RdapJson.toLegacyString(object(jsonObject, LINKS, 0)), "A 'rel' property does not exist in the link object.");
     }
     @Test
     public void testValidate_MultipleErrors() {

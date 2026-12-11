@@ -3,10 +3,10 @@ package org.icann.rdapconformance.validator.workflow.profile.rdap_response.gener
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import org.icann.rdapconformance.validator.json.RdapJson;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
-import org.json.JSONArray;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -32,13 +32,13 @@ public class ResponseValidationGtldProfile3NameserverStatusTest extends ProfileJ
     @Test
     public void testValidate_MissingStatus_AddResult66008() {
         jsonObject.remove("status");
-        validate(-66008, jsonObject.toString(), MESSAGE);
+        validate(-66008, RdapJson.toLegacyString(jsonObject), MESSAGE);
     }
 
     @Test
     public void testValidate_EmptyStatusArray_Ok() {
         // Presence is what -66008 checks; values are covered by -49300 and the schema
-        jsonObject.put("status", new JSONArray());
+        jsonObject.set("status", RdapJson.createArray());
         validate();
     }
 

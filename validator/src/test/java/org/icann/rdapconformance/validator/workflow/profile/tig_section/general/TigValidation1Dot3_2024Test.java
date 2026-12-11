@@ -1,5 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.profile.tig_section.general;
 
+import org.icann.rdapconformance.validator.util.TestJson;
+
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.icann.rdapconformance.validator.QueryContext;
@@ -18,7 +20,7 @@ public class TigValidation1Dot3_2024Test extends RDAPConformanceValidationTest {
 
     @Test
     public void testValidate_ok() {
-        jsonObject.put("rdapConformance", List.of("rdap_level_0", "icann_rdap_technical_implementation_guide_1","icann_rdap_response_profile_0"));
+        jsonObject.set("rdapConformance", TestJson.wrap(List.of("rdap_level_0", "icann_rdap_technical_implementation_guide_1","icann_rdap_response_profile_0")));
         validate();
     }
 }

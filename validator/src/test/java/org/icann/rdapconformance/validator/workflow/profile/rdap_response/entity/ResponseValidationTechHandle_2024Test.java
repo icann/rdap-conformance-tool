@@ -1,5 +1,11 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.entity;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
@@ -11,8 +17,6 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidatio
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,7 +53,7 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
     @Test
     @Override
     public void testValidate_ok() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.put("handle", "TECH1-IANA");
         validate();
     }
@@ -59,7 +63,7 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
      */
     @Test
     public void ResponseValidationTechHandle_2024_65700() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.put("handle", "2138514test"); // no dash, does not match RFC5730 pattern
         validate(-65700, invalidTechHandleValue,
                 "The handle of the technical entity does not comply with the format "
@@ -71,7 +75,7 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
      */
     @Test
     public void testValidTechHandle_passesValidation() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.put("handle", "TECH123-IANA");
         validate();
     }
@@ -81,8 +85,8 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
      */
     @Test
     public void testNoTechnicalEntity_skipsValidation() {
-        JSONArray roles = jsonObject.getJSONArray("entities").getJSONObject(1).getJSONArray("roles");
-        roles.put(0, "registrar");
+        ArrayNode roles = array(jsonObject, "entities", 1, "roles");
+        roles.set(0, "registrar");
         validate();
     }
 
@@ -91,7 +95,7 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
      */
     @Test
     public void ResponseValidationTechHandle_2024_65701() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.put("handle", "TESTTECH-INVALID8"); // valid RFC5730 format, unregistered EPPROID
 
         // Custom dataset mock that marks "INVALID8" as an invalid EPPROID
@@ -107,7 +111,7 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
                 queryContext.getResults(),
                 RDAPQueryType.DOMAIN
         );
-        testContext.setRdapResponseData(jsonObject.toString());
+        testContext.setRdapResponseData(RdapJson.toLegacyString(jsonObject));
 
         // Override getProfileValidation() result inline via the validate helper
         // by temporarily replacing the queryContext used by the base class.
@@ -130,17 +134,17 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
      */
     @Test
     public void testHandlePresentAndRedactedRegistryTechIdPresent_ShouldTrigger65702() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.put("handle", "TECH1-IANA"); // valid handle, present
 
         // Add a "Registry Tech ID" redaction entry to the redacted array
-        JSONObject redactedTechId = new JSONObject();
-        JSONObject name = new JSONObject();
+        ObjectNode redactedTechId = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("type", "Registry Tech ID");
-        redactedTechId.put("name", name);
+        redactedTechId.set("name", name);
         redactedTechId.put("method", "removal");
-        redactedTechId.put("reason", new JSONObject().put("description", "Server policy"));
-        jsonObject.getJSONArray("redacted").put(redactedTechId);
+        redactedTechId.set("reason", RdapJson.createObject().put("description", "Server policy"));
+        array(jsonObject, "redacted").add(redactedTechId);
 
         validate(-65702, getResultValueFromRedactedPointers(),
                 "a redaction of type Registry Tech ID was found but the technical handle was not redacted.");
@@ -151,7 +155,7 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
      */
     @Test
     public void testHandlePresentAndNoRedactedRegistryTechId_ShouldNotTrigger65702() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.put("handle", "TECH1-IANA");
         // redacted array in valid.json has no "Registry Tech ID" entry
         validate();
@@ -162,7 +166,7 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
      */
     @Test
     public void ResponseValidationTechHandle_2024_65703() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.remove("handle"); // no handle present
 
         // valid.json redacted array has no "Registry Tech ID" entry
@@ -175,17 +179,17 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
      */
     @Test
     public void testNoHandleWithRegistryTechIdRedaction_skips65703() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.remove("handle"); // no handle
 
         // Add the required "Registry Tech ID" redaction
-        JSONObject redactedTechId = new JSONObject();
-        JSONObject name = new JSONObject();
+        ObjectNode redactedTechId = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("type", "Registry Tech ID");
-        redactedTechId.put("name", name);
+        redactedTechId.set("name", name);
         redactedTechId.put("method", "removal");
-        redactedTechId.put("reason", new JSONObject().put("description", "Server policy"));
-        jsonObject.getJSONArray("redacted").put(redactedTechId);
+        redactedTechId.set("reason", RdapJson.createObject().put("description", "Server policy"));
+        array(jsonObject, "redacted").add(redactedTechId);
 
         validate();
     }
@@ -195,23 +199,21 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
      */
     @Test
     public void ResponseValidationTechHandle_2024_65704() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.remove("handle");
 
-        JSONObject redactedTechId = new JSONObject();
-        JSONObject name = new JSONObject();
+        ObjectNode redactedTechId = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("type", "Registry Tech ID");
-        redactedTechId.put("name", name);
+        redactedTechId.set("name", name);
         redactedTechId.put("method", "removal");
         redactedTechId.put("pathLang", "jsonpath");
         redactedTechId.put("prePath", "$.[");  // definitively invalid per JpathUtilTest
-        redactedTechId.put("reason", new JSONObject().put("description", "Server policy"));
-        jsonObject.getJSONArray("redacted").put(redactedTechId);
+        redactedTechId.set("reason", RdapJson.createObject().put("description", "Server policy"));
+        array(jsonObject, "redacted").add(redactedTechId);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
-        String expectedValue = jsonObject.getJSONArray("redacted")
-                .getJSONObject(insertedIndex)
-                .toString();
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
+        String expectedValue = RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65704, expectedValue,
                 "jsonpath is invalid for Registry Tech ID");
@@ -220,19 +222,19 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
     /** * No handle, redaction present with pathLang "jsonpath" and valid prePath -> no error. */
     @Test
     public void testNoHandleRedactionWithValidPrePath_passes() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.remove("handle");
 
-        JSONObject redactedTechId = new JSONObject();
-        JSONObject name = new JSONObject();
+        ObjectNode redactedTechId = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("type", "Registry Tech ID");
-        redactedTechId.put("name", name);
+        redactedTechId.set("name", name);
         redactedTechId.put("method", "removal");
         redactedTechId.put("pathLang", "jsonpath");
         // reuse the same filter used by the validator — order-independent roles check
         redactedTechId.put("prePath", "$.entities[?(@.roles contains 'technical')].handle");
-        redactedTechId.put("reason", new JSONObject().put("description", "Server policy"));
-        jsonObject.getJSONArray("redacted").put(redactedTechId);
+        redactedTechId.set("reason", RdapJson.createObject().put("description", "Server policy"));
+        array(jsonObject, "redacted").add(redactedTechId);
 
         validate();
     }
@@ -242,22 +244,20 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
      */
     @Test
     public void testNoHandleRedactionNoPathLangInvalidPrePath_triggers65704() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.remove("handle");
 
-        JSONObject redactedTechId = new JSONObject();
-        JSONObject name = new JSONObject();
+        ObjectNode redactedTechId = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("type", "Registry Tech ID");
-        redactedTechId.put("name", name);
+        redactedTechId.set("name", name);
         redactedTechId.put("method", "removal");
         redactedTechId.put("prePath", "$.[");  // definitively invalid per JpathUtilTest
-        redactedTechId.put("reason", new JSONObject().put("description", "Server policy"));
-        jsonObject.getJSONArray("redacted").put(redactedTechId);
+        redactedTechId.set("reason", RdapJson.createObject().put("description", "Server policy"));
+        array(jsonObject, "redacted").add(redactedTechId);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
-        String expectedValue = jsonObject.getJSONArray("redacted")
-                .getJSONObject(insertedIndex)
-                .toString();
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
+        String expectedValue = RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65704, expectedValue,
                 "jsonpath is invalid for Registry Tech ID");
@@ -268,18 +268,18 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
      */
     @Test
     public void testNoHandleRedactionNoPrePath_passes() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.remove("handle");
 
-        JSONObject redactedTechId = new JSONObject();
-        JSONObject name = new JSONObject();
+        ObjectNode redactedTechId = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("type", "Registry Tech ID");
-        redactedTechId.put("name", name);
+        redactedTechId.set("name", name);
         redactedTechId.put("method", "removal");
         redactedTechId.put("pathLang", "jsonpath");
         // no prePath — optional, should pass
-        redactedTechId.put("reason", new JSONObject().put("description", "Server policy"));
-        jsonObject.getJSONArray("redacted").put(redactedTechId);
+        redactedTechId.set("reason", RdapJson.createObject().put("description", "Server policy"));
+        array(jsonObject, "redacted").add(redactedTechId);
 
         validate();
     }
@@ -290,24 +290,22 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
      */
     @Test
     public void ResponseValidationTechHandle_2024_65705() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.remove("handle"); // no handle
 
-        JSONObject redactedTechId = new JSONObject();
-        JSONObject name = new JSONObject();
+        ObjectNode redactedTechId = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("type", "Registry Tech ID");
-        redactedTechId.put("name", name);
+        redactedTechId.set("name", name);
         redactedTechId.put("method", "removal");
         redactedTechId.put("pathLang", "jsonpath");
         // "objectClassName" is always present in entity objects — guaranteed non-empty set
         redactedTechId.put("prePath", "$.entities[1].objectClassName");
-        redactedTechId.put("reason", new JSONObject().put("description", "Server policy"));
-        jsonObject.getJSONArray("redacted").put(redactedTechId);
+        redactedTechId.set("reason", RdapJson.createObject().put("description", "Server policy"));
+        array(jsonObject, "redacted").add(redactedTechId);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
-        String expectedValue = jsonObject.getJSONArray("redacted")
-                .getJSONObject(insertedIndex)
-                .toString();
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
+        String expectedValue = RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65705, expectedValue,
                 "jsonpath must evaluate to a zero set for redaction removal of Registry Tech ID.");
@@ -316,19 +314,19 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
     /** * No handle, redaction present, valid prePath evaluates to empty set -> no -65705. */
     @Test
     public void testNoHandleRedactionPrePathEmptySet_passes() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.remove("handle"); // handle removed, so path evaluates to empty set
 
-        JSONObject redactedTechId = new JSONObject();
-        JSONObject name = new JSONObject();
+        ObjectNode redactedTechId = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("type", "Registry Tech ID");
-        redactedTechId.put("name", name);
+        redactedTechId.set("name", name);
         redactedTechId.put("method", "removal");
         redactedTechId.put("pathLang", "jsonpath");
         // reuse the same filter used by the validator — order-independent roles check
         redactedTechId.put("prePath", "$.entities[?(@.roles contains 'technical')].handle");
-        redactedTechId.put("reason", new JSONObject().put("description", "Server policy"));
-        jsonObject.getJSONArray("redacted").put(redactedTechId);
+        redactedTechId.set("reason", RdapJson.createObject().put("description", "Server policy"));
+        array(jsonObject, "redacted").add(redactedTechId);
 
         validate();
     }
@@ -338,23 +336,21 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
      */
     @Test
     public void testNoHandleRedactionNoPathLangPrePathNonEmpty_triggers65705() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.remove("handle");
 
-        JSONObject redactedTechId = new JSONObject();
-        JSONObject name = new JSONObject();
+        ObjectNode redactedTechId = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("type", "Registry Tech ID");
-        redactedTechId.put("name", name);
+        redactedTechId.set("name", name);
         redactedTechId.put("method", "removal");
         // no pathLang — spec says absent pathLang also triggers prePath validation
         redactedTechId.put("prePath", "$.entities[1].objectClassName"); // non-empty set
-        redactedTechId.put("reason", new JSONObject().put("description", "Server policy"));
-        jsonObject.getJSONArray("redacted").put(redactedTechId);
+        redactedTechId.set("reason", RdapJson.createObject().put("description", "Server policy"));
+        array(jsonObject, "redacted").add(redactedTechId);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
-        String expectedValue = jsonObject.getJSONArray("redacted")
-                .getJSONObject(insertedIndex)
-                .toString();
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
+        String expectedValue = RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65705, expectedValue,
                 "jsonpath must evaluate to a zero set for redaction removal of Registry Tech ID.");
@@ -363,93 +359,91 @@ public class ResponseValidationTechHandle_2024Test extends ProfileJsonValidation
 
     @Test
     public void test65706_MethodPresentNotRemoval_ShouldTrigger() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.remove("handle");
 
-        JSONObject redactedObject = buildRegistryTechIdRedactionWithMethod("partiallyObscured");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
+        ObjectNode redactedObject = buildRegistryTechIdRedactionWithMethod("partiallyObscured");
+        array(jsonObject, "redacted").add(redactedObject);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
-        String expectedValue = jsonObject.getJSONArray("redacted")
-                .getJSONObject(insertedIndex).toString();
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
+        String expectedValue = RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65706, expectedValue, "Registry Tech ID redaction method must be removal if present.");
     }
 
     @Test
     public void test65706_MethodPresentRemoval_ShouldPass() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.remove("handle");
 
-        JSONObject redactedObject = buildRegistryTechIdRedactionWithMethod("removal");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
+        ObjectNode redactedObject = buildRegistryTechIdRedactionWithMethod("removal");
+        array(jsonObject, "redacted").add(redactedObject);
 
         validate();
     }
 
     @Test
     public void test65706_MethodAbsent_ShouldPass() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.remove("handle");
 
-        JSONObject redactedObject = buildRegistryTechIdRedactionWithoutMethod();
-        jsonObject.getJSONArray("redacted").put(redactedObject);
+        ObjectNode redactedObject = buildRegistryTechIdRedactionWithoutMethod();
+        array(jsonObject, "redacted").add(redactedObject);
 
         validate();
     }
 
     @Test
     public void test65706_MethodNull_ShouldTrigger() {
-        JSONObject techEntity = jsonObject.getJSONArray("entities").getJSONObject(1);
+        ObjectNode techEntity = object(jsonObject, "entities", 1);
         techEntity.remove("handle");
 
-        JSONObject redactedObject = buildRegistryTechIdRedactionWithNullMethod();
-        jsonObject.getJSONArray("redacted").put(redactedObject);
+        ObjectNode redactedObject = buildRegistryTechIdRedactionWithNullMethod();
+        array(jsonObject, "redacted").add(redactedObject);
 
-        int insertedIndex = jsonObject.getJSONArray("redacted").length() - 1;
-        String expectedValue = jsonObject.getJSONArray("redacted")
-                .getJSONObject(insertedIndex).toString();
+        int insertedIndex = array(jsonObject, "redacted").size() - 1;
+        String expectedValue = RdapJson.toLegacyString(object(jsonObject, "redacted", insertedIndex));
 
         validate(-65706, expectedValue, "Registry Tech ID redaction method must be removal if present.");
     }
 
     // Helper — mirrors the one in ResponseValidationRegistrantHandle_2024Test
     private String getResultValueFromRedactedPointers() {
-        JSONArray redacted = jsonObject.getJSONArray("redacted");
+        ArrayNode redacted = array(jsonObject, "redacted");
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < redacted.length(); i++) {
+        for (int i = 0; i < redacted.size(); i++) {
             if (i > 0) sb.append(", ");
-            sb.append("#/redacted/").append(i).append(":").append(redacted.getJSONObject(i).toString());
+            sb.append("#/redacted/").append(i).append(":").append(RdapJson.toLegacyString(object(redacted, i)));
         }
         return sb.toString();
     }
 
-    private JSONObject buildRegistryTechIdRedactionWithMethod(String method) {
-        JSONObject redacted = new JSONObject();
-        JSONObject name = new JSONObject();
+    private ObjectNode buildRegistryTechIdRedactionWithMethod(String method) {
+        ObjectNode redacted = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("type", "Registry Tech ID");
-        redacted.put("name", name);
+        redacted.set("name", name);
         redacted.put("method", method);
-        redacted.put("reason", new JSONObject().put("description", "Server policy"));
+        redacted.set("reason", RdapJson.createObject().put("description", "Server policy"));
         return redacted;
     }
 
-    private JSONObject buildRegistryTechIdRedactionWithoutMethod() {
-        JSONObject redacted = new JSONObject();
-        JSONObject name = new JSONObject();
+    private ObjectNode buildRegistryTechIdRedactionWithoutMethod() {
+        ObjectNode redacted = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("type", "Registry Tech ID");
-        redacted.put("name", name);
-        redacted.put("reason", new JSONObject().put("description", "Server policy"));
+        redacted.set("name", name);
+        redacted.set("reason", RdapJson.createObject().put("description", "Server policy"));
         return redacted;
     }
 
-    private JSONObject buildRegistryTechIdRedactionWithNullMethod() {
-        JSONObject redacted = new JSONObject();
-        JSONObject name = new JSONObject();
+    private ObjectNode buildRegistryTechIdRedactionWithNullMethod() {
+        ObjectNode redacted = RdapJson.createObject();
+        ObjectNode name = RdapJson.createObject();
         name.put("type", "Registry Tech ID");
-        redacted.put("name", name);
-        redacted.put("method", JSONObject.NULL);
-        redacted.put("reason", new JSONObject().put("description", "Server policy"));
+        redacted.set("name", name);
+        redacted.putNull("method");
+        redacted.set("reason", RdapJson.createObject().put("description", "Server policy"));
         return redacted;
     }
 }

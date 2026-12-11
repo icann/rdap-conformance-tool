@@ -1,11 +1,15 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +60,7 @@ public class ResponseValidation2Dot6Dot3_2024Test extends ProfileJsonValidationT
 
     @Test
     public void ResponseValidation2Dot6Dot3_2024_46601() {
-        JSONObject notice = jsonObject.getJSONArray("notices").getJSONObject(0);
+        ObjectNode notice = object(jsonObject, "notices", 0);
 
 
         notice.put("title", "test");
@@ -65,7 +69,7 @@ public class ResponseValidation2Dot6Dot3_2024Test extends ProfileJsonValidationT
 
     @Test
     public void ResponseValidation2Dot6Dot3_2024_46602() {
-        JSONArray descriptions = jsonObject.getJSONArray("notices").getJSONObject(0).getJSONArray("description");
+        ArrayNode descriptions = array(jsonObject, "notices", 0, "description");
 
         descriptions.remove(0);
         validate(-46602, descriptionPointer, "The notice for Status Codes does not have the proper description.");
@@ -73,7 +77,7 @@ public class ResponseValidation2Dot6Dot3_2024Test extends ProfileJsonValidationT
 
     @Test
     public void ResponseValidation2Dot6Dot3_2024_46603() {
-        JSONObject notice = jsonObject.getJSONArray("notices").getJSONObject(0);
+        ObjectNode notice = object(jsonObject, "notices", 0);
 
         notice.remove("links");
         validate(-46603, linksPointer, "The notice for Status Codes does not have links.");
@@ -81,7 +85,7 @@ public class ResponseValidation2Dot6Dot3_2024Test extends ProfileJsonValidationT
 
     @Test
     public void ResponseValidation2Dot6Dot3_2024_46604() {
-        JSONObject link = jsonObject.getJSONArray("notices").getJSONObject(0).getJSONArray("links").getJSONObject(0);
+        ObjectNode link = object(jsonObject, "notices", 0, "links", 0);
 
         link.put("href", "test");
         validate(-46604, hrefPointer, "The notice for Status Codes does not have a link to the status codes.");
@@ -89,7 +93,7 @@ public class ResponseValidation2Dot6Dot3_2024Test extends ProfileJsonValidationT
 
     @Test
     public void ResponseValidation2Dot6Dot3_2024_46605() {
-        JSONObject link = jsonObject.getJSONArray("notices").getJSONObject(0).getJSONArray("links").getJSONObject(0);
+        ObjectNode link = object(jsonObject, "notices", 0, "links", 0);
 
         link.put("rel", "test");
         validate(-46605, relPointer, "The notice for Status Codes does not have a link relation type of glossary");
@@ -97,7 +101,7 @@ public class ResponseValidation2Dot6Dot3_2024Test extends ProfileJsonValidationT
 
     @Test
     public void ResponseValidation2Dot6Dot3_2024_46606() {
-        JSONObject link = jsonObject.getJSONArray("notices").getJSONObject(0).getJSONArray("links").getJSONObject(0);
+        ObjectNode link = object(jsonObject, "notices", 0, "links", 0);
 
         link.put("value", "http://test");
         validate(-46606, valuePointer, "The notice for Status Codes does not have a link value of the request URL.");
@@ -105,13 +109,13 @@ public class ResponseValidation2Dot6Dot3_2024Test extends ProfileJsonValidationT
 
     @Test
     public void ResponseValidation2Dot6Dot3_2024_46606_CaseSensitive() {
-        JSONObject link = jsonObject.getJSONArray("notices").getJSONObject(0).getJSONArray("links").getJSONObject(0);
+        ObjectNode link = object(jsonObject, "notices", 0, "links", 0);
 
         // Same URI but with different case in the path — must trigger -46606
         link.put("value", "HTTPS://EXAMPLE.NET/ENTITY/XXXX");
 
         // Construct expected pointer with modified value (matching the pattern of other tests)
-        String caseSensitiveValuePointer = "#/notices/0:" + jsonObject.getJSONArray("notices").getJSONObject(0).toString();
+        String caseSensitiveValuePointer = "#/notices/0:" + RdapJson.toLegacyString(object(jsonObject, "notices", 0));
         validate(-46606, caseSensitiveValuePointer, "The notice for Status Codes does not have a link value of the request URL.");
     }
 

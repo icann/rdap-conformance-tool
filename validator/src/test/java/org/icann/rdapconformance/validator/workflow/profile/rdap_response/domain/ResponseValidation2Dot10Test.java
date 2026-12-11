@@ -1,5 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain;
 
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.icann.rdapconformance.validator.QueryContext;
@@ -69,14 +71,14 @@ public class ResponseValidation2Dot10Test extends ResponseDomainValidationTestBa
   @Test
   public void testValidate_SecureDNSAbsent_AddResults46800() {
     removeKey("secureDNS");
-    validate(-46800, jsonObject.toString(),
+    validate(-46800, RdapJson.toLegacyString(jsonObject),
         "A secureDNS member does not appear in the domain object.");
   }
 
   @Test
   public void testValidate_delegationSignedAbsent_AddResults46801() {
     removeKey("secureDNS.delegationSigned");
-    validate(-46801, jsonObject.toString(),
+    validate(-46801, RdapJson.toLegacyString(jsonObject),
         "The delegationSigned element does not exist.");
   }
 
@@ -84,7 +86,7 @@ public class ResponseValidation2Dot10Test extends ResponseDomainValidationTestBa
   public void testValidate_dsDataAndKeyDataAbsent_AddResults46802() {
     replaceValue("secureDNS.delegationSigned", true);
     removeKey("secureDNS.dsData");
-    validate(-46802, jsonObject.toString(),
+    validate(-46802, RdapJson.toLegacyString(jsonObject),
         "delegationSigned value is true, but no dsData nor keyData "
             + "name/value pair exists.");
   }

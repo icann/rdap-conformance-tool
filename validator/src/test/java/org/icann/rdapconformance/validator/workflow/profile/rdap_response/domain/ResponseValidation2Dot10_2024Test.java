@@ -1,12 +1,16 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +55,7 @@ public class ResponseValidation2Dot10_2024Test extends ProfileJsonValidationTest
 
     @Test
     public void ResponseValidation2Dot10_2024_46701() {
-        JSONObject notice = jsonObject.getJSONArray("notices").getJSONObject(0);
+        ObjectNode notice = object(jsonObject, "notices", 0);
 
 
         notice.put("title", "test");
@@ -60,7 +64,7 @@ public class ResponseValidation2Dot10_2024Test extends ProfileJsonValidationTest
 
     @Test
     public void ResponseValidation2Dot10_2024_46702() {
-        JSONArray descriptions = jsonObject.getJSONArray("notices").getJSONObject(0).getJSONArray("description");
+        ArrayNode descriptions = array(jsonObject, "notices", 0, "description");
 
         descriptions.remove(0);
         validate(-46702, descriptionPointer, "The notice for RDDS Inaccuracy Complaint Form does not have the proper description.");
@@ -68,7 +72,7 @@ public class ResponseValidation2Dot10_2024Test extends ProfileJsonValidationTest
 
     @Test
     public void ResponseValidation2Dot10_2024_46702_No_Description() {
-        JSONObject notice = jsonObject.getJSONArray("notices").getJSONObject(0);
+        ObjectNode notice = object(jsonObject, "notices", 0);
 
         notice.put("description", "test");
         validate(-46702, descriptionPointerNoArray, "The notice for RDDS Inaccuracy Complaint Form does not have the proper description.");
@@ -76,7 +80,7 @@ public class ResponseValidation2Dot10_2024Test extends ProfileJsonValidationTest
 
     @Test
     public void ResponseValidation2Dot10_2024_46703() {
-        JSONObject notice = jsonObject.getJSONArray("notices").getJSONObject(0);
+        ObjectNode notice = object(jsonObject, "notices", 0);
 
         notice.remove("links");
         validate(-46703, linksPointer, "The notice for RDDS Inaccuracy Complaint Form does not have links.");
@@ -84,7 +88,7 @@ public class ResponseValidation2Dot10_2024Test extends ProfileJsonValidationTest
 
     @Test
     public void ResponseValidation2Dot10_2024_46704() {
-        JSONObject link = jsonObject.getJSONArray("notices").getJSONObject(0).getJSONArray("links").getJSONObject(0);
+        ObjectNode link = object(jsonObject, "notices", 0, "links", 0);
 
         link.put("href", "test");
         validate(-46704, hrefPointer, "The notice for RDDS Inaccuracy Complaint Form does not have a link to the complaint form.");
@@ -92,7 +96,7 @@ public class ResponseValidation2Dot10_2024Test extends ProfileJsonValidationTest
 
     @Test
     public void ResponseValidation2Dot10_2024_46705() {
-        JSONObject link = jsonObject.getJSONArray("notices").getJSONObject(0).getJSONArray("links").getJSONObject(0);
+        ObjectNode link = object(jsonObject, "notices", 0, "links", 0);
 
         link.put("rel", "test");
         validate(-46705, relPointer, "The notice for RDDS Inaccuracy Complaint Form does not have a link relation type of help");
@@ -100,7 +104,7 @@ public class ResponseValidation2Dot10_2024Test extends ProfileJsonValidationTest
 
     @Test
     public void ResponseValidation2Dot10_2024_46706() {
-        JSONObject link = jsonObject.getJSONArray("notices").getJSONObject(0).getJSONArray("links").getJSONObject(0);
+        ObjectNode link = object(jsonObject, "notices", 0, "links", 0);
 
         link.put("value", "test");
         validate(-46706, valuePointer, "The notice for RDDS Inaccuracy Complaint Form does not have a link value of the request URL.");
@@ -108,12 +112,12 @@ public class ResponseValidation2Dot10_2024Test extends ProfileJsonValidationTest
 
     @Test
     public void ResponseValidation2Dot10_2024_46706_CaseSensitive() {
-        JSONObject link = jsonObject.getJSONArray("notices").getJSONObject(0).getJSONArray("links").getJSONObject(0);
+        ObjectNode link = object(jsonObject, "notices", 0, "links", 0);
 
         // Same URI but different case — should trigger -46706 (case-sensitive comparison)
         link.put("value", "HTTPS://RDAP.CSCGLOBAL.COM/DBS/RDAP-API/V1/DOMAIN/CSCGLOBAL.COM");
 
-        String caseSensitiveValuePointer = "#/notices/0:" + jsonObject.getJSONArray("notices").getJSONObject(0).toString();
+        String caseSensitiveValuePointer = "#/notices/0:" + RdapJson.toLegacyString(object(jsonObject, "notices", 0));
         validate(-46706, caseSensitiveValuePointer, "The notice for RDDS Inaccuracy Complaint Form does not have a link value of the request URL.");
     }
 
@@ -125,7 +129,7 @@ public class ResponseValidation2Dot10_2024Test extends ProfileJsonValidationTest
                 queryContext.getQuery(),
                 queryContext.getResults(),
                 RDAPQueryType.DOMAIN);
-        domainQueryContext.setRdapResponseData(jsonObject.toString());
+        domainQueryContext.setRdapResponseData(RdapJson.toLegacyString(jsonObject));
         ResponseValidation2Dot10_2024 validation = new ResponseValidation2Dot10_2024(domainQueryContext);
 
         assert validation.doLaunch() : "doLaunch should return true for DOMAIN query type";
@@ -139,7 +143,7 @@ public class ResponseValidation2Dot10_2024Test extends ProfileJsonValidationTest
                 queryContext.getQuery(),
                 queryContext.getResults(),
                 RDAPQueryType.HELP);
-        helpQueryContext.setRdapResponseData(jsonObject.toString());
+        helpQueryContext.setRdapResponseData(RdapJson.toLegacyString(jsonObject));
         ResponseValidation2Dot10_2024 validation = new ResponseValidation2Dot10_2024(helpQueryContext);
 
         assert !validation.doLaunch() : "doLaunch should return false for HELP query type";
@@ -153,7 +157,7 @@ public class ResponseValidation2Dot10_2024Test extends ProfileJsonValidationTest
                 queryContext.getQuery(),
                 queryContext.getResults(),
                 RDAPQueryType.ENTITY);
-        entityQueryContext.setRdapResponseData(jsonObject.toString());
+        entityQueryContext.setRdapResponseData(RdapJson.toLegacyString(jsonObject));
         ResponseValidation2Dot10_2024 validation = new ResponseValidation2Dot10_2024(entityQueryContext);
 
         assert !validation.doLaunch() : "doLaunch should return false for ENTITY query type";

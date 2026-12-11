@@ -1,10 +1,14 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.vcard;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -44,21 +48,21 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
         // Tech Email is in redacted array but email property exists in vcard
         // This should trigger -65503: "a redaction of type Tech Email was found but email was not redacted."
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Tech Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Tech Email");
         redactedObject.put("prePath", "$.test");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "removal");
 
         // Add email property to technical entity to create the inconsistency
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONArray vcardArray = technicalEntity.getJSONArray("vcardArray").getJSONArray(1);
-        JSONArray emailProperty = new JSONArray();
-        emailProperty.put("email");
-        emailProperty.put(new JSONObject().put("type", "work"));
-        emailProperty.put("text");
-        emailProperty.put("test@example.com");
-        vcardArray.put(0, emailProperty); // Insert at beginning
+        ObjectNode technicalEntity = object(jsonObject, "entities", 0);
+        ArrayNode vcardArray = array(technicalEntity, "vcardArray", 1);
+        ArrayNode emailProperty = RdapJson.createArray();
+        emailProperty.add("email");
+        emailProperty.add(RdapJson.createObject().put("type", "work"));
+        emailProperty.add("text");
+        emailProperty.add("test@example.com");
+        vcardArray.set(0, emailProperty); // Insert at beginning
 
         validate(-65503, emailPointer, "a redaction of type Tech Email was found but email was not redacted.");
     }
@@ -67,8 +71,8 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_InvalidJsonPath_ShouldTrigger65500() {
         // Test -65500: Invalid JSONPath for Tech Email
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Tech Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Tech Email");
         redactedObject.put("prePath", "$test"); // Invalid JSONPath (missing dot)
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "removal");
@@ -80,8 +84,8 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_JsonPathNotEmptySet_ShouldTrigger65501() {
         // Test -65501: JSONPath not evaluating to empty set
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Tech Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Tech Email");
         redactedObject.put("prePath", "$.redacted[*]"); // This will find elements (not empty)
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "removal");
@@ -93,8 +97,8 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_InvalidMethod_ShouldTrigger65502() {
         // Test -65502: Invalid method (not "removal")
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Tech Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Tech Email");
         redactedObject.put("prePath", "$.test");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "test2"); // Invalid method
@@ -107,18 +111,18 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
         // Valid Tech Email redaction with proper JSONPath and method
         // Remove the email property to make it consistent with redaction
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Tech Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Tech Email");
         redactedObject.put("prePath", "$.test");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "removal");
 
         // Remove email from technical entity to be consistent with redaction
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONArray vcardArray = technicalEntity.getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        ObjectNode technicalEntity = object(jsonObject, "entities", 0);
+        ArrayNode vcardArray = array(technicalEntity, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
                 break;
             }
@@ -131,7 +135,7 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_NoTechnicalEntity_ShouldPass() {
         // No technical entity present - validation should pass
 
-        jsonObject.put("entities", new JSONArray()); // Remove all entities
+        jsonObject.set("entities", RdapJson.createArray()); // Remove all entities
 
         validate(); // Should pass
     }
@@ -140,13 +144,13 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_TechnicalEntityNoEmail_ShouldPass() {
         // Technical entity exists but has no email - should pass
 
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONArray vcardArray = technicalEntity.getJSONArray("vcardArray").getJSONArray(1);
+        ObjectNode technicalEntity = object(jsonObject, "entities", 0);
+        ArrayNode vcardArray = array(technicalEntity, "vcardArray", 1);
 
         // Remove email property
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
                 break;
             }
@@ -159,18 +163,18 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_TechEmailRedactionMissingPathLang_ShouldPass() {
         // Tech Email redaction without pathLang property - should pass (pathLang is optional)
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Tech Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Tech Email");
         redactedObject.put("prePath", "$.test");
         redactedObject.remove("pathLang"); // Remove pathLang
         redactedObject.put("method", "removal");
 
         // Remove email from technical entity
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONArray vcardArray = technicalEntity.getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        ObjectNode technicalEntity = object(jsonObject, "entities", 0);
+        ArrayNode vcardArray = array(technicalEntity, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
                 break;
             }
@@ -183,18 +187,18 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_TechEmailRedactionMissingMethod_ShouldPass() {
         // Tech Email redaction without method property - should pass (method is optional)
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Tech Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Tech Email");
         redactedObject.put("prePath", "$.test");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.remove("method"); // Remove method
 
         // Remove email from technical entity
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONArray vcardArray = technicalEntity.getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "email".equals(property.getString(0))) {
+        ObjectNode technicalEntity = object(jsonObject, "entities", 0);
+        ArrayNode vcardArray = array(technicalEntity, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "email".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
                 break;
             }
@@ -249,14 +253,14 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
         jsonObject.remove("redacted");
 
         // Add email to technical entity
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONArray vcardArray = technicalEntity.getJSONArray("vcardArray").getJSONArray(1);
-        JSONArray emailProperty = new JSONArray();
-        emailProperty.put("email");
-        emailProperty.put(new JSONObject().put("type", "work"));
-        emailProperty.put("text");
-        emailProperty.put("test@example.com");
-        vcardArray.put(0, emailProperty);
+        ObjectNode technicalEntity = object(jsonObject, "entities", 0);
+        ArrayNode vcardArray = array(technicalEntity, "vcardArray", 1);
+        ArrayNode emailProperty = RdapJson.createArray();
+        emailProperty.add("email");
+        emailProperty.add(RdapJson.createObject().put("type", "work"));
+        emailProperty.add("text");
+        emailProperty.add("test@example.com");
+        vcardArray.set(0, emailProperty);
 
         validate(); // Should pass since no redaction is declared
     }
@@ -265,8 +269,8 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_RedactedObjectWithNonStringNameType_ShouldSkip() {
         // Test exception handling when redacted object has non-string name.type
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", 12345); // Non-string type
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", 12345); // Non-string type
         redactedObject.put("method", "removal");
         redactedObject.put("prePath", "$.test");
         redactedObject.put("pathLang", "jsonpath");
@@ -278,7 +282,7 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_RedactedObjectMissingNameProperty_ShouldSkip() {
         // Test exception handling when redacted object is missing name property
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         redactedObject.remove("name"); // Remove name property entirely
 
         validate(); // Should pass by gracefully handling the exception
@@ -288,7 +292,7 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_TechnicalEntityNoVcardArray_ShouldReturnFalse() {
         // Test scenario where technical entity exists but has no vcardArray
 
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode technicalEntity = object(jsonObject, "entities", 0);
         technicalEntity.remove("vcardArray"); // Remove vcardArray property
 
         validate(); // Should pass since no email can be found
@@ -298,8 +302,8 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_TechnicalEntityEmptyVcardArray_ShouldReturnFalse() {
         // Test scenario where technical entity has empty vcardArray
 
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        technicalEntity.put("vcardArray", new JSONArray()); // Empty vcardArray
+        ObjectNode technicalEntity = object(jsonObject, "entities", 0);
+        technicalEntity.set("vcardArray", RdapJson.createArray()); // Empty vcardArray
 
         validate(); // Should pass since no email can be found
     }
@@ -308,11 +312,11 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_VcardArrayWithMalformedProperties_ShouldHandleGracefully() {
         // Test exception handling in hasEmailProperty when vcard properties are malformed
 
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONArray vcardArray = technicalEntity.getJSONArray("vcardArray").getJSONArray(1);
+        ObjectNode technicalEntity = object(jsonObject, "entities", 0);
+        ArrayNode vcardArray = array(technicalEntity, "vcardArray", 1);
 
         // Add malformed vcard property (not an array)
-        vcardArray.put("malformed_property");
+        vcardArray.add("malformed_property");
 
         validate(); // Should handle malformed properties gracefully
     }
@@ -357,8 +361,8 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_RedactionWithInvalidMethodType_ShouldPass() {
         // Test scenario where method property is not a string
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Tech Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Tech Email");
         redactedObject.put("method", 12345); // Non-string method
         redactedObject.put("prePath", "$.test");
         redactedObject.put("pathLang", "jsonpath");
@@ -370,8 +374,8 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_RedactionWithInvalidPrePathType_ShouldPass() {
         // Test scenario where prePath property is not a string
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Tech Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Tech Email");
         redactedObject.put("method", "removal");
         redactedObject.put("prePath", 12345); // Non-string prePath
         redactedObject.put("pathLang", "jsonpath");
@@ -383,8 +387,8 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_RedactionWithNonJsonPathLang_ShouldReturnTrue() {
         // Test scenario where pathLang is not "jsonpath"
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Tech Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Tech Email");
         redactedObject.put("method", "removal");
         redactedObject.put("prePath", "$.test");
         redactedObject.put("pathLang", "xpath"); // Different path language
@@ -397,7 +401,7 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
         // Test line 236-237: empty technical entities check
 
         // Remove technical entity entirely
-        jsonObject.put("entities", new JSONArray());
+        jsonObject.set("entities", RdapJson.createArray());
 
         validate(); // Should pass since no technical entities found
     }
@@ -406,7 +410,7 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
     public void testValidate_ExceptionInExtractRedactedEmailObject_ShouldSkip() {
         // Test lines 121, 128-130: exception handling in extractRedactedEmailObject
 
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         redactedObject.remove("name"); // This will cause exception when trying to get name.type
 
         validate(); // Should pass by gracefully handling the exception
@@ -422,18 +426,18 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
         ResponseValidationTechEmail_2024 validation = new ResponseValidationTechEmail_2024(queryContext);
 
         // Add email to technical entity
-        JSONObject technicalEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONArray vcardArray = technicalEntity.getJSONArray("vcardArray").getJSONArray(1);
-        JSONArray emailProperty = new JSONArray();
-        emailProperty.put("email");
-        emailProperty.put(new JSONObject().put("type", "work"));
-        emailProperty.put("text");
-        emailProperty.put("test@example.com");
-        vcardArray.put(0, emailProperty);
+        ObjectNode technicalEntity = object(jsonObject, "entities", 0);
+        ArrayNode vcardArray = array(technicalEntity, "vcardArray", 1);
+        ArrayNode emailProperty = RdapJson.createArray();
+        emailProperty.add("email");
+        emailProperty.add(RdapJson.createObject().put("type", "work"));
+        emailProperty.add("text");
+        emailProperty.add("test@example.com");
+        vcardArray.set(0, emailProperty);
 
         // Create redacted object with invalid method (will make redactionValid = false)
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Tech Email");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Tech Email");
         redactedObject.put("method", "invalid_method"); // This makes validation invalid
         redactedObject.put("prePath", "$.test");
         redactedObject.put("pathLang", "jsonpath");
@@ -450,17 +454,17 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
 
         // Create JSON with redacted object that has name but will cause exception when accessing name.type
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        JSONObject nameObj = new JSONObject();
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        ObjectNode nameObj = RdapJson.createObject();
         nameObj.put("description", "This will cause exception when trying to get type"); // No "type" property
-        redactedObject.put("name", nameObj);
+        redactedObject.set("name", nameObj);
 
         updateQueryContextJsonData(); // Update QueryContext with modified JSON data
 
         ResponseValidationTechEmail_2024 validation = new ResponseValidationTechEmail_2024(queryContext);
 
         // This should hit lines 128-130: exception catch and debug logging
-        JSONObject result = validation.extractRedactedEmailObject();
+        ObjectNode result = validation.extractRedactedEmailObject();
         assert result == null; // Should return null after gracefully handling exception
     }
 
@@ -495,7 +499,7 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
 
         // Create malformed redacted object that will cause exception when accessing prePath
-        JSONObject malformedRedacted = new JSONObject();
+        ObjectNode malformedRedacted = RdapJson.createObject();
         malformedRedacted.put("invalid", "structure"); // This will cause exception when accessing prePath
 
         ResponseValidationTechEmail_2024 validation = new ResponseValidationTechEmail_2024(queryContext);
@@ -525,10 +529,10 @@ public class ResponseValidationTechEmail_2024Test extends ProfileJsonValidationT
         when(queryContext.getConfig().isGtldRegistry()).thenReturn(true);
 
         // Create JSON with no technical entities
-        JSONObject emptyEntitiesJson = new JSONObject(jsonObject.toString());
-        emptyEntitiesJson.put("entities", new JSONArray()); // Empty entities array
+        ObjectNode emptyEntitiesJson = RdapJson.parseObject(RdapJson.toLegacyString(jsonObject));
+        emptyEntitiesJson.set("entities", RdapJson.createArray()); // Empty entities array
 
-        QueryContext customContext = QueryContext.forTesting(emptyEntitiesJson.toString(), results, queryContext.getConfig(), queryContext.getDatasetService());
+        QueryContext customContext = QueryContext.forTesting(RdapJson.toLegacyString(emptyEntitiesJson), results, queryContext.getConfig(), queryContext.getDatasetService());
         ResponseValidationTechEmail_2024 validation = new ResponseValidationTechEmail_2024(customContext);
 
         // This should hit line 237: return false when technicalEntities.isEmpty()

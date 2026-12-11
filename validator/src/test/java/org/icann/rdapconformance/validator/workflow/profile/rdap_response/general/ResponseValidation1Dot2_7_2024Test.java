@@ -1,9 +1,11 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
 public class ResponseValidation1Dot2_7_2024Test extends ProfileJsonValidationTestBase {
@@ -33,9 +35,9 @@ public class ResponseValidation1Dot2_7_2024Test extends ProfileJsonValidationTes
     @Test
     public void testValid_ReasonAbsent_ShouldPass() {
         // "reason" is optional — object without it is valid
-        jsonObject.put("redacted", new JSONArray()
-                .put(new JSONObject()
-                        .put("name", new JSONObject().put("type", "Registrant Name"))
+        jsonObject.set("redacted", RdapJson.createArray()
+                .add(RdapJson.createObject()
+                        .set("name", RdapJson.createObject().put("type", "Registrant Name"))
                         .put("method", "removal")));
         updateQueryContextJsonData();
         validateOk(results);
@@ -43,23 +45,23 @@ public class ResponseValidation1Dot2_7_2024Test extends ProfileJsonValidationTes
 
     @Test
     public void testValid_ReasonWithDescriptionOnly_ShouldPass() {
-        JSONObject redactedItem = new JSONObject()
-                .put("name", new JSONObject().put("type", "Registrant Name"))
-                .put("reason", new JSONObject().put("description", "Server policy"));
-        jsonObject.put("redacted", new JSONArray().put(redactedItem));
+        ObjectNode redactedItem = RdapJson.createObject()
+                .set("name", RdapJson.createObject().put("type", "Registrant Name"))
+                .set("reason", RdapJson.createObject().put("description", "Server policy"));
+        jsonObject.set("redacted", RdapJson.createArray().add(redactedItem));
         updateQueryContextJsonData();
         validateOk(results);
     }
 
     @Test
     public void testValid_ReasonWithAllAllowedKeys_ShouldPass() {
-        JSONObject redactedItem = new JSONObject()
-                .put("name", new JSONObject().put("type", "Registrant Name"))
-                .put("reason", new JSONObject()
+        ObjectNode redactedItem = RdapJson.createObject()
+                .set("name", RdapJson.createObject().put("type", "Registrant Name"))
+                .set("reason", RdapJson.createObject()
                         .put("lang", "en")
                         .put("type", "Server policy")
                         .put("description", "Data redacted for privacy"));
-        jsonObject.put("redacted", new JSONArray().put(redactedItem));
+        jsonObject.set("redacted", RdapJson.createArray().add(redactedItem));
         updateQueryContextJsonData();
         validateOk(results);
     }
@@ -73,69 +75,69 @@ public class ResponseValidation1Dot2_7_2024Test extends ProfileJsonValidationTes
 
     @Test
     public void test62005_ReasonIsString_ShouldFail() {
-        JSONObject redactedItem = new JSONObject()
-                .put("name", new JSONObject().put("type", "Registrant Name"))
+        ObjectNode redactedItem = RdapJson.createObject()
+                .set("name", RdapJson.createObject().put("type", "Registrant Name"))
                 .put("reason", "Server policy");
-        jsonObject.put("redacted", new JSONArray().put(redactedItem));
+        jsonObject.set("redacted", RdapJson.createArray().add(redactedItem));
 
-        validate(-62005, redactedItem.toString(),
+        validate(-62005, RdapJson.toLegacyString(redactedItem),
                 "The 'reason' member is an object and may only contain the optional string 'lang', 'type', and 'description'.");
     }
 
     @Test
     public void test62005_ReasonIsArray_ShouldFail() {
-        JSONObject redactedItem = new JSONObject()
-                .put("name", new JSONObject().put("type", "Registrant Name"))
-                .put("reason", new JSONArray().put("Server policy"));
-        jsonObject.put("redacted", new JSONArray().put(redactedItem));
+        ObjectNode redactedItem = RdapJson.createObject()
+                .set("name", RdapJson.createObject().put("type", "Registrant Name"))
+                .set("reason", RdapJson.createArray().add("Server policy"));
+        jsonObject.set("redacted", RdapJson.createArray().add(redactedItem));
 
-        validate(-62005, redactedItem.toString(),
+        validate(-62005, RdapJson.toLegacyString(redactedItem),
                 "The 'reason' member is an object and may only contain the optional string 'lang', 'type', and 'description'.");
     }
 
     @Test
     public void test62005_ReasonHasUnknownKey_ShouldFail() {
-        JSONObject redactedItem = new JSONObject()
-                .put("name", new JSONObject().put("type", "Registrant Name"))
-                .put("reason", new JSONObject()
+        ObjectNode redactedItem = RdapJson.createObject()
+                .set("name", RdapJson.createObject().put("type", "Registrant Name"))
+                .set("reason", RdapJson.createObject()
                         .put("description", "Server policy")
                         .put("unknownKey", "value"));
-        jsonObject.put("redacted", new JSONArray().put(redactedItem));
+        jsonObject.set("redacted", RdapJson.createArray().add(redactedItem));
 
-        validate(-62005, redactedItem.toString(),
+        validate(-62005, RdapJson.toLegacyString(redactedItem),
                 "The 'reason' member is an object and may only contain the optional string 'lang', 'type', and 'description'.");
     }
 
     @Test
     public void test62005_ReasonDescriptionIsNotString_ShouldFail() {
-        JSONObject redactedItem = new JSONObject()
-                .put("name", new JSONObject().put("type", "Registrant Name"))
-                .put("reason", new JSONObject().put("description", 123));
-        jsonObject.put("redacted", new JSONArray().put(redactedItem));
+        ObjectNode redactedItem = RdapJson.createObject()
+                .set("name", RdapJson.createObject().put("type", "Registrant Name"))
+                .set("reason", RdapJson.createObject().put("description", 123));
+        jsonObject.set("redacted", RdapJson.createArray().add(redactedItem));
 
-        validate(-62005, redactedItem.toString(),
+        validate(-62005, RdapJson.toLegacyString(redactedItem),
                 "The 'reason' member is an object and may only contain the optional string 'lang', 'type', and 'description'.");
     }
 
     @Test
     public void test62005_ReasonTypeIsNotString_ShouldFail() {
-        JSONObject redactedItem = new JSONObject()
-                .put("name", new JSONObject().put("type", "Registrant Name"))
-                .put("reason", new JSONObject().put("type", new JSONObject()));
-        jsonObject.put("redacted", new JSONArray().put(redactedItem));
+        ObjectNode redactedItem = RdapJson.createObject()
+                .set("name", RdapJson.createObject().put("type", "Registrant Name"))
+                .set("reason", RdapJson.createObject().set("type", RdapJson.createObject()));
+        jsonObject.set("redacted", RdapJson.createArray().add(redactedItem));
 
-        validate(-62005, redactedItem.toString(),
+        validate(-62005, RdapJson.toLegacyString(redactedItem),
                 "The 'reason' member is an object and may only contain the optional string 'lang', 'type', and 'description'.");
     }
 
     @Test
     public void test62005_ReasonLangIsNotString_ShouldFail() {
-        JSONObject redactedItem = new JSONObject()
-                .put("name", new JSONObject().put("type", "Registrant Name"))
-                .put("reason", new JSONObject().put("lang", false));
-        jsonObject.put("redacted", new JSONArray().put(redactedItem));
+        ObjectNode redactedItem = RdapJson.createObject()
+                .set("name", RdapJson.createObject().put("type", "Registrant Name"))
+                .set("reason", RdapJson.createObject().put("lang", false));
+        jsonObject.set("redacted", RdapJson.createArray().add(redactedItem));
 
-        validate(-62005, redactedItem.toString(),
+        validate(-62005, RdapJson.toLegacyString(redactedItem),
                 "The 'reason' member is an object and may only contain the optional string 'lang', 'type', and 'description'.");
     }
 }

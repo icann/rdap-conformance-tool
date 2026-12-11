@@ -1,9 +1,11 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
 public class ResponseValidation1Dot2_6_2024Test extends ProfileJsonValidationTestBase {
@@ -33,9 +35,9 @@ public class ResponseValidation1Dot2_6_2024Test extends ProfileJsonValidationTes
 
     @Test
     public void testValid_AllStringMembers_ShouldPass() {
-        jsonObject.put("redacted", new JSONArray()
-                .put(new JSONObject()
-                        .put("name", new JSONObject().put("description", "Registry Domain ID"))
+        jsonObject.set("redacted", RdapJson.createArray()
+                .add(RdapJson.createObject()
+                        .set("name", RdapJson.createObject().put("description", "Registry Domain ID"))
                         .put("method", "removal")
                         .put("prePath", "$.handle")
                         .put("pathLang", "jsonpath")));
@@ -46,16 +48,16 @@ public class ResponseValidation1Dot2_6_2024Test extends ProfileJsonValidationTes
     @Test
     public void testValid_OptionalMembersAbsent_ShouldPass() {
         // None of the optional string members are present — should pass
-        jsonObject.put("redacted", new JSONArray()
-                .put(new JSONObject()
-                        .put("name", new JSONObject().put("type", "Registrant Name"))));
+        jsonObject.set("redacted", RdapJson.createArray()
+                .add(RdapJson.createObject()
+                        .set("name", RdapJson.createObject().put("type", "Registrant Name"))));
         updateQueryContextJsonData();
         validateOk(results);
     }
 
     @Test
     public void testValid_RedactedNotArray_ShouldSkip() {
-        // Not a JSONArray — handled by -62002, this validator skips
+        // Not a ArrayNode — handled by -62002, this validator skips
         jsonObject.put("redacted", "not an array");
         updateQueryContextJsonData();
         validateOk(results);
@@ -63,56 +65,56 @@ public class ResponseValidation1Dot2_6_2024Test extends ProfileJsonValidationTes
 
     @Test
     public void test62004_MethodIsNotString_ShouldFail() {
-        JSONObject redactedItem = new JSONObject()
-                .put("name", new JSONObject().put("type", "Registrant Name"))
+        ObjectNode redactedItem = RdapJson.createObject()
+                .set("name", RdapJson.createObject().put("type", "Registrant Name"))
                 .put("method", 123);
-        jsonObject.put("redacted", new JSONArray().put(redactedItem));
+        jsonObject.set("redacted", RdapJson.createArray().add(redactedItem));
 
-        validate(-62004, redactedItem.toString(),
+        validate(-62004, RdapJson.toLegacyString(redactedItem),
                 "The members 'postPath', 'pathLang', 'prePath', 'replacementPath', and 'method' must be strings.");
     }
 
     @Test
     public void test62004_PrePathIsNotString_ShouldFail() {
-        JSONObject redactedItem = new JSONObject()
-                .put("name", new JSONObject().put("type", "Registrant Name"))
-                .put("prePath", new JSONObject());
-        jsonObject.put("redacted", new JSONArray().put(redactedItem));
+        ObjectNode redactedItem = RdapJson.createObject()
+                .set("name", RdapJson.createObject().put("type", "Registrant Name"))
+                .set("prePath", RdapJson.createObject());
+        jsonObject.set("redacted", RdapJson.createArray().add(redactedItem));
 
-        validate(-62004, redactedItem.toString(),
+        validate(-62004, RdapJson.toLegacyString(redactedItem),
                 "The members 'postPath', 'pathLang', 'prePath', 'replacementPath', and 'method' must be strings.");
     }
 
     @Test
     public void test62004_PostPathIsNotString_ShouldFail() {
-        JSONObject redactedItem = new JSONObject()
-                .put("name", new JSONObject().put("type", "Registrant Name"))
-                .put("postPath", new JSONArray());
-        jsonObject.put("redacted", new JSONArray().put(redactedItem));
+        ObjectNode redactedItem = RdapJson.createObject()
+                .set("name", RdapJson.createObject().put("type", "Registrant Name"))
+                .set("postPath", RdapJson.createArray());
+        jsonObject.set("redacted", RdapJson.createArray().add(redactedItem));
 
-        validate(-62004, redactedItem.toString(),
+        validate(-62004, RdapJson.toLegacyString(redactedItem),
                 "The members 'postPath', 'pathLang', 'prePath', 'replacementPath', and 'method' must be strings.");
     }
 
     @Test
     public void test62004_PathLangIsNotString_ShouldFail() {
-        JSONObject redactedItem = new JSONObject()
-                .put("name", new JSONObject().put("type", "Registrant Name"))
+        ObjectNode redactedItem = RdapJson.createObject()
+                .set("name", RdapJson.createObject().put("type", "Registrant Name"))
                 .put("pathLang", false);
-        jsonObject.put("redacted", new JSONArray().put(redactedItem));
+        jsonObject.set("redacted", RdapJson.createArray().add(redactedItem));
 
-        validate(-62004, redactedItem.toString(),
+        validate(-62004, RdapJson.toLegacyString(redactedItem),
                 "The members 'postPath', 'pathLang', 'prePath', 'replacementPath', and 'method' must be strings.");
     }
 
     @Test
     public void test62004_ReplacementPathIsNotString_ShouldFail() {
-        JSONObject redactedItem = new JSONObject()
-                .put("name", new JSONObject().put("type", "Registrant Name"))
+        ObjectNode redactedItem = RdapJson.createObject()
+                .set("name", RdapJson.createObject().put("type", "Registrant Name"))
                 .put("replacementPath", 99.9);
-        jsonObject.put("redacted", new JSONArray().put(redactedItem));
+        jsonObject.set("redacted", RdapJson.createArray().add(redactedItem));
 
-        validate(-62004, redactedItem.toString(),
+        validate(-62004, RdapJson.toLegacyString(redactedItem),
                 "The members 'postPath', 'pathLang', 'prePath', 'replacementPath', and 'method' must be strings.");
     }
 }

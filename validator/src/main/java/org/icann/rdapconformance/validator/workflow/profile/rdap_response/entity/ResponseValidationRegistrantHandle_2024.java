@@ -190,18 +190,18 @@ public final class ResponseValidationRegistrantHandle_2024 extends ProfileJsonVa
       JsonNode pathLangValue = RdapJson.get(redactedHandleName, "pathLang");
       if (textOf(pathLangValue) instanceof String pathLang) {
         if (pathLang.trim().equalsIgnoreCase("jsonpath")) {
-          return validatePostPathBasedOnPathLangNode(redactedHandleName);
+          return validatePostPathBasedOnPathLang(redactedHandleName);
         }
       }
       return true;
     } catch (Exception e) {
       logger.debug("pathLang is not found due to {}", e.getMessage());
-      return validatePostPathBasedOnPathLangNode(redactedHandleName);
+      return validatePostPathBasedOnPathLang(redactedHandleName);
     }
   }
 
   // Verify that the prePath property is either absent or is present with a valid JSONPath expression.
-  private boolean validatePostPathBasedOnPathLangNode(ObjectNode redactedRegistrantName) {
+  public boolean validatePostPathBasedOnPathLang(ObjectNode redactedRegistrantName) {
     if (Objects.isNull(redactedRegistrantName)) {
       logger.info("redactedRegistrantName object for postPath validations is null");
       return true;
@@ -283,10 +283,4 @@ public final class ResponseValidationRegistrantHandle_2024 extends ProfileJsonVa
         return node != null && node.isString() ? node.asString() : null;
     }
 
-    /**
-     * Test-facing org.json adapter; delegates to {@link #validatePostPathBasedOnPathLangNode(ObjectNode)}.
-     */
-    public boolean validatePostPathBasedOnPathLang(org.json.JSONObject legacy) {
-        return validatePostPathBasedOnPathLangNode(legacy == null ? null : RdapJson.parseObject(legacy.toString()));
-    }
 }

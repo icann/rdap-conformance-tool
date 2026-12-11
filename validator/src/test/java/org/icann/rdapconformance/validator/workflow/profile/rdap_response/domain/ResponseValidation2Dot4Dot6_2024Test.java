@@ -1,5 +1,10 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
@@ -16,8 +21,6 @@ import org.icann.rdapconformance.validator.workflow.rdap.RDAPDatasetService;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.RegistrarId;
 import org.mockito.MockedStatic;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,18 +37,16 @@ public class ResponseValidation2Dot4Dot6_2024Test extends ResponseDomainValidati
     @BeforeEach
     public void setup() throws Exception {
         super.setUp();
-        JSONObject link = new JSONObject();
+        ObjectNode link = RdapJson.createObject();
         link.put("href", "https://some-valid-uri.com/");
         link.put("value", "https://example.com/");
         link.put("rel", "about");
         link.put("type", "text/html");
-        JSONArray links = new JSONArray();
-        links.put(link);
+        ArrayNode links = RdapJson.createArray();
+        links.add(link);
 
-        jsonObject
-                .getJSONArray("entities")
-                .getJSONObject(0)
-                .put("links", links);
+        object(jsonObject, "entities", 0)
+                .set("links", links);
 
         doReturn(new URI("https://icann.org/wicf")).when(queryContext.getConfig()).getUri();
     }
@@ -91,7 +92,7 @@ public class ResponseValidation2Dot4Dot6_2024Test extends ResponseDomainValidati
                 queryContext.getResults(),
                 RDAPQueryType.DOMAIN
         );
-        domainContext.setRdapResponseData(jsonObject.toString());
+        domainContext.setRdapResponseData(RdapJson.toLegacyString(jsonObject));
         return new ResponseValidation2Dot4Dot6_2024(domainContext);
     }
 
