@@ -7,11 +7,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import org.everit.json.schema.ArraySchema;
-import org.everit.json.schema.CombinedSchema;
-import org.everit.json.schema.ObjectSchema;
-import org.everit.json.schema.ReferenceSchema;
-import org.everit.json.schema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.ArraySchema;
+import org.icann.rdapconformance.validator.jsonschema.CombinedSchema;
+import org.icann.rdapconformance.validator.jsonschema.ObjectSchema;
+import org.icann.rdapconformance.validator.jsonschema.ReferenceSchema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
 
 public abstract class SchemaNode {
 

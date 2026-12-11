@@ -1,7 +1,7 @@
 package org.icann.rdapconformance.validator.workflow;
 
 import java.util.concurrent.ConcurrentHashMap;
-import org.everit.json.schema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
 import org.icann.rdapconformance.validator.SchemaValidator;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPDatasetService;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;

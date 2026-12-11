@@ -1,0 +1,394 @@
+## case 0
+# instance 0
+VALID
+# instance 1
+# | minLength | classpath://json-schema/ | StringSchema | 1 | #: expected minLength: 2, actual: 1
+# instance 2
+# | maxLength | classpath://json-schema/ | StringSchema | 1 | #: expected maxLength: 4, actual: 5
+# instance 3
+# | pattern | classpath://json-schema/ | StringSchema | 1 | #: string [bb] does not match pattern ^a
+# instance 4
+# | type | classpath://json-schema/ | StringSchema | 1 | #: expected type: String, found: Integer
+# instance 5
+# | type | classpath://json-schema/ | StringSchema | 1 | #: expected type: String, found: Null
+# instance 6
+# | type | classpath://json-schema/ | StringSchema | 1 | #: expected type: String, found: Boolean
+# instance 7
+# | type | classpath://json-schema/ | StringSchema | 1 | #: expected type: String, found: JSONObject
+# instance 8
+# | type | classpath://json-schema/ | StringSchema | 1 | #: expected type: String, found: JSONArray
+## case 1
+# instance 0
+VALID
+# instance 1
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [2020-01-01] is not a valid date-time. Expected [yyyy-MM-dd'T'HH:mm:ssZ, yyyy-MM-dd'T'HH:mm:ss.[0-9]{1,9}Z, yyyy-MM-dd'T'HH:mm:ss[+-]HH:mm, yyyy-MM-dd'T'HH:mm:ss.[0-9]{1,9}[+-]HH:mm]
+# instance 2
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [x] is not a valid date-time. Expected [yyyy-MM-dd'T'HH:mm:ssZ, yyyy-MM-dd'T'HH:mm:ss.[0-9]{1,9}Z, yyyy-MM-dd'T'HH:mm:ss[+-]HH:mm, yyyy-MM-dd'T'HH:mm:ss.[0-9]{1,9}[+-]HH:mm]
+# instance 3
+VALID
+## case 2
+# instance 0
+VALID
+# instance 1
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [2020-13-01] is not a valid date. Expected [yyyy-MM-dd]
+# instance 2
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [x] is not a valid date. Expected [yyyy-MM-dd]
+## case 3
+# instance 0
+VALID
+# instance 1
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [25:00:00Z] is not a valid time. Expected [HH:mm:ssZ, HH:mm:ss.[0-9]{1,9}Z, HH:mm:ss[+-]HH:mm, HH:mm:ss.[0-9]{1,9}[+-]HH:mm]
+# instance 2
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [x] is not a valid time. Expected [HH:mm:ssZ, HH:mm:ss.[0-9]{1,9}Z, HH:mm:ss[+-]HH:mm, HH:mm:ss.[0-9]{1,9}[+-]HH:mm]
+## case 4
+# instance 0
+VALID
+# instance 1
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [nope] is not a valid email address
+# instance 2
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [a@] is not a valid email address
+## case 5
+# instance 0
+VALID
+# instance 1
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [rel/path] is not a valid URI
+# instance 2
+VALID
+# instance 3
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [::] is not a valid URI
+# instance 4
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [] is not a valid URI
+## case 6
+# instance 0
+VALID
+# instance 1
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [256.1.1.1] is not a valid ipv4 address
+# instance 2
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [1.2.3] is not a valid ipv4 address
+# instance 3
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [a] is not a valid ipv4 address
+## case 7
+# instance 0
+VALID
+# instance 1
+VALID
+# instance 2
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [1.2.3.4] is not a valid ipv6 address
+# instance 3
+# | format | classpath://json-schema/ | StringSchema | 1 | #: [zz::] is not a valid ipv6 address
+## case 8
+# instance 0
+VALID
+# instance 1
+VALID
+# instance 2
+# | minimum | classpath://json-schema/ | NumberSchema | 1 | #: 0 is not greater or equal to 1
+# instance 3
+# | maximum | classpath://json-schema/ | NumberSchema | 1 | #: 11 is not less or equal to 10
+# instance 4
+# | multipleOf | classpath://json-schema/ | NumberSchema | 1 | #: 1.25 is not a multiple of 0.5
+# instance 5
+VALID
+# instance 6
+# | type | classpath://json-schema/ | NumberSchema | 1 | #: expected type: Number, found: String
+# instance 7
+# | type | classpath://json-schema/ | NumberSchema | 1 | #: expected type: Number, found: Null
+## case 9
+# instance 0
+VALID
+# instance 1
+# | exclusiveMinimum | classpath://json-schema/ | NumberSchema | 1 | #: 0 is not greater than 0
+# instance 2
+# | exclusiveMaximum | classpath://json-schema/ | NumberSchema | 1 | #: 5 is not less than 5
+# instance 3
+# | type | classpath://json-schema/ | NumberSchema | 1 | #: expected type: Integer, found: BigDecimal
+# instance 4
+# | type | classpath://json-schema/ | NumberSchema | 1 | #: expected type: Integer, found: BigDecimal
+# instance 5
+# | exclusiveMinimum | classpath://json-schema/ | NumberSchema | 1 | #: -1 is not greater than 0
+# instance 6
+# | exclusiveMaximum | classpath://json-schema/ | NumberSchema | 1 | #: 100000000000000000000 is not less than 5
+## case 10
+# instance 0
+VALID
+# instance 1
+# | multipleOf | classpath://json-schema/ | NumberSchema | 1 | #: 10 is not a multiple of 3
+# instance 2
+VALID
+# instance 3
+# | multipleOf | classpath://json-schema/ | NumberSchema | 1 | #: 0.3 is not a multiple of 3
+## case 11
+# instance 0
+VALID
+# instance 1
+# | minItems | classpath://json-schema/ | ArraySchema | 1 | #: expected minimum item count: 1, found: 0
+# instance 2
+# | maxItems | classpath://json-schema/ | ArraySchema | 1 | #: expected maximum item count: 3, found: 4
+# instance 3
+# | uniqueItems | classpath://json-schema/ | ArraySchema | 1 | #: array items are not unique
+# instance 4
+#/1 | type | classpath://json-schema/#/items | NumberSchema | 1 | #/1: expected type: Integer, found: String
+# instance 5
+# | null | classpath://json-schema/ | ArraySchema | 2 | #: 2 schema violations found
+  # | uniqueItems | classpath://json-schema/ | ArraySchema | 1 | #: array items are not unique
+  #/1 | type | classpath://json-schema/#/items | NumberSchema | 1 | #/1: expected type: Integer, found: BigDecimal
+# instance 6
+# | null | classpath://json-schema/ | ArraySchema | 3 | #: 3 schema violations found
+  # | uniqueItems | classpath://json-schema/ | ArraySchema | 1 | #: array items are not unique
+  #/0 | type | classpath://json-schema/#/items | NumberSchema | 1 | #/0: expected type: Integer, found: JSONObject
+  #/1 | type | classpath://json-schema/#/items | NumberSchema | 1 | #/1: expected type: Integer, found: JSONObject
+# instance 7
+# | null | classpath://json-schema/ | ArraySchema | 3 | #: 3 schema violations found
+  # | uniqueItems | classpath://json-schema/ | ArraySchema | 1 | #: array items are not unique
+  #/0 | type | classpath://json-schema/#/items | NumberSchema | 1 | #/0: expected type: Integer, found: JSONArray
+  #/1 | type | classpath://json-schema/#/items | NumberSchema | 1 | #/1: expected type: Integer, found: JSONArray
+# instance 8
+# | type | classpath://json-schema/ | ArraySchema | 1 | #: expected type: JSONArray, found: String
+## case 12
+# instance 0
+VALID
+# instance 1
+# | items | classpath://json-schema/ | ArraySchema | 1 | #: expected: [2] array items, found: [3]
+# instance 2
+# | null | classpath://json-schema/ | ArraySchema | 2 | #: 2 schema violations found
+  #/0 | type | classpath://json-schema/#/items/0 | StringSchema | 1 | #/0: expected type: String, found: Integer
+  #/1 | type | classpath://json-schema/#/items/1 | NumberSchema | 1 | #/1: expected type: Integer, found: String
+# instance 3
+VALID
+## case 13
+# instance 0
+VALID
+# instance 1
+#/1 | type | classpath://json-schema/#/additionalItems | ArraySchema | 1 | #/1: expected type: JSONArray, found: Integer
+# instance 2
+#/0 | const | classpath://json-schema/#/items/0 | ConstSchema | 1 | #/0: 
+## case 14
+# instance 0
+VALID
+# instance 1
+# | contains | classpath://json-schema/ | ArraySchema | 1 | #: expected at least one array item to match 'contains' schema
+# instance 2
+# | contains | classpath://json-schema/ | ArraySchema | 1 | #: expected at least one array item to match 'contains' schema
+## case 15
+# instance 0
+VALID
+# instance 1
+# | null | classpath://json-schema/ | ObjectSchema | 2 | #: 2 schema violations found
+  # | required | classpath://json-schema/ | ObjectSchema | 1 | #: required key [a] not found
+  # | minProperties | classpath://json-schema/ | ObjectSchema | 1 | #: minimum size: [1], found: [0]
+# instance 2
+# | null | classpath://json-schema/ | ObjectSchema | 2 | #: 2 schema violations found
+  # | maxProperties | classpath://json-schema/ | ObjectSchema | 1 | #: maximum size: [2], found: [3]
+  # | additionalProperties | classpath://json-schema/ | ObjectSchema | 1 | #: extraneous key [c] is not permitted
+# instance 3
+# | required | classpath://json-schema/ | ObjectSchema | 1 | #: required key [a] not found
+# instance 4
+# | null | classpath://json-schema/ | ObjectSchema | 2 | #: 2 schema violations found
+  #/a | type | classpath://json-schema/#/properties/a | StringSchema | 1 | #/a: expected type: String, found: Integer
+  #/b | type | classpath://json-schema/#/properties/b | NumberSchema | 1 | #/b: expected type: Integer, found: String
+# instance 5
+# | additionalProperties | classpath://json-schema/ | ObjectSchema | 1 | #: extraneous key [zz] is not permitted
+## case 16
+# instance 0
+VALID
+# instance 1
+#/x-a | type | classpath://json-schema/#/patternProperties/^x- | NumberSchema | 1 | #/x-a: expected type: Integer, found: String
+# instance 2
+#/b | type | classpath://json-schema/#/additionalProperties | ObjectSchema | 1 | #/b: expected type: String, found: Integer
+## case 17
+# instance 0
+VALID
+# instance 1
+# | null | classpath://json-schema/ | ObjectSchema | 2 | #: 2 schema violations found
+  # | dependencies | classpath://json-schema/ | ObjectSchema | 1 | #: property [b] is required
+  # | dependencies | classpath://json-schema/ | ObjectSchema | 1 | #: property [c] is required
+# instance 2
+# | required | classpath://json-schema/#/dependencies/d | ObjectSchema | 1 | #: required key [e] not found
+# instance 3
+VALID
+## case 18
+# instance 0
+VALID
+# instance 1
+# | null | classpath://json-schema/ | ObjectSchema | 2 | #: 2 schema violations found
+  #/A | pattern | classpath://json-schema/#/propertyNames | StringSchema | 1 | #/A: string [A] does not match pattern ^[a-z]+$
+  #/b1 | pattern | classpath://json-schema/#/propertyNames | StringSchema | 1 | #/b1: string [b1] does not match pattern ^[a-z]+$
+## case 19
+# instance 0
+VALID
+# instance 1
+VALID
+# instance 2
+VALID
+# instance 3
+VALID
+# instance 4
+VALID
+# instance 5
+# | enum | classpath://json-schema/ | EnumSchema | 1 | #: b is not a valid enum value
+# instance 6
+# | enum | classpath://json-schema/ | EnumSchema | 1 | #: [1] is not a valid enum value
+## case 20
+# instance 0
+VALID
+# instance 1
+# | const | classpath://json-schema/ | ConstSchema | 1 | #: 
+# instance 2
+# | const | classpath://json-schema/ | ConstSchema | 1 | #: 
+## case 21
+# instance 0
+VALID
+# instance 1
+# | const | classpath://json-schema/ | ConstSchema | 1 | #: 
+## case 22
+# instance 0
+VALID
+# instance 1
+# | not | classpath://json-schema/ | NotSchema | 1 | #: subject must not be valid against schema {"type":"string"}
+## case 23
+# instance 0
+VALID
+# instance 1
+# | allOf | classpath://json-schema/ | CombinedSchema | 1 | #: #: only 1 subschema matches out of 2
+  # | minLength | classpath://json-schema/#/allOf/1 | StringSchema | 1 | #: expected minLength: 3, actual: 2
+# instance 2
+# | allOf | classpath://json-schema/ | CombinedSchema | 1 | #: #: only 1 subschema matches out of 2
+  # | type | classpath://json-schema/#/allOf/0 | StringSchema | 1 | #: expected type: String, found: Integer
+## case 24
+# instance 0
+VALID
+# instance 1
+VALID
+# instance 2
+# | anyOf | classpath://json-schema/ | CombinedSchema | 2 | #: #: no subschema matched out of the total 2 subschemas
+  # | type | classpath://json-schema/#/anyOf/0 | StringSchema | 1 | #: expected type: String, found: BigDecimal
+  # | type | classpath://json-schema/#/anyOf/1 | NumberSchema | 1 | #: expected type: Integer, found: BigDecimal
+# instance 3
+# | anyOf | classpath://json-schema/ | CombinedSchema | 2 | #: #: no subschema matched out of the total 2 subschemas
+  # | type | classpath://json-schema/#/anyOf/0 | StringSchema | 1 | #: expected type: String, found: Null
+  # | type | classpath://json-schema/#/anyOf/1 | NumberSchema | 1 | #: expected type: Integer, found: Null
+## case 25
+# instance 0
+VALID
+# instance 1
+# | oneOf | classpath://json-schema/ | CombinedSchema | 1 | #: #: 2 subschemas matched instead of one
+# instance 2
+VALID
+# instance 3
+VALID
+## case 26
+# instance 0
+VALID
+# instance 1
+VALID
+# instance 2
+# | anyOf | classpath://json-schema/ | CombinedSchema | 2 | #: #: no subschema matched out of the total 2 subschemas
+  # | minLength | null | StringSchema | 1 | #: expected minLength: 2, actual: 1
+  # | type | null | NullSchema | 1 | #: expected: null, found: String
+# instance 3
+# | anyOf | classpath://json-schema/ | CombinedSchema | 2 | #: #: no subschema matched out of the total 2 subschemas
+  # | type | null | StringSchema | 1 | #: expected type: String, found: Integer
+  # | type | null | NullSchema | 1 | #: expected: null, found: Integer
+## case 27
+# instance 0
+VALID
+# instance 1
+VALID
+# instance 2
+# | anyOf | classpath://json-schema/ | CombinedSchema | 2 | #: #: no subschema matched out of the total 2 subschemas
+  # | type | null | NumberSchema | 1 | #: expected type: Integer, found: JSONArray
+  #/0 | type | classpath://json-schema/#/items | StringSchema | 1 | #/0: expected type: String, found: Integer
+# instance 3
+# | anyOf | classpath://json-schema/ | CombinedSchema | 2 | #: #: no subschema matched out of the total 2 subschemas
+  # | type | null | NumberSchema | 1 | #: expected type: Integer, found: String
+  # | type | null | ArraySchema | 1 | #: expected type: JSONArray, found: String
+## case 28
+# instance 0
+# | allOf | classpath://json-schema/ | CombinedSchema | 1 | #: #: only 3 subschema matches out of 4
+  # | minLength | null | StringSchema | 1 | #: expected minLength: 2, actual: 1
+# instance 1
+# | allOf | classpath://json-schema/ | CombinedSchema | 1 | #: #: only 3 subschema matches out of 4
+  # | minimum | null | NumberSchema | 1 | #: 1 is not greater or equal to 3
+# instance 2
+# | allOf | classpath://json-schema/ | CombinedSchema | 1 | #: #: only 3 subschema matches out of 4
+  # | required | null | ObjectSchema | 1 | #: required key [a] not found
+# instance 3
+# | allOf | classpath://json-schema/ | CombinedSchema | 1 | #: #: only 3 subschema matches out of 4
+  # | minItems | null | ArraySchema | 1 | #: expected minimum item count: 1, found: 0
+# instance 4
+VALID
+## case 29
+# instance 0
+VALID
+# instance 1
+# | type | classpath://json-schema/ | BooleanSchema | 1 | #: expected type: Boolean, found: String
+# instance 2
+# | type | classpath://json-schema/ | BooleanSchema | 1 | #: expected type: Boolean, found: Integer
+## case 30
+# instance 0
+VALID
+# instance 1
+# | type | classpath://json-schema/ | NullSchema | 1 | #: expected: null, found: Integer
+# instance 2
+# | type | classpath://json-schema/ | NullSchema | 1 | #: expected: null, found: String
+## case 31
+# instance 0
+VALID
+# instance 1
+#/f | false | null | FalseSchema | 1 | #/f: false schema always fails
+## case 32
+# instance 0
+VALID
+# instance 1
+#/a | minimum | classpath://json-schema/#/definitions/pos | NumberSchema | 1 | #/a: 0 is not greater or equal to 1
+# instance 2
+#/b | null | classpath://json-schema/#/properties/b | ArraySchema | 2 | #/b: 2 schema violations found
+  #/b/1 | type | classpath://json-schema/#/definitions/pos | NumberSchema | 1 | #/b/1: expected type: Integer, found: String
+  #/b/2 | minimum | classpath://json-schema/#/definitions/pos | NumberSchema | 1 | #/b/2: 0 is not greater or equal to 1
+## case 33
+# instance 0
+VALID
+# instance 1
+#/0 | type | classpath://json-schema/#/definitions/s | StringSchema | 1 | #/0: expected type: String, found: Integer
+## case 34
+# instance 0
+# | null | classpath://json-schema/ | ObjectSchema | 2 | #: 2 schema violations found
+  #/a~0b | type | classpath://json-schema/#/properties/a~0b | StringSchema | 1 | #/a~0b: expected type: String, found: Integer
+  #/c~1d | type | classpath://json-schema/#/properties/c~1d | StringSchema | 1 | #/c~1d: expected type: String, found: Integer
+## case 35
+# instance 0
+VALID
+# instance 1
+#/p | type | classpath://json-schema/#/definitions/a | StringSchema | 1 | #/p: expected type: String, found: Integer
+## case 36
+# instance 0
+# | type | classpath://json-schema/jcard.json#/definitions/pref-type | StringSchema | 1 | #: expected type: String, found: Integer
+# instance 1
+# | pattern | classpath://json-schema/jcard.json#/definitions/pref-type | StringSchema | 1 | #: string [x] does not match pattern ^[1-9]?[0-9]{1}$|^100$
+# instance 2
+# | type | classpath://json-schema/jcard.json#/definitions/pref-type | StringSchema | 1 | #: expected type: String, found: JSONObject
+## case 37
+# instance 0
+#/v/1 | allOf | classpath://json-schema/jcard.json#/definitions/vcard | CombinedSchema | 1 | #/v/1: #: only 1 subschema matches out of 2
+  #/v/1 | contains | classpath://json-schema/jcard.json#/definitions/vcard/allOf/0 | ArraySchema | 1 | #/v/1: expected at least one array item to match 'contains' schema
+# instance 1
+#/v/0 | const | classpath://json-schema/jcard.json#/definitions/vcardArray/items/0 | ConstSchema | 1 | #/v/0: 
+# instance 2
+#/v | type | classpath://json-schema/jcard.json#/definitions/vcardArray | ArraySchema | 1 | #/v: expected type: JSONArray, found: Integer
+## case 38
+# instance 0
+# | contains | classpath://json-schema/ | ArraySchema | 1 | #: expected at least one array item to match 'contains' schema
+# instance 1
+# | contains | classpath://json-schema/ | ArraySchema | 1 | #: expected at least one array item to match 'contains' schema
+## case 39
+# instance 0
+VALID
+# instance 1
+# | false | null | FalseSchema | 1 | #: false schema always fails
+# instance 2
+VALID
+## case 40
+# instance 0
+#/a | not | classpath://json-schema/#/properties/a | NotSchema | 1 | #/a: subject must not be valid against schema {"enum":[1]}
+# instance 1
+VALID

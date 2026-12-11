@@ -4,11 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.everit.json.schema.ArraySchema;
-import org.everit.json.schema.CombinedSchema;
-import org.everit.json.schema.ReferenceSchema;
-import org.everit.json.schema.Schema;
-import org.everit.json.schema.ValidationException;
+import org.icann.rdapconformance.validator.jsonschema.ArraySchema;
+import org.icann.rdapconformance.validator.jsonschema.CombinedSchema;
+import org.icann.rdapconformance.validator.jsonschema.ReferenceSchema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.ValidationException;
 
 public class ValidationExceptionNode {
 

@@ -1,6 +1,6 @@
 package org.icann.rdapconformance.validator.workflow.profile.tig_section.general;
 
-import org.everit.json.schema.ValidationException;
+import org.icann.rdapconformance.validator.jsonschema.ValidationException;
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.jcard.JcardCategoriesSchemas;
 import org.icann.rdapconformance.validator.workflow.profile.RDAPProfileVcardArrayValidation;
@@ -28,7 +28,8 @@ public class TigValidation4Dot1 extends RDAPProfileVcardArrayValidation {
       String jsonExceptionPointer, JcardCategoriesSchemas jcardCategoriesSchemas) {
     if (category.equals("adr")) {
       try {
-        jcardCategoriesSchemas.getCategory(category).validate(categoryJsonArray);
+        jcardCategoriesSchemas.getCategory(category).validate(org.icann.rdapconformance.validator.json.RdapJson.parse(
+            org.json.JSONObject.valueToString(categoryJsonArray)));
       } catch (ValidationException e) {
         RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
             .code(-20800)

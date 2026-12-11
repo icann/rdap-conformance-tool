@@ -1,12 +1,13 @@
 package org.icann.rdapconformance.validator.exception.parser;
 
-import org.everit.json.schema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
 import org.icann.rdapconformance.validator.customvalidator.Ipv6FormatValidator;
 import org.icann.rdapconformance.validator.exception.ValidationExceptionNode;
 import org.icann.rdapconformance.validator.util.IPv6ValidationUtil;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Exception parser for IPv6 format validation failures.
@@ -23,7 +24,7 @@ public class Ipv6ValidationExceptionParser extends StringFormatExceptionParser<I
 
 
   protected Ipv6ValidationExceptionParser(ValidationExceptionNode e, Schema schema,
-      JSONObject jsonObject,
+      JsonNode jsonObject,
       RDAPValidatorResults results,
       org.icann.rdapconformance.validator.QueryContext queryContext) {
     super(e, schema, jsonObject, results, Ipv6FormatValidator.class, queryContext);
@@ -34,7 +35,7 @@ public class Ipv6ValidationExceptionParser extends StringFormatExceptionParser<I
     if (!matches(e)) {
       return;
     }
-    String ipValue = jsonObject.query(e.getPointerToViolation()).toString();
+    String ipValue = RdapJson.valueToString(java.util.Objects.requireNonNull(RdapJson.query(jsonObject, e.getPointerToViolation())));
 
     // First, determine if this is truly a syntax error using IPAddressString library
     if (!IPv6ValidationUtil.isValidIPv6Syntax(ipValue)) {

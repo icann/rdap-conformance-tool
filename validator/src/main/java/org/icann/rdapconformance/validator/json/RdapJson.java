@@ -187,6 +187,9 @@ public final class RdapJson {
     if (node.isString()) {
       return node.asString();
     }
+    if (node.isNumber()) {
+      return node.numberValue().toString();
+    }
     return toLegacyString(node);
   }
 

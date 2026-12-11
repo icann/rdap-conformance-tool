@@ -4,16 +4,17 @@ import java.text.MessageFormat;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.everit.json.schema.BooleanSchema;
-import org.everit.json.schema.NullSchema;
-import org.everit.json.schema.NumberSchema;
-import org.everit.json.schema.Schema;
-import org.everit.json.schema.StringSchema;
-import org.everit.json.schema.ValidationException;
+import org.icann.rdapconformance.validator.jsonschema.BooleanSchema;
+import org.icann.rdapconformance.validator.jsonschema.NullSchema;
+import org.icann.rdapconformance.validator.jsonschema.NumberSchema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.StringSchema;
+import org.icann.rdapconformance.validator.jsonschema.ValidationException;
 import org.icann.rdapconformance.validator.exception.ValidationExceptionNode;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 public class BasicTypeExceptionParser extends ExceptionParser {
 
@@ -27,7 +28,7 @@ public class BasicTypeExceptionParser extends ExceptionParser {
       );
 
   protected BasicTypeExceptionParser(ValidationExceptionNode e, Schema schema,
-      JSONObject jsonObject, RDAPValidatorResults results, org.icann.rdapconformance.validator.QueryContext queryContext) {
+      JsonNode jsonObject, RDAPValidatorResults results, org.icann.rdapconformance.validator.QueryContext queryContext) {
     super(e, schema, jsonObject, results, queryContext);
     matcher = basicTypePattern.matcher(e.getMessage());
     if (matcher.find()) {
@@ -43,7 +44,7 @@ public class BasicTypeExceptionParser extends ExceptionParser {
   public void doParse() {
     RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
         .code(parseErrorCode(e::getErrorCodeFromViolatedSchema))
-        .value(e.getPointerToViolation() + ":" + jsonObject.query(e.getPointerToViolation()))
+        .value(e.getPointerToViolation() + ":" + RdapJson.valueToString(RdapJson.query(jsonObject, e.getPointerToViolation())))
         .message(e.getMessage("The JSON value is not a " + basicType.toLowerCase() + "."));
 
     results.add(builder.build(queryContext));

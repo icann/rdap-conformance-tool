@@ -1,22 +1,23 @@
 package org.icann.rdapconformance.validator.exception.parser;
 
 import java.util.regex.Pattern;
-import org.everit.json.schema.Schema;
-import org.everit.json.schema.StringSchema;
-import org.everit.json.schema.ValidationException;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.StringSchema;
+import org.icann.rdapconformance.validator.jsonschema.ValidationException;
 import org.icann.rdapconformance.validator.CommonUtils;
 import org.icann.rdapconformance.validator.exception.ValidationExceptionNode;
 import org.icann.rdapconformance.validator.util.IPv4ValidationUtil;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 public class RegexExceptionParser extends ExceptionParser {
 
   static Pattern regexPattern = Pattern.compile("string (.+) does not match pattern (.+)");
 
   protected RegexExceptionParser(ValidationExceptionNode e, Schema schema,
-      JSONObject jsonObject,
+      JsonNode jsonObject,
       RDAPValidatorResults results,
       org.icann.rdapconformance.validator.QueryContext queryContext) {
     super(e, schema, jsonObject, results, queryContext);
@@ -34,7 +35,7 @@ public class RegexExceptionParser extends ExceptionParser {
   @Override
   protected void doParse() {
     int errorCode = parseErrorCode(e::getErrorCodeFromViolatedSchema);
-    String ipValue = jsonObject.query(e.getPointerToViolation()).toString();
+    String ipValue = RdapJson.valueToString(java.util.Objects.requireNonNull(RdapJson.query(jsonObject, e.getPointerToViolation())));
 
 
     // Special handling for IPv4 pattern validation errors
@@ -85,7 +86,7 @@ public class RegexExceptionParser extends ExceptionParser {
 
         if (isIPv4Pattern) {
           // Also check if the actual value is IPv4-related using Sean Foley's library
-          String ipValue = jsonObject.query(e.getPointerToViolation()).toString();
+          String ipValue = RdapJson.valueToString(java.util.Objects.requireNonNull(RdapJson.query(jsonObject, e.getPointerToViolation())));
           return looksLikeIPv4Attempt(ipValue);
         }
       }

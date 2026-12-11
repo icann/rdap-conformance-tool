@@ -5,12 +5,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.everit.json.schema.ObjectSchema;
-import org.everit.json.schema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.ObjectSchema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
 import org.icann.rdapconformance.validator.exception.ValidationExceptionNode;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 public class UnknowKeyExceptionParser extends ExceptionParser {
 
@@ -18,7 +19,7 @@ public class UnknowKeyExceptionParser extends ExceptionParser {
   private Matcher matcher;
 
   public UnknowKeyExceptionParser(ValidationExceptionNode e, Schema schema,
-      JSONObject jsonObject, RDAPValidatorResults results,
+      JsonNode jsonObject, RDAPValidatorResults results,
       org.icann.rdapconformance.validator.QueryContext queryContext) {
     super(e, schema, jsonObject, results, queryContext);
   }
@@ -33,8 +34,8 @@ public class UnknowKeyExceptionParser extends ExceptionParser {
     String key = matcher.group(1);
     RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
         .code(parseErrorCode(() -> (int) e.getPropertyFromViolatedSchema("unknownKeys")))
-        .value(e.getPointerToViolation() + "/" + key + ":" + (((JSONObject) jsonObject
-            .query(e.getPointerToViolation())).get(key)))
+        .value(e.getPointerToViolation() + "/" + key + ":" + RdapJson.valueToString(
+            RdapJson.query(jsonObject, e.getPointerToViolation()).get(key)))
         .message("The name in the name/value pair is not of: " + getAuthorizedProperties() + ".");
 
     results.add(builder.build(queryContext));

@@ -1,8 +1,8 @@
 package org.icann.rdapconformance.validator.schema;
 
 import java.util.List;
-import org.everit.json.schema.ReferenceSchema;
-import org.everit.json.schema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.ReferenceSchema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
 
 public class ReferenceSchemaNode extends SchemaNode {
 

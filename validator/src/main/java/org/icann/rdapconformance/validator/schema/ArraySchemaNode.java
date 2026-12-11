@@ -2,8 +2,8 @@ package org.icann.rdapconformance.validator.schema;
 
 import java.util.List;
 import java.util.stream.Collectors;
-import org.everit.json.schema.ArraySchema;
-import org.everit.json.schema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.ArraySchema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
 
 public class ArraySchemaNode extends SchemaNode {
 

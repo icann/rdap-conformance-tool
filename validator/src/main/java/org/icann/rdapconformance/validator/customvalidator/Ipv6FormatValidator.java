@@ -1,6 +1,6 @@
 package org.icann.rdapconformance.validator.customvalidator;
 
-import org.everit.json.schema.internal.IPV6Validator;
+import org.icann.rdapconformance.validator.jsonschema.format.IPV6Validator;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.DatasetValidatorModel;
 
 public class Ipv6FormatValidator extends IpFormatValidator {

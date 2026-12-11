@@ -3,7 +3,7 @@ package org.icann.rdapconformance.validator.schema;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import org.everit.json.schema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
 
 public class SimpleSchemaNode extends SchemaNode {
 

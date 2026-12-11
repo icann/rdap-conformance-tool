@@ -1,14 +1,15 @@
 package org.icann.rdapconformance.validator.exception.parser;
 
 import java.util.regex.Pattern;
-import org.everit.json.schema.Schema;
-import org.everit.json.schema.StringSchema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.StringSchema;
 import org.icann.rdapconformance.validator.CommonUtils;
 import org.icann.rdapconformance.validator.exception.ValidationExceptionNode;
 import org.icann.rdapconformance.validator.util.IPv4ValidationUtil;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Exception parser specifically for IPv4 pattern validation failures.
@@ -21,7 +22,7 @@ public class Ipv4PatternExceptionParser extends ExceptionParser {
   static Pattern regexPattern = Pattern.compile("string (.+) does not match pattern (.+)");
 
   protected Ipv4PatternExceptionParser(ValidationExceptionNode e, Schema schema,
-      JSONObject jsonObject,
+      JsonNode jsonObject,
       RDAPValidatorResults results,
       org.icann.rdapconformance.validator.QueryContext queryContext) {
     super(e, schema, jsonObject, results, queryContext);
@@ -47,7 +48,7 @@ public class Ipv4PatternExceptionParser extends ExceptionParser {
 
       if (isIPv4Pattern && errorCode == -11406 && messageMatches) {
         // Extract the actual value to check if it's an IPv4 attempt
-        String ipValue = jsonObject.query(e.getPointerToViolation()).toString();
+        String ipValue = RdapJson.valueToString(java.util.Objects.requireNonNull(RdapJson.query(jsonObject, e.getPointerToViolation())));
         // Use Sean Foley's library to determine if this is an IPv4-related validation
         // This includes both valid and invalid IPv4 attempts
         isIPv4Attempt = looksLikeIPv4Attempt(ipValue);
@@ -85,7 +86,7 @@ public class Ipv4PatternExceptionParser extends ExceptionParser {
 
   @Override
   protected void doParse() {
-    String ipValue = jsonObject.query(e.getPointerToViolation()).toString();
+    String ipValue = RdapJson.valueToString(java.util.Objects.requireNonNull(RdapJson.query(jsonObject, e.getPointerToViolation())));
 
     // Use IPAddressString library to determine if this is actually a syntax error
     if (!IPv4ValidationUtil.isValidIPv4Syntax(ipValue)) {

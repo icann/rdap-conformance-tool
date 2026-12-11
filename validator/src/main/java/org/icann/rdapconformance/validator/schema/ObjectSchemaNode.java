@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
-import org.everit.json.schema.ObjectSchema;
-import org.everit.json.schema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.ObjectSchema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
 
 public class ObjectSchemaNode extends SchemaNode {
 
