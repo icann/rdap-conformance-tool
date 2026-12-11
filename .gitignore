@@ -20,6 +20,7 @@ fixtures/
 *.nar
 *.ear
 *.zip
+!validator/src/test/resources/corpus/fixtures.zip
 *.tar.gz
 *.rar
 

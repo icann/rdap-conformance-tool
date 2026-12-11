@@ -214,3 +214,30 @@ string, but we get an array). When they fail, we log an error like this:
 and we continue the execution. TigValidation1Dot12Dot1 stands for Tig
 -> [Technical Implementation Guide](https://www.icann.org/en/system/files/files/rdap-technical-implementation-guide-15feb19-en.pdf)
 section 1.12.1.
+## Regression corpus (RCT-593)
+
+Two gates pin every RDAP validation result (code, value, message, HTTP status) and validation
+group, so changes to the JSON stack can be proven not to alter conformance output. Both baselines
+live in `src/test/resources/corpus/baseline/` and were captured on `4.1.0-release` before any
+JSON-stack change.
+
+1. **Schema fixtures (automatic).** `RdapCorpusParityTest` runs on every `mvn test`. It replays the
+   1,290 JSON responses in `corpus/fixtures.zip` through each top-level RDAP schema and fails on
+   any difference from `schema-fixtures.txt.gz`.
+2. **Test-suite corpus (manual).** Record the results of every validator test, then compare them
+   with `test-suite.txt.gz` (requires Python 3):
+
+       mvn -pl validator test -Drct.corpus.dir=/tmp/rct-corpus
+       python3 validator/src/test/resources/corpus/corpus.py compare /tmp/rct-corpus \
+           validator/src/test/resources/corpus/baseline/test-suite.txt.gz
+
+   The expected output ends with `0 differences`.
+
+To regenerate the baselines after an intentional change in validation output, run:
+
+    mvn -pl validator test -Drct.corpus.dir=/tmp/rct-corpus -Drct.corpus.update=true
+    python3 validator/src/test/resources/corpus/corpus.py normalize /tmp/rct-corpus \
+        validator/src/test/resources/corpus/baseline/test-suite.txt.gz
+
+`-Drct.corpus.update=true` rewrites `schema-fixtures.txt.gz` and makes `RdapCorpusParityTest` fail
+on purpose. Review both diffs, commit them, and rerun without the flag.
