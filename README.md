@@ -21,11 +21,10 @@ RDAP Conformance Tool Frontend get the same, reproducible verdict from one engin
 
 - **Single-shot process, no server, no database.** Input: URI + definition file. Output:
   `results/results-<timestamp>.json` + exit code.
-- **Three Maven modules** (`pom.xml:13-15`):
+- **Two Maven modules** (`pom.xml:13-14`):
 
 | Module | Role |
 |---|---|
-| `jitpack` | POM-only; pulls `org.everit.json.schema` from jitpack.io |
 | `validator` | Validation engine library (datasets, DNS, HTTP, JSON schema, profile checks, results) |
 | `tool` | picocli CLI -> shaded `tool/target/rdapct-<version>.jar`; `RdapWebValidator` for embedding |
 
@@ -44,7 +43,7 @@ RDAP Conformance Tool Frontend get the same, reproducible verdict from one engin
 | Logging | SLF4J 2.0.13 API; logback-classic 1.5.13 binding in `tool` |
 | HTTP | Apache httpclient5 5.6.3 (IPv4/IPv6 source binding, redirects, TLS checks) |
 | DNS | dnsjava |
-| JSON | Jackson 2.22.2, json-path, everit json-schema 1.12.2 |
+| JSON | Jackson 3.3.0 (`tools.jackson`) is the only JSON model; networknt json-schema-validator 3.0.9 (draft-07) behind an Everit-compatible error layer (`validator/.../jsonschema`); Jayway json-path 3.0.0 on its Jackson provider |
 | Validation helpers | icu4j, ipaddress, owasp-java-html-sanitizer, commons-text |
 | Tests | JUnit 5 (Jupiter), AssertJ, Mockito, WireMock; JaCoCo -> SonarQube |
 | Packaging | Shaded jar; Docker (`alpine` + `openjdk21-jre`) |
@@ -55,7 +54,7 @@ RDAP Conformance Tool Frontend get the same, reproducible verdict from one engin
 
 - JDK 21
 - Maven 3.x
-- Outbound HTTPS to `iana.org` / `data.iana.org` (datasets) and `jitpack.io` (first build)
+- Outbound HTTPS to `iana.org` / `data.iana.org` (datasets) 
 - Docker (optional, for the container image)
 - For `mvn deploy`: credentials for Artifactory `ICANN-repository` (`artifactory.icann.org`) in `~/.m2/settings.xml`
 
@@ -272,7 +271,7 @@ Build retention: 8 builds / 7 days.
 |---|---|---|
 | `Environment` | `checkout scm` | all |
 | `Run Tests` | `utils.mvn(args: 'clean verify', jdkVersion: 'jdk21')` | non-`master` |
-| `Run Tests` | `utils.mvn(args: 'clean deploy', jdkVersion: 'jdk21', publishArtifacts: true)` - runs tests **and** deploys `org.icann.rdap-conformance:{jitpack,validator,tool}` (version `rdap-conformance.version`) to Artifactory `ICANN-repository` (`pom.xml:18-24`); artefacts are also archived on the Jenkins build | `master` |
+| `Run Tests` | `utils.mvn(args: 'clean deploy', jdkVersion: 'jdk21', publishArtifacts: true)` - runs tests **and** deploys `org.icann.rdap-conformance:{validator,tool}` (version `rdap-conformance.version`) to Artifactory `ICANN-repository` (`pom.xml:18-24`); artefacts are also archived on the Jenkins build | `master` |
 | `SonarQube Analysis` | `mvn sonar:sonar -Dsonar.java.source=21 -Dsonar.java.target=21` under `withSonarQubeEnv('ICANN')`; JaCoCo XML from both modules (`pom.xml:55-58`). Advisory - no quality-gate wait | all |
 | `Publish C4` | `utils.buildC4Diagram(path: 'docs/diagrams', pillar: 'ts')` - renders `docs/diagrams/*.puml` and publishes them to the TS C4 site. Runs only on `master` **and** when `docs/diagrams` changed in the **last commit** (`hasPathChanged` diffs `HEAD^ HEAD`) or build parameter `FORCE_C4_PUBLISH=true`. The parameter has no effect on other branches | `master` |
 | `Notify JIRA` | `jiraSendDeploymentInfo environmentId: 'qa'` - marks the linked issues as deployed to QA. No branch guard: runs on every branch build | all |
@@ -309,7 +308,6 @@ To ship a new version through Jenkins:
 ```
 rdap-conformance-tool/
 ├── pom.xml                 # parent; rdap-conformance.version
-├── jitpack/                # POM module for everit json-schema
 ├── validator/              # validation engine library
 │   └── src/main/java/org/icann/rdapconformance/validator/
 ├── tool/                   # CLI + RdapWebValidator; builds rdapct-<v>.jar

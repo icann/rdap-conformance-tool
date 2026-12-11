@@ -10,7 +10,6 @@
     <packaging>pom</packaging>
 
     <modules>
-        <module>jitpack</module>
         <module>validator</module>
         <module>tool</module>
     </modules>
@@ -60,7 +59,7 @@
             ${maven.multiModuleProjectDirectory}/tool/target/site/jacoco/jacoco.xml
         </sonar.coverage.jacoco.xmlReportPaths>
         <sonar.junit.reportPaths>target/surefire-reports</sonar.junit.reportPaths>
-        <sonar.exclusions>**/generated/**,**/jitpack/**</sonar.exclusions>
+        <sonar.exclusions>**/generated/**</sonar.exclusions>
         <sonar.coverage.exclusions>
             **/RdapWebExample.java,
             **/RdapToolExample.java,
@@ -75,8 +74,8 @@
 
     <dependencyManagement>
         <dependencies>
-            <!-- Jackson 3 (tools.jackson) is the target JSON stack (RCT-593). Imported first so that
-                 its jackson-annotations (2.x line, shared by Jackson 2 and 3) version wins. -->
+            <!-- Jackson 3 (tools.jackson) is the only JSON stack (RCT-593); it also manages the shared
+                 com.fasterxml.jackson.core:jackson-annotations version. -->
             <dependency>
                 <groupId>tools.jackson</groupId>
                 <artifactId>jackson-bom</artifactId>
@@ -93,13 +92,6 @@
                 <groupId>commons-validator</groupId>
                 <artifactId>commons-validator</artifactId>
                 <version>${commons-validator.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.fasterxml.jackson</groupId>
-                <artifactId>jackson-bom</artifactId>
-                <version>2.22.2</version>
-                <type>pom</type>
-                <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>jakarta.xml.bind</groupId>

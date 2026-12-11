@@ -13,8 +13,6 @@ System_Boundary(c_rdapct, "RDAP Conformance Tool") {
 
     Container(validator, "validator", "Java 21 library, SLF4J", "Validation engine: datasets, DNS, HTTP client, JSON-schema validation, profile checks, results aggregation")
 
-    Container(jitpack, "jitpack", "Maven POM module", "Wraps everit json-schema (com.github.everit-org) resolved from jitpack.io")
-
     Container(docker, "Docker image", "alpine + openjdk21-jre", "Multi-stage build; pre-downloads IANA datasets; docker-entrypoint.sh streams results to stdout")
 
     ContainerDb(datasets, "datasets/", "Filesystem (XML/JSON)", "Cached IANA datasets; reused with --use-local-datasets")
@@ -31,7 +29,6 @@ Rel(operator, docker, "docker run rdapct URI", "CLI")
 Rel(frontend, tool, "new RdapWebValidator(uri, flags | RDAPValidatorConfiguration).validate()", "Java")
 Rel(docker, tool, "wraps")
 Rel(tool, validator, "uses", "Java")
-Rel(validator, jitpack, "depends on", "Maven")
 Rel(tool, config, "reads", "-c / --config")
 Rel(validator, datasets, "reads / writes")
 Rel(validator, results, "writes")

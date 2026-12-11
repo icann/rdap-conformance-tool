@@ -68,7 +68,7 @@ Rules:
 - No per-test INFO lines - 300+ tests run per response; use DEBUG.
 - Failures must not be logged at INFO.
 - Log an exception once, where it is handled, with the throwable as the last argument.
-- Third-party noise (httpclient5, dnsjava, everit) stays at root level; do not raise root to
+- Third-party noise (httpclient5, dnsjava, networknt) stays at root level; do not raise root to
   DEBUG outside `VERBOSE`.
 
 ## 4. Declaring a logger

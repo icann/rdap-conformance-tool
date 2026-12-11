@@ -251,4 +251,41 @@ public class RdapJsonTest {
     assertThat(RdapJson.asLegacyText(node.get("n"))).isEqualTo("null");
     assertThat(RdapJson.asLegacyText(node.path("missing"))).isEmpty();
   }
+
+  private enum Sample { A }
+
+  @Test
+  public void parseAndPointer_EdgeCases_MatchOrgJson() {
+    assertThatThrownBy(() -> RdapJson.parse(null)).isInstanceOf(RdapJsonException.class);
+    assertThatThrownBy(() -> RdapJson.parse("  ")).isInstanceOf(RdapJsonException.class);
+    assertThatThrownBy(() -> RdapJson.parseObject("[1]"))
+        .isInstanceOf(RdapJsonException.class).hasMessage("A JSONObject text must begin with '{'");
+    assertThatThrownBy(() -> RdapJson.parseArray("{}"))
+        .isInstanceOf(RdapJsonException.class).hasMessage("A JSONArray text must start with '['");
+    assertThat(RdapJson.parseArray("[1]").size()).isEqualTo(1);
+
+    JsonNode doc = RdapJson.parse("{\"a\":[1],\"a b\":{\"\":5}}");
+    assertThatThrownBy(() -> RdapJson.query(doc, "/a/-1"))
+        .isInstanceOf(RdapJsonException.class).hasMessage("Error reading value at index position -1");
+    assertThat(RdapJson.query(doc, "#/a%20b/").intValue()).isEqualTo(5);
+    assertThatThrownBy(() -> RdapJson.query(doc, "#/a%20b//"))
+        .isInstanceOf(RdapJsonException.class)
+        .hasMessage("value [5] is not an array or object therefore its key  cannot be resolved");
+    assertThat(RdapJson.optQuery(doc, "/a/0/x")).isNull();
+    assertThat(RdapJson.optQuery(doc, "/a/0").intValue()).isEqualTo(1);
+    assertThat(RdapJson.query(doc, "#")).isSameAs(doc);
+    assertThatThrownBy(() -> RdapJson.query(doc, null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> RdapJson.query(doc, "a"))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  public void legacyIndentedSerialization_PlainJavaValues_MatchOrgJson() {
+    List<Object> values = new ArrayList<>(java.util.Arrays.asList(
+        null, new int[] {1, 2}, Sample.A, new java.math.BigDecimal("1.000"), "\b\f\r"));
+    assertThat(RdapJson.toLegacyString(values, 0)).isEqualTo("[null,[1,2],\"A\",1,\"\\b\\f\\r\"]");
+    Map<Object, Object> nullKey = new java.util.HashMap<>();
+    nullKey.put(null, 1);
+    assertThatThrownBy(() -> RdapJson.toLegacyString(nullKey, 2)).isInstanceOf(NullPointerException.class);
+  }
 }
