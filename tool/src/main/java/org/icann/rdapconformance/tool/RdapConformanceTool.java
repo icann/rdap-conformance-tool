@@ -12,6 +12,7 @@ import java.security.Security;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import tools.jackson.databind.node.ObjectNode;
 
 import org.apache.commons.lang3.SystemUtils;
 import org.icann.rdapconformance.validator.jsonschema.format.IPV4Validator;
@@ -24,6 +25,7 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.SsrfBlocklist;
 import org.icann.rdapconformance.validator.SsrfHostBlocklist;
 import org.icann.rdapconformance.validator.ToolResult;
+import org.icann.rdapconformance.validator.json.RdapJson;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPDatasetService;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
@@ -48,8 +50,6 @@ import org.icann.rdapconformance.validator.workflow.rdap.file.RDAPFileValidator;
 import org.icann.rdapconformance.validator.workflow.rdap.http.RDAPHttpQueryTypeProcessor;
 import org.icann.rdapconformance.validator.workflow.rdap.http.RDAPHttpValidator;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPDatasetServiceImpl;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 import static java.net.IDN.toASCII;
 import static java.net.URLDecoder.decode;
@@ -117,6 +117,7 @@ public class RdapConformanceTool implements RDAPValidatorConfiguration, Callable
   // Create a logger
   private static final org.slf4j.Logger logger = LoggerFactory.getLogger(RdapConformanceTool.class);
   public static final int PRETTY_PRINT_INDENT = 2;
+  private static final String EMPTY_JSON_ARRAY = "[]";
   
   // Progress tracking constants
   private static final int DATASETS_COUNT = 13;
@@ -1041,14 +1042,13 @@ public void setShowProgress(boolean showProgress) {
         Map<String, Object> resultsMap = queryContext.getResultFile().createResultsMap();
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> errors = (List<Map<String, Object>>) resultsMap.get("error");
-        JSONArray jsonArray = new JSONArray(errors);
-        return jsonArray.toString(PRETTY_PRINT_INDENT);
+        return RdapJson.toLegacyString(errors == null ? List.of() : errors, PRETTY_PRINT_INDENT);
       }
       // Return empty JSON array if QueryContext hasn't been created yet
-      return new JSONArray().toString();
+      return EMPTY_JSON_ARRAY;
     } catch (Exception e) {
       // Return empty JSON array if validation hasn't run yet or failed
-      return new JSONArray().toString();
+      return EMPTY_JSON_ARRAY;
     }
   }
 
@@ -1064,16 +1064,15 @@ public void setShowProgress(boolean showProgress) {
       }
       RDAPValidationResultFile resultFile = queryContext.getResultFile();
       Map<String, Object> resultsMap = resultFile.createResultsMap();
-      JSONObject jsonObject = new JSONObject(resultsMap);
-      return jsonObject.toString(PRETTY_PRINT_INDENT);
+      return RdapJson.toLegacyString(resultsMap, PRETTY_PRINT_INDENT);
     } catch (Exception e) {
       // Return empty results structure if validation hasn't run yet or failed
-      JSONObject fallbackObject = new JSONObject();
-      fallbackObject.put("error", new JSONArray());
-      fallbackObject.put("warning", new JSONArray());
-      fallbackObject.put("ignore", new JSONArray());
-      fallbackObject.put("notes", new JSONArray());
-      return fallbackObject.toString(PRETTY_PRINT_INDENT);
+      ObjectNode fallbackObject = RdapJson.createObject();
+      fallbackObject.set("error", RdapJson.createArray());
+      fallbackObject.set("warning", RdapJson.createArray());
+      fallbackObject.set("ignore", RdapJson.createArray());
+      fallbackObject.set("notes", RdapJson.createArray());
+      return RdapJson.toLegacyString(fallbackObject, PRETTY_PRINT_INDENT);
     }
   }
 
@@ -1091,11 +1090,10 @@ public void setShowProgress(boolean showProgress) {
       Map<String, Object> resultsMap = resultFile.createResultsMap();
       @SuppressWarnings("unchecked")
       List<Map<String, Object>> warnings = (List<Map<String, Object>>) resultsMap.get("warning");
-      JSONArray jsonArray = new JSONArray(warnings);
-      return jsonArray.toString(PRETTY_PRINT_INDENT);
+      return RdapJson.toLegacyString(warnings == null ? List.of() : warnings, PRETTY_PRINT_INDENT);
     } catch (Exception e) {
       // Return empty JSON array if validation hasn't run yet or failed
-      return new JSONArray().toString();
+      return EMPTY_JSON_ARRAY;
     }
   }
 

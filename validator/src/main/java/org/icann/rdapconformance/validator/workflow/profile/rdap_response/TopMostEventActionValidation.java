@@ -4,6 +4,8 @@ import java.util.Objects;
 import java.util.Set;
 import org.icann.rdapconformance.validator.EventAction;
 import org.icann.rdapconformance.validator.QueryContext;
+import tools.jackson.databind.JsonNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
@@ -33,7 +35,11 @@ public abstract class TopMostEventActionValidation extends ProfileJsonValidation
   protected boolean doValidate() {
     Set<String> eventActionsPath = getPointerFromJPath("$.events[*].eventAction");
     for (String jsonPointer : eventActionsPath) {
-      String eventAction = (String) jsonObject.query(jsonPointer);
+      JsonNode eventActionNode = RdapJson.query(json, jsonPointer);
+      if (eventActionNode != null && !eventActionNode.isString()) {
+        throw new ClassCastException("eventAction value is not a String");
+      }
+      String eventAction = eventActionNode == null ? null : eventActionNode.asString();
       if (Objects.equals(this.eventAction.type, eventAction)) {
         return true;
       }
@@ -41,7 +47,7 @@ public abstract class TopMostEventActionValidation extends ProfileJsonValidation
 
     RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
         .code(code)
-        .value(jsonObject.has("events") ? jsonObject.get("events").toString() : "[]")
+        .value(json.has("events") ? RdapJson.valueToString(json.get("events")) : "[]")
         .message(message);
 
     results.add(builder.build(queryContext));

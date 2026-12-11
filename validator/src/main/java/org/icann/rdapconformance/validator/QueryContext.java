@@ -24,7 +24,7 @@ import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResultFil
 import org.icann.rdapconformance.validator.workflow.rdap.http.RDAPHttpQueryTypeProcessor;
 import org.icann.rdapconformance.validator.workflow.rdap.http.HttpClientManager;
 import org.icann.rdapconformance.validator.workflow.rdap.file.RDAPFileQueryTypeProcessor;
-import org.json.JSONObject;
+import tools.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -76,7 +76,7 @@ public class QueryContext {
     // MUTABLE: Current Response Data (changes as validation progresses)
     private String rdapResponseData;
     private HttpResponse<String> currentHttpResponse;
-    private JSONObject jsonResponseData;
+    private JsonNode jsonResponseData;
 
     // Flag for enable testing
     private boolean ssrfProtectionEnabled = true;
@@ -354,11 +354,11 @@ public class QueryContext {
         this.currentHttpResponse = currentHttpResponse;
     }
 
-    public JSONObject getJsonResponseData() {
+    public JsonNode getJsonResponseData() {
         return jsonResponseData;
     }
 
-    public void setJsonResponseData(JSONObject jsonResponseData) {
+    public void setJsonResponseData(JsonNode jsonResponseData) {
         this.jsonResponseData = jsonResponseData;
     }
 

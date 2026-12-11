@@ -3,9 +3,9 @@ package org.icann.rdapconformance.validator.workflow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -35,7 +35,7 @@ public class JsonMapperUtilTest {
   }
 
   @Test
-  public void testObjectMapperCanSerializeAndDeserialize() throws JsonProcessingException {
+  public void testObjectMapperCanSerializeAndDeserialize() throws JacksonException {
     ObjectMapper mapper = JsonMapperUtil.getSharedMapper();
     
     // Test with a simple object
@@ -49,7 +49,7 @@ public class JsonMapperUtilTest {
   }
 
   @Test
-  public void testObjectMapperHandlesComplexTypes() throws JsonProcessingException {
+  public void testObjectMapperHandlesComplexTypes() throws JacksonException {
     ObjectMapper mapper = JsonMapperUtil.getSharedMapper();
     
     // Test with collections and nested objects
@@ -138,7 +138,7 @@ public class JsonMapperUtilTest {
   }
 
   @Test
-  public void testObjectMapperHandlesNullValues() throws JsonProcessingException {
+  public void testObjectMapperHandlesNullValues() throws JacksonException {
     ObjectMapper mapper = JsonMapperUtil.getSharedMapper();
     
     TestObject objWithNull = new TestObject(null, 0, false);
@@ -151,7 +151,7 @@ public class JsonMapperUtilTest {
   }
 
   @Test
-  public void testObjectMapperHandlesEmptyObjects() throws JsonProcessingException {
+  public void testObjectMapperHandlesEmptyObjects() throws JacksonException {
     ObjectMapper mapper = JsonMapperUtil.getSharedMapper();
     
     String emptyJson = "{}";
@@ -162,7 +162,7 @@ public class JsonMapperUtilTest {
   }
 
   @Test
-  public void testObjectMapperHandlesArrays() throws JsonProcessingException {
+  public void testObjectMapperHandlesArrays() throws JacksonException {
     ObjectMapper mapper = JsonMapperUtil.getSharedMapper();
     
     List<String> originalList = List.of("one", "two", "three");
@@ -173,7 +173,7 @@ public class JsonMapperUtilTest {
   }
 
   @Test
-  public void testObjectMapperPerformance() throws JsonProcessingException {
+  public void testObjectMapperPerformance() throws JacksonException {
     ObjectMapper mapper = JsonMapperUtil.getSharedMapper();
     List<TestObject> objects = new ArrayList<>();
     
@@ -208,7 +208,7 @@ public class JsonMapperUtilTest {
   }
 
   @Test
-  public void testObjectMapperConfigurationIsConsistent() throws JsonProcessingException {
+  public void testObjectMapperConfigurationIsConsistent() throws JacksonException {
     ObjectMapper mapper = JsonMapperUtil.getSharedMapper();
     
     // Test that configuration remains consistent across multiple calls
@@ -244,7 +244,7 @@ public class JsonMapperUtilTest {
   }
 
   @Test
-  public void testCreateNewMapper_WorksLikeSharedMapper() throws JsonProcessingException {
+  public void testCreateNewMapper_WorksLikeSharedMapper() throws JacksonException {
     ObjectMapper newMapper = JsonMapperUtil.createNewMapper();
     
     TestObject obj = new TestObject("test", 42, true);

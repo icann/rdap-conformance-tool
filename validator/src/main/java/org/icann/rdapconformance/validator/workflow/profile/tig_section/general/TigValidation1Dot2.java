@@ -6,10 +6,6 @@ import static org.icann.rdapconformance.validator.CommonUtils.HTTPS;
 import static org.icann.rdapconformance.validator.CommonUtils.HTTPS_PREFIX;
 import static org.icann.rdapconformance.validator.CommonUtils.HTTP_PREFIX;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.net.http.HttpResponse;
 import java.util.*;
@@ -20,12 +16,18 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.http.RDAPHttpRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 public final class TigValidation1Dot2 extends ProfileValidation {
 
   private static final Logger logger = LoggerFactory.getLogger(TigValidation1Dot2.class);
 
-  private static final ObjectMapper mapper = new ObjectMapper();
+  private static final ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
   private static final RDAPJsonComparator jsonComparator = new RDAPJsonComparator();
   private final QueryContext qctx;
 
@@ -88,7 +90,7 @@ public final class TigValidation1Dot2 extends ProfileValidation {
     protected boolean shouldAddElement(JsonNode node) {
       if (!node.isArray() && node instanceof ObjectNode) {
         JsonNode eventAction = node.get("eventAction");
-        return eventAction == null || !eventAction.asText().equals("last update of RDAP database");
+        return eventAction == null || !RdapJson.asLegacyText(eventAction).equals("last update of RDAP database");
       }
       return true;
     }
@@ -100,9 +102,7 @@ public final class TigValidation1Dot2 extends ProfileValidation {
       if (o1.size() != o2.size()) {
         return 1;
       }
-      Iterator<Map.Entry<String, JsonNode>> fields = o1.fields();
-      while (fields.hasNext()) {
-        Map.Entry<String, JsonNode> entry = fields.next();
+      for (Map.Entry<String, JsonNode> entry : o1.properties()) {
         JsonNode v2 = o2.get(entry.getKey());
         if (v2 == null || compareNested(entry.getKey(), entry.getValue(), v2) != 0) {
           return 1;
@@ -151,12 +151,12 @@ public final class TigValidation1Dot2 extends ProfileValidation {
     protected int compareArrays(ArrayNode a1, ArrayNode a2) {
       Set<JsonNode> s1 = new HashSet<>();
       Set<JsonNode> s2 = new HashSet<>();
-      a1.elements().forEachRemaining(e -> {
+      a1.forEach(e -> {
         if (shouldAddElement(e)) {
           s1.add(e);
         }
       });
-      a2.elements().forEachRemaining(e -> {
+      a2.forEach(e -> {
         if (shouldAddElement(e)) {
           s2.add(e);
         }

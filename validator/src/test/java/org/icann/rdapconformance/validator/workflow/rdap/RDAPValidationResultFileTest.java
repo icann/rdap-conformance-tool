@@ -33,7 +33,7 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.configuration.ConfigurationFile;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.FileSystem;
-import org.json.JSONObject;
+import tools.jackson.databind.node.NullNode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -732,7 +732,7 @@ public void testCreateResultsMap() {
     assertEquals("warning-value", warningEntry.get("value"));
     assertEquals("warning-message", warningEntry.get("message"));
     assertEquals(404, warningEntry.get("receivedHttpStatusCode"));
-    assertEquals(JSONObject.NULL, warningEntry.get("acceptMediaType"));
+    assertEquals(NullNode.getInstance(), warningEntry.get("acceptMediaType"));
 }
     @Test
     public void testGetErrorCount() {
@@ -928,7 +928,7 @@ public void testCreateResultsMap() {
         
         assertFalse(errors.isEmpty());
         Object statusCode = errors.get(0).get("receivedHttpStatusCode");
-        assertEquals(statusCode, JSONObject.NULL);
+        assertEquals(statusCode, NullNode.getInstance());
         // Test status code zero formatting as NULL
     }
     
@@ -955,9 +955,9 @@ public void testCreateResultsMap() {
         
         assertFalse(errors.isEmpty());
         Map<String, Object> error = errors.get(0);
-        assertEquals(error.get("acceptMediaType"), JSONObject.NULL);
-        assertEquals(error.get("httpMethod"), JSONObject.NULL);
-        assertEquals(error.get("serverIpAddress"), JSONObject.NULL);
+        assertEquals(error.get("acceptMediaType"), NullNode.getInstance());
+        assertEquals(error.get("httpMethod"), NullNode.getInstance());
+        assertEquals(error.get("serverIpAddress"), NullNode.getInstance());
         // Test DASH string formatting as NULL
     }
     

@@ -6,8 +6,10 @@ import static org.icann.rdapconformance.validator.CommonUtils.ZERO;
 import static org.icann.rdapconformance.validator.exception.parser.ExceptionParser.UNKNOWN_ERROR_CODE;
 import static org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResultsImpl.falsePositivesCodesForCascadeIpCheck;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.NullNode;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -23,7 +25,7 @@ import org.icann.rdapconformance.validator.BuildInfo;
 import org.icann.rdapconformance.validator.configuration.ConfigurationFile;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.FileSystem;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.icann.rdapconformance.validator.QueryContext;
@@ -202,7 +204,7 @@ public class RDAPValidationResultFile {
             fileMap.put("buildDate", BuildInfo.getBuildDate());
         }
 
-        JSONObject object = new JSONObject(fileMap);
+        String resultsFileContent = RdapJson.toLegacyString(fileMap, 4);
         String resultsFilePath = config.getResultsFile();
         Path path;
 
@@ -217,7 +219,7 @@ public class RDAPValidationResultFile {
                 fileSystem.mkdir("results");
             }
             this.resultPath = path.toString();
-            fileSystem.write(path.toString(), object.toString(4));
+            fileSystem.write(path.toString(), resultsFileContent);
             return true;
         } catch (IOException e) {
             logger.debug("Failed to write results into {}", path, e);
@@ -227,13 +229,13 @@ public class RDAPValidationResultFile {
 
     // if you sent us a 0 - that means it gets NULLed out
     private Object formatStatusCode(Integer statusCode) {
-        return statusCode != null && statusCode == ZERO ? JSONObject.NULL : statusCode;
+        return statusCode != null && statusCode == ZERO ? NullNode.getInstance() : statusCode;
     }
 
     // if you sent us a dash - that means it gets NULLed out
     private Object formatStringToNull(String maybeDash) {
         if (maybeDash == null || maybeDash.equals(DASH)) {
-            return JSONObject.NULL;
+            return NullNode.getInstance();
         } else {
             return maybeDash;
         }
@@ -353,9 +355,9 @@ public class RDAPValidationResultFile {
             logger.debug("Not all status codes are the same");
             String tupleListJson = "[]";
             try {
-                ObjectMapper mapper = new ObjectMapper();
+                ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
                 tupleListJson = mapper.writeValueAsString(new ArrayList<>(uniqueTuples));
-            } catch (JsonProcessingException e) {
+            } catch (JacksonException e) {
                 logger.debug("Error serializing tuple list to JSON", e);
                 // we can't parse them so just add the empty array
             }

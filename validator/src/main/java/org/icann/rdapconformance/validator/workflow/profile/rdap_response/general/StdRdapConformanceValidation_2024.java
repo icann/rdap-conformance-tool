@@ -3,6 +3,7 @@ package org.icann.rdapconformance.validator.workflow.profile.rdap_response.gener
 import java.util.Set;
 
 import org.icann.rdapconformance.validator.QueryContext;
+import org.icann.rdapconformance.validator.json.RdapJson;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
@@ -31,7 +32,7 @@ public class StdRdapConformanceValidation_2024 extends ProfileJsonValidation {
         if (pointers.isEmpty()) {
             results.add(RDAPValidationResult.builder()
                 .code(-10504)
-                .value(jsonObject.toString())
+                .value(RdapJson.toLegacyString(json))
                 .message("RFC 9083 requires all RDAP responses to have an rdapConformance array.")
                 .build(queryContext));
             return false;

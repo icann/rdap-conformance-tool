@@ -1,7 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.rdap.dataset.model;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -47,7 +47,7 @@ public class RealWorldIpv6ValidationTest extends BaseUnmarshallingTest<SpecialIP
             if (ipAddresses != null && ipAddresses.has("v6")) {
                 JsonNode v6Addresses = ipAddresses.get("v6");
                 for (JsonNode v6Address : v6Addresses) {
-                    String ipv6 = v6Address.asText();
+                    String ipv6 = v6Address.asString();
                     System.out.println("Testing IPv6 address: " + ipv6);
                     
                     // Test address space validation (step 7.1.2.2)

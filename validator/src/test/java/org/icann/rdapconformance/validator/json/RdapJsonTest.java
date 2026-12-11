@@ -150,4 +150,37 @@ public class RdapJsonTest {
     assertThat(map.get("o")).isEqualTo(Map.of("k", true));
     assertThat(RdapJson.toJava(null)).isNull();
   }
+
+  @Test
+  public void toLegacyStringOfJavaValuesMatchesOrgJsonIndentedOutput() {
+    Map<String, Object> map = new java.util.LinkedHashMap<>();
+    map.put("f", List.of("x"));
+    map.put("e", java.net.URI.create("http://x/y"));
+    map.put("d", tools.jackson.databind.node.NullNode.getInstance());
+    map.put("c", null);
+    map.put("b", List.of(1, 2));
+    map.put("a", 1);
+
+    assertThat(RdapJson.toLegacyString(map, 2)).isEqualTo(
+        "{\n  \"a\": 1,\n  \"b\": [\n    1,\n    2\n  ],\n  \"d\": null,\n"
+            + "  \"e\": \"http://x/y\",\n  \"f\": [\"x\"]\n}");
+    assertThat(RdapJson.toLegacyString(map, 0))
+        .isEqualTo("{\"a\":1,\"b\":[1,2],\"d\":null,\"e\":\"http://x/y\",\"f\":[\"x\"]}");
+    assertThat(RdapJson.toLegacyString(Map.of("k", "</v"), 4)).isEqualTo("{\"k\": \"<\\/v\"}");
+    assertThat(RdapJson.toLegacyString(List.of(), 2)).isEqualTo("[]");
+    assertThat(RdapJson.toLegacyString(Map.of(), 2)).isEqualTo("{}");
+  }
+
+  @Test
+  public void asLegacyTextMatchesJackson2AsText() {
+    JsonNode node = RdapJson.parse("{\"o\":{\"x\":1},\"a\":[1],\"s\":\"S\",\"i\":5,\"b\":true,\"n\":null}");
+
+    assertThat(RdapJson.asLegacyText(node.get("o"))).isEmpty();
+    assertThat(RdapJson.asLegacyText(node.get("a"))).isEmpty();
+    assertThat(RdapJson.asLegacyText(node.get("s"))).isEqualTo("S");
+    assertThat(RdapJson.asLegacyText(node.get("i"))).isEqualTo("5");
+    assertThat(RdapJson.asLegacyText(node.get("b"))).isEqualTo("true");
+    assertThat(RdapJson.asLegacyText(node.get("n"))).isEqualTo("null");
+    assertThat(RdapJson.asLegacyText(node.path("missing"))).isEmpty();
+  }
 }

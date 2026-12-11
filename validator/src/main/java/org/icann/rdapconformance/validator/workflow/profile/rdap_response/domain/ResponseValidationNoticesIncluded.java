@@ -1,6 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain;
 
 import org.icann.rdapconformance.validator.QueryContext;
+import org.icann.rdapconformance.validator.json.RdapJson;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
@@ -28,7 +29,7 @@ public final class ResponseValidationNoticesIncluded extends ProfileJsonValidati
     if (getPointerFromJPath("$..notices").isEmpty()) {
       RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
           .code(-46500)
-          .value(jsonObject.toString())
+          .value(RdapJson.toLegacyString(json))
           .message("A notices members does not appear in the RDAP response.");
 
       results.add(builder.build(queryContext));
