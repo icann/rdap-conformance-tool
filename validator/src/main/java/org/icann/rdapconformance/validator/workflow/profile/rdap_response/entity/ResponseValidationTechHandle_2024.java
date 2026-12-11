@@ -7,7 +7,9 @@ import org.icann.rdapconformance.validator.workflow.rdap.RDAPDatasetService;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.EPPRoid;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -66,14 +68,14 @@ public final class ResponseValidationTechHandle_2024 extends ProfileJsonValidati
         EPPRoid eppRoid = datasetService.get(EPPRoid.class);
 
         for (String jsonPointer : entityPointers) {
-            JSONObject entity = (JSONObject) jsonObject.query(jsonPointer);
+            ObjectNode entity = (ObjectNode) RdapJson.query(json, jsonPointer);
 
             if (!entity.has("handle")) {
                 continue;
             }
 
-            Object handleObj = entity.get("handle");
-            if (handleObj instanceof String handle) {
+            JsonNode handleObj = RdapJson.get(entity, "handle");
+            if (textOf(handleObj) instanceof String handle) {
                 if (!handle.matches(CommonUtils.HANDLE_PATTERN)) {
                     // -65700: format does not comply with RFC5730
                     results.add(RDAPValidationResult.builder()
@@ -99,7 +101,7 @@ public final class ResponseValidationTechHandle_2024 extends ProfileJsonValidati
         }
 
         // -65702: handle is present but a "Registry Tech ID" redaction also exists
-        JSONObject redactedTechId = extractRedactedTechId();
+        ObjectNode redactedTechId = extractRedactedTechId();
         if (Objects.nonNull(redactedTechId)) {
             results.add(RDAPValidationResult.builder()
                     .code(-65702)
@@ -113,7 +115,7 @@ public final class ResponseValidationTechHandle_2024 extends ProfileJsonValidati
     }
 
     private boolean validateRedactedArrayForHandle() {
-        JSONObject redactedTechId = extractRedactedTechId();
+        ObjectNode redactedTechId = extractRedactedTechId();
 
         if (Objects.isNull(redactedTechId)) {
             results.add(RDAPValidationResult.builder()
@@ -127,11 +129,11 @@ public final class ResponseValidationTechHandle_2024 extends ProfileJsonValidati
         return validateRedactedProperties(redactedTechId);
     }
 
-    private boolean validateRedactedProperties(JSONObject redactedTechId) {
+    private boolean validateRedactedProperties(ObjectNode redactedTechId) {
         // If pathLang is absent or is "jsonpath", verify prePath
         try {
-            Object pathLangValue = redactedTechId.get("pathLang");
-            if (pathLangValue instanceof String pathLang) {
+            JsonNode pathLangValue = RdapJson.get(redactedTechId, "pathLang");
+            if (textOf(pathLangValue) instanceof String pathLang) {
                 if (pathLang.trim().equalsIgnoreCase("jsonpath")) {
                     if (isPrePathInvalid(redactedTechId)) {
                         return false;
@@ -147,12 +149,12 @@ public final class ResponseValidationTechHandle_2024 extends ProfileJsonValidati
         }
 
         // -65706: method must be absent or "removal"
-        Object method = redactedTechId.opt("method");
+        JsonNode method = redactedTechId.get("method");
 
-        if (method != null && !"removal".equals(method.toString())) {
+        if (method != null && !"removal".equals(RdapJson.valueToString(method))) {
             results.add(RDAPValidationResult.builder()
                     .code(-65706)
-                    .value(redactedTechId.toString())
+                    .value(RdapJson.toLegacyString(redactedTechId))
                     .message("Registry Tech ID redaction method must be removal if present.")
                     .build(queryContext));
             return false;
@@ -161,17 +163,17 @@ public final class ResponseValidationTechHandle_2024 extends ProfileJsonValidati
         return true;
     }
 
-    private boolean isPrePathInvalid(JSONObject redactedTechId) {
+    private boolean isPrePathInvalid(ObjectNode redactedTechId) {
         if (!redactedTechId.has("prePath")) {
             return false; // no prePath → valid, not invalid
         }
 
-        Object prePathValue = redactedTechId.get("prePath");
+        JsonNode prePathValue = RdapJson.get(redactedTechId, "prePath");
 
-        if (!(prePathValue instanceof String prePath)) {
+        if (!(textOf(prePathValue) instanceof String prePath)) {
             results.add(RDAPValidationResult.builder()
                     .code(-65704)
-                    .value(redactedTechId.toString())
+                    .value(RdapJson.toLegacyString(redactedTechId))
                     .message("jsonpath is invalid for Registry Tech ID")
                     .build(queryContext));
             return true; // invalid
@@ -180,7 +182,7 @@ public final class ResponseValidationTechHandle_2024 extends ProfileJsonValidati
         if (!isValidJsonPath(prePath)) {
             results.add(RDAPValidationResult.builder()
                     .code(-65704)
-                    .value(redactedTechId.toString())
+                    .value(RdapJson.toLegacyString(redactedTechId))
                     .message("jsonpath is invalid for Registry Tech ID")
                     .build(queryContext));
             return true; // invalid
@@ -190,7 +192,7 @@ public final class ResponseValidationTechHandle_2024 extends ProfileJsonValidati
         if (prePathPointer != null && !prePathPointer.isEmpty()) {
             results.add(RDAPValidationResult.builder()
                     .code(-65705)
-                    .value(redactedTechId.toString())
+                    .value(RdapJson.toLegacyString(redactedTechId))
                     .message("jsonpath must evaluate to a zero set for redaction removal of Registry Tech ID.")
                     .build(queryContext));
             return true; // invalid
@@ -199,19 +201,19 @@ public final class ResponseValidationTechHandle_2024 extends ProfileJsonValidati
         return false; // all good, not invalid
     }
 
-    private JSONObject extractRedactedTechId() {
-        JSONObject redactedTechId = null;
+    private ObjectNode extractRedactedTechId() {
+        ObjectNode redactedTechId = null;
         redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
         for (String redactedJsonPointer : redactedPointersValue) {
             try {
-                JSONObject redacted = (JSONObject) jsonObject.query(redactedJsonPointer);
-                JSONObject name = redacted.optJSONObject("name");
+                ObjectNode redacted = (ObjectNode) RdapJson.query(json, redactedJsonPointer);
+                ObjectNode name = RdapJson.optObject(redacted, "name");
                 if (name == null) {
                     logger.debug("Redacted object at {} has no 'name' object, skipping", redactedJsonPointer);
                     continue;
                 }
-                var nameValue = name.opt("type");
-                if (nameValue instanceof String redactedName) {
+                var nameValue = name.get("type");
+                if (textOf(nameValue) instanceof String redactedName) {
                     if (redactedName.trim().equalsIgnoreCase(REGISTRY_TECH_ID)) {
                         redactedTechId = redacted;
                         break;
@@ -223,5 +225,12 @@ public final class ResponseValidationTechHandle_2024 extends ProfileJsonValidati
             }
         }
         return redactedTechId;
+    }
+
+    /**
+     * Raw string of a JSON string node, {@code null} for any other value (legacy {@code instanceof String} check).
+     */
+    private static String textOf(JsonNode node) {
+        return node != null && node.isString() ? node.asString() : null;
     }
 }

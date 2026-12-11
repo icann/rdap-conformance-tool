@@ -4,7 +4,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -41,10 +43,10 @@ public abstract class ResponseValidation2Dot7Dot1DotXAndRelated extends
     if (level == 1) {
       jsonPointer = jsonPointer + "/roles";
 
-      JSONArray roles = (JSONArray) jsonObject.query(jsonPointer);
+      ArrayNode roles = (ArrayNode) RdapJson.query(json, jsonPointer);
 
-      for (Object role : roles) {
-        if ("registrar".equalsIgnoreCase(role.toString())) {
+      for (JsonNode role : roles) {
+        if ("registrar".equalsIgnoreCase(RdapJson.valueToString(role))) {
           return true;
         }
       }

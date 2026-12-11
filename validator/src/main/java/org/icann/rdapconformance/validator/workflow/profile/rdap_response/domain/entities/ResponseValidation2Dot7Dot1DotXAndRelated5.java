@@ -7,7 +7,9 @@ import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfigurat
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * 8.8.1.5
@@ -24,7 +26,7 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated5 extends
     }
 
     @Override
-    protected boolean doValidateEntity(String jsonPointer, JSONObject entity) {
+    protected boolean doValidateEntity(String jsonPointer, ObjectNode entity) {
         // the parent class EntitiesWithinDomainProfileJsonValidation.doValidate() passes all "entity"
         // in the json of those 4 roles, regardless of "level".
         // need to exclude those are the children of "registrar" role
@@ -35,8 +37,8 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated5 extends
 
         boolean isValid = true;
         if (entity.has("roles")) {
-            for (Object role : entity.getJSONArray("roles")) {
-                if (!roles.add(role.toString())) {
+            for (JsonNode role : RdapJson.getArray(entity, "roles")) {
+                if (!roles.add(RdapJson.valueToString(role))) {
                     RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
                         .code(-52104)
                         .value(getResultValue(jsonPointer))

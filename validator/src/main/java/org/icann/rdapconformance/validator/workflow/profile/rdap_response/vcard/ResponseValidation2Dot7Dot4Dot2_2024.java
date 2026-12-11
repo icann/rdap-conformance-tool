@@ -8,8 +8,10 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONException;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -39,7 +41,7 @@ public class ResponseValidation2Dot7Dot4Dot2_2024 extends ProfileJsonValidation 
             return true;
         }
 
-        JSONObject redactedOrg = findRedactedOrganization();
+        ObjectNode redactedOrg = findRedactedOrganization();
         boolean isValid = true;
 
         if(CollectionUtils.isNotEmpty(getPointerFromJPath(VCARD_ORG_PATH))) {
@@ -47,7 +49,7 @@ public class ResponseValidation2Dot7Dot4Dot2_2024 extends ProfileJsonValidation 
             if (Objects.nonNull(redactedOrg)) {
                 results.add(RDAPValidationResult.builder()
                     .code(-63304)
-                    .value(redactedOrg.toString())
+                    .value(RdapJson.toLegacyString(redactedOrg))
                     .message("a redaction of type Registrant Organization was found but organization name was not redacted.")
                     .build(queryContext));
                 return false;
@@ -58,44 +60,44 @@ public class ResponseValidation2Dot7Dot4Dot2_2024 extends ProfileJsonValidation 
             logger.debug("No 'Registrant Organization' redaction found, skip validation (natural person)");
             return true;
         } else {
-            Object pathLang = null;
+            JsonNode pathLang = null;
             try {
-                pathLang = redactedOrg.get("pathLang");
-            } catch (JSONException e) {
+                pathLang = RdapJson.get(redactedOrg, "pathLang");
+            } catch (RdapJsonException e) {
                 logger.debug("pathLang is absent: {}", e.getMessage());
             }
 
-            if (pathLang == null || "jsonpath".equals(pathLang.toString())) {
+            if (pathLang == null || "jsonpath".equals(RdapJson.valueToString(pathLang))) {
                 logger.debug("pathLang is either absent or is 'jsonpath'");
 
-                Object prePath = null;
+                JsonNode prePath = null;
                 try {
-                    prePath = redactedOrg.get("prePath");
-                } catch (JSONException e) {
+                    prePath = RdapJson.get(redactedOrg, "prePath");
+                } catch (RdapJsonException e) {
                     logger.debug("prePath is absent: {}", e.getMessage());
                 }
                 logger.debug("prePath: {}", prePath);
 
                 if (prePath != null) {
                     // 63301 and 63302 validation
-                    isValid = validatePrePath(prePath.toString(), redactedOrg.toString());
+                    isValid = validatePrePath(RdapJson.valueToString(prePath), RdapJson.toLegacyString(redactedOrg));
                 }
             }
 
             // 63303 validation
-            Object method = null;
+            JsonNode method = null;
             try {
-                method = redactedOrg.get("method");
-            } catch (JSONException e) {
+                method = RdapJson.get(redactedOrg, "method");
+            } catch (RdapJsonException e) {
                 logger.debug("method is absent: {}", e.getMessage());
             }
 
             logger.debug("method = {}", method);
-            if (method != null && !"removal".equals(method.toString())) {
+            if (method != null && !"removal".equals(RdapJson.valueToString(method))) {
                 logger.debug("adding 63303, value = {}", redactedOrg);
                 results.add(RDAPValidationResult.builder()
                     .code(-63303)
-                    .value(redactedOrg.toString())
+                    .value(RdapJson.toLegacyString(redactedOrg))
                     .message("Registrant Organization redaction method must be removal if present")
                     .build(queryContext));
 
@@ -106,15 +108,15 @@ public class ResponseValidation2Dot7Dot4Dot2_2024 extends ProfileJsonValidation 
         return isValid;
 }
 
-    private JSONObject findRedactedOrganization() {
-        JSONObject redactedOrg = null;
+    private ObjectNode findRedactedOrganization() {
+        ObjectNode redactedOrg = null;
         Set<String> redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
 
         for (String redactedJsonPointer : redactedPointersValue) {
-            JSONObject redacted = (JSONObject) jsonObject.query(redactedJsonPointer);
+            ObjectNode redacted = (ObjectNode) RdapJson.query(json, redactedJsonPointer);
             try {
-                JSONObject name = (JSONObject) redacted.get("name");
-                if (name != null && name.get("type") instanceof String redactedName) {
+                ObjectNode name = (ObjectNode) RdapJson.get(redacted, "name");
+                if (name != null && textOf(RdapJson.get(name, "type")) instanceof String redactedName) {
                     if (redactedName.trim().equalsIgnoreCase("Registrant Organization")) {
                         redactedOrg = redacted;
                         break;
@@ -127,7 +129,6 @@ public class ResponseValidation2Dot7Dot4Dot2_2024 extends ProfileJsonValidation 
         }
         return redactedOrg;
     }
-
 
     private boolean validatePrePath(String prePath, String value) {
         if (!isValidJsonPath(prePath)) {
@@ -155,5 +156,12 @@ public class ResponseValidation2Dot7Dot4Dot2_2024 extends ProfileJsonValidation 
             return false;
         }
         return true;
+    }
+
+    /**
+     * Raw string of a JSON string node, {@code null} for any other value (legacy {@code instanceof String} check).
+     */
+    private static String textOf(JsonNode node) {
+        return node != null && node.isString() ? node.asString() : null;
     }
 }

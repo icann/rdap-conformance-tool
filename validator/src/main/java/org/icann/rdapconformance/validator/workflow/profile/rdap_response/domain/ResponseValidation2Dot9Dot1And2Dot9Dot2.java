@@ -1,7 +1,5 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain;
 
-import static org.json.JSONObject.NULL;
-
 import java.util.HashSet;
 import java.util.Set;
 
@@ -11,8 +9,10 @@ import org.icann.rdapconformance.validator.workflow.rdap.RDAPDatasetService;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 public final class ResponseValidation2Dot9Dot1And2Dot9Dot2 extends HandleValidation {
 
@@ -36,13 +36,13 @@ public final class ResponseValidation2Dot9Dot1And2Dot9Dot2 extends HandleValidat
     Set<String> jsonPointers = getPointerFromJPath("$.nameservers[*]");
 
     for (String jsonPointer : jsonPointers) {
-      JSONObject nameserver = (JSONObject) jsonObject.query(jsonPointer);
-      if (NULL.equals(nameserver.opt("handle"))) {
+      ObjectNode nameserver = (ObjectNode) RdapJson.query(json, jsonPointer);
+      if (RdapJson.isNull(nameserver, "handle")) {
         nsWithoutHandle.add(jsonPointer);
       } else {
         oneWithHandle = true;
       }
-      if (NULL.equals(nameserver.opt("status"))) {
+      if (RdapJson.isNull(nameserver, "status")) {
         nsWithoutStatus.add(jsonPointer);
       } else {
         oneWithStatus = true;
@@ -68,8 +68,8 @@ public final class ResponseValidation2Dot9Dot1And2Dot9Dot2 extends HandleValidat
   }
 
   private boolean checkLdhName(String nameserverJsonPointer) {
-    JSONObject nameserver = (JSONObject) jsonObject.query(nameserverJsonPointer);
-    if (NULL.equals(nameserver.opt("ldhName"))) {
+    ObjectNode nameserver = (ObjectNode) RdapJson.query(json, nameserverJsonPointer);
+    if (RdapJson.isNull(nameserver, "ldhName")) {
       RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
           .code(-47200)
           .value(getResultValue(nameserverJsonPointer))
@@ -84,7 +84,7 @@ public final class ResponseValidation2Dot9Dot1And2Dot9Dot2 extends HandleValidat
   private boolean checkHandles(String nameserverJsonPointer) {
     boolean isValid = true;
 
-    JSONObject nameserver = (JSONObject) jsonObject.query(nameserverJsonPointer);
+    ObjectNode nameserver = (ObjectNode) RdapJson.query(json, nameserverJsonPointer);
     Set<String> jsonPointers = getPointerFromJPath(nameserver, "$.handle");
     for (String jsonPointer : jsonPointers) {
       isValid &= validateHandle(nameserverJsonPointer.concat(jsonPointer.substring(1)));
@@ -95,7 +95,7 @@ public final class ResponseValidation2Dot9Dot1And2Dot9Dot2 extends HandleValidat
   private boolean checkStatuses(String nameserverJsonPointer) {
     boolean isValid = true;
 
-    JSONObject nameserver = (JSONObject) jsonObject.query(nameserverJsonPointer);
+    ObjectNode nameserver = (ObjectNode) RdapJson.query(json, nameserverJsonPointer);
     Set<String> jsonPointers = getPointerFromJPath(nameserver, "$.status");
     for (String jsonPointer : jsonPointers) {
       isValid &= validateStatus(nameserverJsonPointer.concat(jsonPointer.substring(1)));
@@ -105,7 +105,12 @@ public final class ResponseValidation2Dot9Dot1And2Dot9Dot2 extends HandleValidat
 
   private boolean validateStatus(String statusJsonPointer) {
     Set<String> status = new HashSet<>();
-    ((JSONArray) jsonObject.query(statusJsonPointer)).forEach(s -> status.add((String) s));
+    for (JsonNode s : (ArrayNode) RdapJson.query(json, statusJsonPointer)) {
+      if (!s.isString()) {
+        throw new ClassCastException("status value is not a String");
+      }
+      status.add(s.asString());
+    }
 
     status.remove("associated");
     if ((status.contains("active") && status.size() > 1) ||

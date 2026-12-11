@@ -8,8 +8,11 @@ import org.icann.rdapconformance.validator.jcard.JcardCategoriesSchemas;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * 8.8.1.2
@@ -52,7 +55,7 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated2 extends
   }
 
   @Override
-  protected boolean doValidateEntity(String jsonPointer, JSONObject entity) {
+  protected boolean doValidateEntity(String jsonPointer, ObjectNode entity) {
     if (isChildOfRegistrar(jsonPointer)) {
       return true;
     }
@@ -68,7 +71,7 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated2 extends
       } else {
         // Check handle content is not empty
         try {
-          String handleValue = entity.getString(HANDLE_FIELD);
+          String handleValue = RdapJson.getString(entity, HANDLE_FIELD);
           if (handleValue.trim().isEmpty()) {
             isValid &= log52101(jsonPointer);
           }
@@ -88,7 +91,7 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated2 extends
     return isValid;
   }
 
-  private boolean validateVcardProperty(String jsonPointer, JSONObject entity, String property) {
+  private boolean validateVcardProperty(String jsonPointer, ObjectNode entity, String property) {
     Set<String> propertyPointers = getVcardPropertyPointers(entity, property);
     JcardCategoriesSchemas jcardCategoriesSchemas = new JcardCategoriesSchemas();
     boolean isValid = true;
@@ -98,8 +101,7 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated2 extends
       for (String propertyPointer : propertyPointers) {
         try {
           jcardCategoriesSchemas.getCategory(property).validate(
-              org.icann.rdapconformance.validator.json.RdapJson.parse(
-                  org.json.JSONObject.valueToString(entity.query(propertyPointer))));
+              RdapJson.query(entity, propertyPointer));
         } catch (ValidationException e) {
           isValid &= log52101(jsonPointer);
         }
@@ -107,10 +109,10 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated2 extends
         // Check for empty content in key vCard properties per story requirements
         if (property.equals(VCARD_PROPERTY_FN) || property.equals(VCARD_PROPERTY_TEL)) {
           try {
-            JSONArray vcardProperty = (JSONArray) entity.query(propertyPointer);
-            Object valueObj = vcardProperty.get(VCARD_VALUE_INDEX);
-            if (valueObj instanceof String value) {
-              if (value.trim().isEmpty()) {
+            ArrayNode vcardProperty = (ArrayNode) RdapJson.query(entity, propertyPointer);
+            JsonNode valueObj = element(vcardProperty, VCARD_VALUE_INDEX);
+            if (valueObj.isString()) {
+              if (valueObj.asString().trim().isEmpty()) {
                 isValid &= log52101(jsonPointer);
                 continue; // Skip to next property pointer
               }
@@ -131,14 +133,17 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated2 extends
           Set<String> adrPropertyPointers = getPointerFromJPath(entity, VCARD_ADR_PROPERTIES_PATH);
           for (String adrPropertyPointer : adrPropertyPointers) {
             try {
-              JSONArray adrProperty = (JSONArray) entity.query(adrPropertyPointer);
-              JSONArray adrValues = adrProperty.getJSONArray(VCARD_ADR_VALUE_ARRAY_INDEX);
+              ArrayNode adrProperty = (ArrayNode) RdapJson.query(entity, adrPropertyPointer);
+              JsonNode adrValues = element(adrProperty, VCARD_ADR_VALUE_ARRAY_INDEX);
+              if (!adrValues.isArray()) {
+                throw new RdapJsonException("JSONArray[" + VCARD_ADR_VALUE_ARRAY_INDEX + "] is not a JSONArray.");
+              }
               
               // Check street (index 2) - must be non-empty string
-              if (adrValues.length() > ADR_STREET_INDEX) {
-                Object streetObj = adrValues.get(ADR_STREET_INDEX);
-                if (streetObj instanceof String street) {
-                  if (street.trim().isEmpty()) {
+              if (adrValues.size() > ADR_STREET_INDEX) {
+                JsonNode streetObj = adrValues.get(ADR_STREET_INDEX);
+                if (streetObj.isString()) {
+                  if (streetObj.asString().trim().isEmpty()) {
                     isValid &= log52101(jsonPointer);
                     break;
                   }
@@ -154,10 +159,10 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated2 extends
               }
               
               // Check city (index 3) - must be non-empty string
-              if (adrValues.length() > ADR_CITY_INDEX) {
-                Object cityObj = adrValues.get(ADR_CITY_INDEX);
-                if (cityObj instanceof String city) {
-                  if (city.trim().isEmpty()) {
+              if (adrValues.size() > ADR_CITY_INDEX) {
+                JsonNode cityObj = adrValues.get(ADR_CITY_INDEX);
+                if (cityObj.isString()) {
+                  if (cityObj.asString().trim().isEmpty()) {
                     isValid &= log52101(jsonPointer);
                     break;
                   }
@@ -183,7 +188,7 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated2 extends
     return isValid;
   }
 
-  private Set<String> getVcardPropertyPointers(JSONObject entity, String property) {
+  private Set<String> getVcardPropertyPointers(ObjectNode entity, String property) {
     return getPointerFromJPath(entity, String.format(VCARD_ARRAY_PATH_TEMPLATE, property));
   }
 
@@ -195,5 +200,16 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated2 extends
 
     results.add(builder.build(queryContext));
     return false;
+  }
+
+  /**
+   * {@code JSONArray#get(index)}: fails when the index is out of range.
+   */
+  private static JsonNode element(JsonNode array, int index) {
+    JsonNode value = array.get(index);
+    if (value == null) {
+      throw new RdapJsonException("JSONArray[" + index + "] not found.");
+    }
+    return value;
   }
 }

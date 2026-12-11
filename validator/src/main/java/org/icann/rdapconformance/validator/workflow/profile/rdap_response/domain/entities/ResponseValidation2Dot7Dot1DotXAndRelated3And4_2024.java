@@ -6,7 +6,9 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * 8.8.1.3 & 8.8.1.4
@@ -22,7 +24,7 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated3And4_2024 extends
     }
 
     @Override
-    protected boolean doValidateEntity(String jsonPointer, JSONObject entity) {
+    protected boolean doValidateEntity(String jsonPointer, ObjectNode entity) {
         if (isChildOfRegistrar(jsonPointer)) {
             return true;
         }
@@ -40,12 +42,12 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated3And4_2024 extends
     private boolean validateHandle(String handleJsonPointer) {
         String handle = "";
 
-        Object obj = jsonObject.query(handleJsonPointer);
+        JsonNode obj = RdapJson.query(json, handleJsonPointer);
         if (obj != null) {
             // have to use .toString() instead of cast (String),
             // because if the value is JSONObject.NULL, it won't cast
             // added testValidate_HandleIsNull_AddErrorCode unit test for this
-            handle = obj.toString();
+            handle = RdapJson.valueToString(obj);
         }
 
         if (handle != null && handle.endsWith("-ICANNRST")) {

@@ -7,8 +7,10 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONException;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -39,14 +41,16 @@ import org.slf4j.LoggerFactory;
 
             boolean isValid = true;
 
-            JSONObject redactedPhoneExt = null;
+            ObjectNode redactedPhoneExt = null;
             Set<String> redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
 
             for (String redactedJsonPointer : redactedPointersValue) {
-                JSONObject redacted = (JSONObject) jsonObject.query(redactedJsonPointer);
+                ObjectNode redacted = (ObjectNode) RdapJson.query(json, redactedJsonPointer);
                 try {
-                    JSONObject name = (JSONObject) redacted.get("name");
-                    if (name != null && name.get("type") instanceof String redactedName) {
+                    ObjectNode name = (ObjectNode) RdapJson.get(redacted, "name");
+                    JsonNode type = RdapJson.get(name, "type");
+                    if (type.isString()) {
+                        String redactedName = type.asString();
                         if (redactedName.trim().equalsIgnoreCase("Registrant Phone Ext")) {
                             redactedPhoneExt = redacted;
                             break;
@@ -59,44 +63,44 @@ import org.slf4j.LoggerFactory;
             }
 
             if (Objects.nonNull(redactedPhoneExt)) {
-                Object pathLang = null;
+                JsonNode pathLang = null;
                 try {
-                    pathLang = redactedPhoneExt.get("pathLang");
-                } catch (JSONException e) {
+                    pathLang = RdapJson.get(redactedPhoneExt, "pathLang");
+                } catch (RdapJsonException e) {
                     logger.debug("pathLang is absent: {}", e.getMessage());
                 }
 
-                if (pathLang == null || "jsonpath".equals(pathLang.toString())) {
+                if (pathLang == null || "jsonpath".equals(RdapJson.valueToString(pathLang))) {
                     logger.debug("pathLang is either absent or is 'jsonpath'");
 
-                    Object prePath = null;
+                    JsonNode prePath = null;
                     try {
-                        prePath = redactedPhoneExt.get("prePath");
-                    } catch (JSONException e) {
+                        prePath = RdapJson.get(redactedPhoneExt, "prePath");
+                    } catch (RdapJsonException e) {
                         logger.debug("prePath is absent: {}", e.getMessage());
                     }
                     logger.debug("prePath: {}", prePath);
 
                     if (prePath != null) {
                         // 63800 and 63801 validation
-                        isValid = validatePrePath(prePath.toString(), redactedPhoneExt.toString());
+                        isValid = validatePrePath(RdapJson.valueToString(prePath), RdapJson.toLegacyString(redactedPhoneExt));
                     }
                 }
 
                 // 63802 validation
-                Object method = null;
+                JsonNode method = null;
                 try {
-                    method = redactedPhoneExt.get("method");
-                } catch (JSONException e) {
+                    method = RdapJson.get(redactedPhoneExt, "method");
+                } catch (RdapJsonException e) {
                     logger.debug("method is absent: {}", e.getMessage());
                 }
 
                 logger.debug("method = {}", method);
-                if (method != null && !"removal".equals(method.toString())) {
+                if (method != null && !"removal".equals(RdapJson.valueToString(method))) {
                     logger.debug("adding 63802, value = {}", redactedPhoneExt);
                     results.add(RDAPValidationResult.builder()
                         .code(-63802)
-                        .value(redactedPhoneExt.toString())
+                        .value(RdapJson.toLegacyString(redactedPhoneExt))
                         .message("Registrant Phone Ext redaction method must be removal if present")
                         .build(queryContext));
 

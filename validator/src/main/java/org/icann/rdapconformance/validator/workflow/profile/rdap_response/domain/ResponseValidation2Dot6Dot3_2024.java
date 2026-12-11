@@ -6,9 +6,11 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidatio
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -65,10 +67,12 @@ public final class ResponseValidation2Dot6Dot3_2024 extends ProfileJsonValidatio
     }
 
     private StatusCodeObjectToValidate checkStatusCodeForNotices() {
-        JSONObject statusCodeNotice = null;
+        ObjectNode statusCodeNotice = null;
         for (String noticeJsonPointer : noticePointersValue) {
-            JSONObject notice = (JSONObject) jsonObject.query(noticeJsonPointer);
-            if(notice.get("title") instanceof String noticeTitle) {
+            ObjectNode notice = (ObjectNode) RdapJson.query(json, noticeJsonPointer);
+            JsonNode title = RdapJson.get(notice, "title");
+            if(title.isString()) {
+                String noticeTitle = title.asString();
                 if(noticeTitle.trim().equalsIgnoreCase("Status Codes")) {
                     statusCodeNotice = notice;
                 }
@@ -93,7 +97,7 @@ public final class ResponseValidation2Dot6Dot3_2024 extends ProfileJsonValidatio
             return false;
         }
 
-        if(statusCodeObject.notice().get("description") instanceof JSONArray descriptions) {
+        if(RdapJson.get(statusCodeObject.notice(), "description") instanceof ArrayNode descriptions) {
             var noticeDescriptions = convertJsonArrayToArrayListOfStrings(descriptions);
             var statusDescription = noticeDescriptions.stream().filter(desc -> desc.trim().equalsIgnoreCase(
                     "For more information on domain status codes, please visit https://icann.org/epp"))
@@ -119,15 +123,15 @@ public final class ResponseValidation2Dot6Dot3_2024 extends ProfileJsonValidatio
     }
 
     private boolean hasStatusCodesLinksArray(StatusCodeObjectToValidate statusCodeObject) {
-        Object linksArray;
+        JsonNode linksArray;
         if(statusCodeObject.notice() == null) {
             return false;
         }
 
         // When links is not found throws an exception
         try {
-            linksArray = statusCodeObject.notice().get("links");
-        } catch (JSONException e) {
+            linksArray = RdapJson.get(statusCodeObject.notice(), "links");
+        } catch (RdapJsonException e) {
             results.add(RDAPValidationResult.builder()
                     .code(-46603)
                     .value(getResultValue(noticePointersValue))
@@ -136,7 +140,7 @@ public final class ResponseValidation2Dot6Dot3_2024 extends ProfileJsonValidatio
             return false;
         }
 
-        if(linksArray instanceof JSONArray links) {
+        if(linksArray instanceof ArrayNode links) {
             var noticelinks = convertJsonArrayToArrayListOfObjects(links);
             var statusLink = noticelinks.stream().filter(l -> l.href().trim().equalsIgnoreCase(
                     "https://icann.org/epp")).findAny();
@@ -171,18 +175,26 @@ public final class ResponseValidation2Dot6Dot3_2024 extends ProfileJsonValidatio
         return true;
     }
 
-    public static List<String> convertJsonArrayToArrayListOfStrings(JSONArray jsonArray) {
+    public static List<String> convertJsonArrayToArrayListOfStrings(ArrayNode jsonArray) {
         List<String> list = new ArrayList<>();
-        for (int i = 0; i < jsonArray.length(); i++) {
-            list.add(jsonArray.getString(i));
+        for (int i = 0; i < jsonArray.size(); i++) {
+            JsonNode item = jsonArray.get(i);
+            if (!item.isString()) {
+                throw new RdapJsonException("JSONArray[" + i + "] is not a String.");
+            }
+            list.add(item.asString());
         }
         return list;
     }
 
-    public static List<LinksObjectToValidate> convertJsonArrayToArrayListOfObjects(JSONArray jsonArray) {
+    public static List<LinksObjectToValidate> convertJsonArrayToArrayListOfObjects(ArrayNode jsonArray) {
         List<LinksObjectToValidate> list = new ArrayList<>();
-        for (int i = 0; i < jsonArray.length(); i++) {
-            JSONObject jsonObject = jsonArray.getJSONObject(i);
+        for (int i = 0; i < jsonArray.size(); i++) {
+            JsonNode item = jsonArray.get(i);
+            if (!item.isObject()) {
+                throw new RdapJsonException("JSONArray[" + i + "] is not a JSONObject.");
+            }
+            ObjectNode jsonObject = (ObjectNode) item;
             try {
                 list.add(new LinksObjectToValidate(
                         getStringOrDefault(jsonObject, "value"),
@@ -196,10 +208,10 @@ public final class ResponseValidation2Dot6Dot3_2024 extends ProfileJsonValidatio
         return list;
     }
 
-    private static String getStringOrDefault(JSONObject obj, String key) {
+    private static String getStringOrDefault(ObjectNode obj, String key) {
         try {
-            return obj.getString(key);
-        } catch (JSONException e) {
+            return RdapJson.getString(obj, key);
+        } catch (RdapJsonException e) {
             logger.debug("Exception trying to convert LinksObjectToValidate {}", e.getMessage());
             return NOT_FOUND;
         }
@@ -207,5 +219,5 @@ public final class ResponseValidation2Dot6Dot3_2024 extends ProfileJsonValidatio
 }
 
 
-record StatusCodeObjectToValidate(JSONObject notice, boolean isValid){}
+record StatusCodeObjectToValidate(ObjectNode notice, boolean isValid){}
 record LinksObjectToValidate(String value, String rel, String href){}

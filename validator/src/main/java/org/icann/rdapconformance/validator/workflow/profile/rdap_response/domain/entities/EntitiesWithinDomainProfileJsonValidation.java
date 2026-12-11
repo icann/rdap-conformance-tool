@@ -5,7 +5,8 @@ import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfigurat
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.node.ObjectNode;
 
 public abstract class EntitiesWithinDomainProfileJsonValidation extends ProfileJsonValidation {
 
@@ -33,7 +34,7 @@ public abstract class EntitiesWithinDomainProfileJsonValidation extends ProfileJ
 
     boolean isValid = true;
     for (String jsonPointer : entityJsonPointers) {
-      JSONObject entity = (JSONObject) jsonObject.query(jsonPointer);
+      ObjectNode entity = (ObjectNode) RdapJson.query(json, jsonPointer);
 
 
       isValid &= doValidateEntity(jsonPointer, entity);
@@ -41,6 +42,6 @@ public abstract class EntitiesWithinDomainProfileJsonValidation extends ProfileJ
     return isValid;
   }
 
-  protected abstract boolean doValidateEntity(String jsonPointer, JSONObject entity);
+  protected abstract boolean doValidateEntity(String jsonPointer, ObjectNode entity);
 
 }

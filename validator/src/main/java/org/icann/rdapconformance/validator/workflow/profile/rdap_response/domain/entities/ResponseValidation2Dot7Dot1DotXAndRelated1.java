@@ -6,7 +6,9 @@ import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfigurat
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * 8.8.1.1
@@ -22,13 +24,14 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated1 extends
   }
 
   @Override
-  protected boolean doValidateEntity(String jsonPointer, JSONObject entity) {
+  protected boolean doValidateEntity(String jsonPointer, ObjectNode entity) {
     Set<String> withRemarkTitleRedactedForPrivacy =
         getPointerFromJPath(entity, "$.remarks[?(@.title == 'REDACTED FOR PRIVACY')]");
 
     for (String remarkJsonPointer : withRemarkTitleRedactedForPrivacy) {
-      JSONObject remark = (JSONObject) entity.query(remarkJsonPointer);
-      if (!remark.has("type") || !remark.get("type").equals("object redacted due to "
+      ObjectNode remark = (ObjectNode) RdapJson.query(entity, remarkJsonPointer);
+      JsonNode type = remark.get("type");
+      if (type == null || !type.isString() || !type.asString().equals("object redacted due to "
           + "authorization")) {
         RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
             .code(-52100)

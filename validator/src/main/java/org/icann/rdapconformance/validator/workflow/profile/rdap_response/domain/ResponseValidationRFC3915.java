@@ -2,7 +2,9 @@ package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domai
 
 import java.util.HashSet;
 import java.util.Set;
-import org.json.JSONArray;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
@@ -29,9 +31,14 @@ public final class ResponseValidationRFC3915 extends ProfileJsonValidation {
   @Override
   protected boolean doValidate() {
     Set<String> status = new HashSet<>();
-    JSONArray statusArray = jsonObject.optJSONArray("status");
+    ArrayNode statusArray = RdapJson.optArray(json, "status");
     if (statusArray != null) {
-      statusArray.forEach(s -> status.add((String) s));
+      for (JsonNode s : statusArray) {
+        if (!s.isString()) {
+          throw new ClassCastException("status value is not a String");
+        }
+        status.add(s.asString());
+      }
     }
     var statusError = 0;
 

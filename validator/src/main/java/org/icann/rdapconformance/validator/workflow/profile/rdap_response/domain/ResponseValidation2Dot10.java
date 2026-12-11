@@ -6,7 +6,10 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidatio
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 public final class ResponseValidation2Dot10 extends ProfileJsonValidation {
 
@@ -29,7 +32,7 @@ public final class ResponseValidation2Dot10 extends ProfileJsonValidation {
     if (getPointerFromJPath("$.secureDNS").isEmpty()) {
       results.add(RDAPValidationResult.builder()
           .code(-46800)
-          .value(jsonObject.toString())
+          .value(RdapJson.toLegacyString(json))
           .message("A secureDNS member does not appear in the domain object.")
           .build(queryContext));
       return false;
@@ -38,19 +41,19 @@ public final class ResponseValidation2Dot10 extends ProfileJsonValidation {
     if (getPointerFromJPath("$.secureDNS.delegationSigned").isEmpty()) {
       results.add(RDAPValidationResult.builder()
           .code(-46801)
-          .value(jsonObject.toString())
+          .value(RdapJson.toLegacyString(json))
           .message("The delegationSigned element does not exist.")
           .build(queryContext));
       return false;
     }
 
-    JSONObject secureDNS = jsonObject.getJSONObject("secureDNS");
-    if (secureDNS.getBoolean("delegationSigned") &&
+    ObjectNode secureDNS = RdapJson.getObject(json, "secureDNS");
+    if (getBoolean(secureDNS, "delegationSigned") &&
         !secureDNS.has("dsData") &&
         !secureDNS.has("keyData")) {
       results.add(RDAPValidationResult.builder()
           .code(-46802)
-          .value(jsonObject.toString())
+          .value(RdapJson.toLegacyString(json))
           .message("delegationSigned value is true, but no dsData nor keyData "
               + "name/value pair exists.")
           .build(queryContext));
@@ -63,5 +66,23 @@ public final class ResponseValidation2Dot10 extends ProfileJsonValidation {
   @Override
   public boolean doLaunch() {
     return queryType.equals(RDAPQueryType.DOMAIN);
+  }
+  /**
+   * {@code JSONObject#getBoolean(key)}: booleans or the strings "true"/"false" (any case).
+   */
+  private static boolean getBoolean(JsonNode object, String key) {
+    JsonNode value = RdapJson.get(object, key);
+    if (value.isBoolean()) {
+      return value.booleanValue();
+    }
+    if (value.isString()) {
+      if ("false".equalsIgnoreCase(value.asString())) {
+        return false;
+      }
+      if ("true".equalsIgnoreCase(value.asString())) {
+        return true;
+      }
+    }
+    throw new RdapJsonException("JSONObject[" + RdapJson.quote(key) + "] is not a Boolean.");
   }
 }

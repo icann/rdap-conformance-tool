@@ -5,7 +5,8 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidatio
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.node.ArrayNode;
 
 public final class ResponseValidation2Dot6Dot1 extends ProfileJsonValidation {
 
@@ -25,7 +26,7 @@ public final class ResponseValidation2Dot6Dot1 extends ProfileJsonValidation {
 
   @Override
   protected boolean doValidate() {
-    JSONArray status = jsonObject.optJSONArray("status");
+    ArrayNode status = RdapJson.optArray(json, "status");
 
     if (null == status || status.isEmpty()) {
       results.add(RDAPValidationResult.builder()

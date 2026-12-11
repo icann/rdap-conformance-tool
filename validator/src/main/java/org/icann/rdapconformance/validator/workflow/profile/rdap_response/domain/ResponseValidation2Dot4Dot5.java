@@ -7,7 +7,10 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidatio
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 
 public final class ResponseValidation2Dot4Dot5 extends ProfileJsonValidation {
 
@@ -54,15 +57,15 @@ public final class ResponseValidation2Dot4Dot5 extends ProfileJsonValidation {
   }
 
   private boolean checkVcard(String vcardJsonPointer) {
-    JSONArray vcardArray = (JSONArray) jsonObject.query(vcardJsonPointer);
+    ArrayNode vcardArray = (ArrayNode) RdapJson.query(json, vcardJsonPointer);
     boolean hasTel = false;
     boolean hasEmail = false;
-    for (Object vcardElement : vcardArray) {
-      if (vcardElement instanceof JSONArray) {
-        JSONArray vcardElementArray = (JSONArray) vcardElement;
-        for (Object categoryArray : vcardElementArray) {
-          JSONArray categoryJsonArray = ((JSONArray) categoryArray);
-          String category = categoryJsonArray.getString(0);
+    for (JsonNode vcardElement : vcardArray) {
+      if (vcardElement.isArray()) {
+        ArrayNode vcardElementArray = (ArrayNode) vcardElement;
+        for (JsonNode categoryArray : vcardElementArray) {
+          ArrayNode categoryJsonArray = ((ArrayNode) categoryArray);
+          String category = getString(categoryJsonArray, 0);
           if (category.equals("tel")) {
             hasTel = true;
           }
@@ -78,5 +81,16 @@ public final class ResponseValidation2Dot4Dot5 extends ProfileJsonValidation {
   @Override
   public boolean doLaunch() {
     return queryType.equals(RDAPQueryType.DOMAIN);
+  }
+
+  /**
+   * {@code JSONArray#getString(index)}: fails unless the element exists and is a string.
+   */
+  private static String getString(JsonNode array, int index) {
+    JsonNode value = array.get(index);
+    if (value == null || !value.isString()) {
+      throw new RdapJsonException("JSONArray[" + index + "] is not a String.");
+    }
+    return value.asString();
   }
 }
