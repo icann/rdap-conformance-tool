@@ -5,7 +5,10 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.jcard.JcardCategoriesSchemas;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 
 public abstract class RDAPProfileVcardArrayValidation extends ProfileJsonValidation {
 
@@ -24,16 +27,16 @@ public abstract class RDAPProfileVcardArrayValidation extends ProfileJsonValidat
     JcardCategoriesSchemas jcardCategoriesSchemas = new JcardCategoriesSchemas();
     boolean isValid = true;
     for (String jsonPointer : pointersFromJPath) {
-      JSONArray vcardArray = (JSONArray) jsonObject.query(jsonPointer);
+      ArrayNode vcardArray = (ArrayNode) RdapJson.query(json, jsonPointer);
       int vcardElementIndex = 0;
-      for (Object vcardElement : vcardArray) {
-        if (vcardElement instanceof JSONArray) {
+      for (JsonNode vcardElement : vcardArray) {
+        if (vcardElement.isArray()) {
           try {
-            JSONArray vcardElementArray = (JSONArray) vcardElement;
+            ArrayNode vcardElementArray = (ArrayNode) vcardElement;
             int categoryArrayIndex = 0;
-            for (Object categoryArray : vcardElementArray) {
-              JSONArray categoryJsonArray = ((JSONArray) categoryArray);
-              String category = categoryJsonArray.getString(0);
+            for (JsonNode categoryArray : vcardElementArray) {
+              ArrayNode categoryJsonArray = ((ArrayNode) categoryArray);
+              String category = getString(categoryJsonArray, 0);
               String jsonExceptionPointer =
                   jsonPointer + "/" + vcardElementIndex + "/" + categoryArrayIndex;
               isValid &= validateVcardArray(category, categoryJsonArray, jsonExceptionPointer,
@@ -57,7 +60,29 @@ public abstract class RDAPProfileVcardArrayValidation extends ProfileJsonValidat
 
   protected abstract boolean validateVcardArray(
       String category,
-      JSONArray categorieJsonArray,
+      ArrayNode categorieJsonArray,
       String jsonExceptionPointer,
       JcardCategoriesSchemas jcardCategoriesSchemas);
+
+  /**
+   * {@code JSONArray#get(index)}: fails when the index is out of range (JSON null is returned).
+   */
+  protected static JsonNode get(ArrayNode array, int index) {
+    JsonNode value = array.get(index);
+    if (value == null) {
+      throw new RdapJsonException("JSONArray[" + index + "] not found.");
+    }
+    return value;
+  }
+
+  /**
+   * {@code JSONArray#getString(index)}: fails unless the value is a JSON string.
+   */
+  protected static String getString(ArrayNode array, int index) {
+    JsonNode value = get(array, index);
+    if (!value.isString()) {
+      throw new RdapJsonException("JSONArray[" + index + "] is not a String.");
+    }
+    return value.asString();
+  }
 }

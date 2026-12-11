@@ -3,8 +3,10 @@ package org.icann.rdapconformance.validator.workflow.profile.rdap_response.gener
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 
 import java.util.Locale;
 import java.util.Set;
@@ -47,24 +49,24 @@ public class ResponseValidation1Dot2_4_2024 extends ProfileJsonValidation {
         boolean isValid = true;
 
         for (String vcardArrayPointer : vcardArrayPointers) {
-            JSONArray vcardArray = (JSONArray) jsonObject.query(vcardArrayPointer);
-            if (vcardArray == null || vcardArray.length() < 2) {
+            ArrayNode vcardArray = (ArrayNode) RdapJson.query(json, vcardArrayPointer);
+            if (vcardArray == null || vcardArray.size() < 2) {
                 continue;
             }
 
-            JSONArray vcard = (JSONArray) vcardArray.get(1);
+            ArrayNode vcard = (ArrayNode) vcardArray.get(1);
 
-            for (int i = 0; i < vcard.length(); i++) {
-                JSONArray property = (JSONArray) vcard.get(i);
-                String propertyName = property.get(0).toString();
+            for (int i = 0; i < vcard.size(); i++) {
+                ArrayNode property = (ArrayNode) vcard.get(i);
+                String propertyName = RdapJson.valueToString(element(property, 0));
 
                 if (ADR_PROPERTY.equals(propertyName)) {
                     // Found an adr — now check for valid cc
                     boolean hasValidCc = false;
-                    Object params = property.get(1);
-                    if (params instanceof JSONObject paramsObj) {
-                        if (paramsObj.has(CC_PARAM)) {
-                            String ccValue = paramsObj.optString(CC_PARAM, "").trim();
+                    JsonNode params = element(property, 1);
+                    if (params.isObject()) {
+                        if (params.has(CC_PARAM)) {
+                            String ccValue = RdapJson.optString(params, CC_PARAM, "").trim();
                             if (isValidIso3166Alpha2(ccValue)) {
                                 hasValidCc = true;
                             }
@@ -75,7 +77,7 @@ public class ResponseValidation1Dot2_4_2024 extends ProfileJsonValidation {
                         logger.debug("adding -62101, vcardArray = {}", vcardArray);
                         results.add(RDAPValidationResult.builder()
                                 .code(-62101)
-                                .value(vcardArray.toString())
+                                .value(RdapJson.toLegacyString(vcardArray))
                                 .message("All jCards MUST have an ISO 3166-1 Alpha 2 cc parameter")
                                 .build(queryContext));
                         isValid = false;
@@ -97,5 +99,16 @@ public class ResponseValidation1Dot2_4_2024 extends ProfileJsonValidation {
             return false;
         }
         return ISO_3166_1_ALPHA2_CODES.contains(value.toUpperCase(Locale.ROOT));
+    }
+
+    /**
+     * {@code JSONArray#get(index)}: fails when the index is out of range.
+     */
+    private static JsonNode element(JsonNode array, int index) {
+        JsonNode value = array.get(index);
+        if (value == null) {
+            throw new RdapJsonException("JSONArray[" + index + "] not found.");
+        }
+        return value;
     }
 }

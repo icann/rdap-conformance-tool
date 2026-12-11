@@ -6,7 +6,9 @@ import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfigurat
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,13 +23,13 @@ public class ResponseValidationStatusDuplication_2024 extends ProfileValidation 
     private static final int ZERO = 0;
     private static final int ONE = 1;
     private final JpathUtil jpathUtil;
-    private final JSONObject jsonObject;
+    private final JsonNode json;
     private final QueryContext queryContext;
 
     public ResponseValidationStatusDuplication_2024(QueryContext qctx) {
         super(qctx.getResults());
         this.jpathUtil = new JpathUtil();
-        this.jsonObject = new JSONObject(qctx.getRdapResponseData());
+        this.json = RdapJson.parseObject(qctx.getRdapResponseData());
         this.queryContext = qctx;
     }
 
@@ -41,13 +43,17 @@ public class ResponseValidationStatusDuplication_2024 extends ProfileValidation 
         boolean isOK = true;
         try {
             // Check for duplicate status values within the status array
-            Set<String> statusPaths = jpathUtil.getPointerFromJPath(jsonObject, STATUS_PATH);
+            Set<String> statusPaths = jpathUtil.getPointerFromJPath(json, STATUS_PATH);
             if (statusPaths.size() == ONE) {
-                var statusList = jsonObject.getJSONArray(STATUS);
+                var statusList = RdapJson.getArray(json, STATUS);
                 var seenStatuses = new HashSet<String>();
                 var duplicateStatuses = new HashSet<String>();
-                for (int i = ZERO; i < statusList.length(); i++) {
-                    String statusValue = statusList.getString(i);
+                for (int i = ZERO; i < statusList.size(); i++) {
+                    JsonNode statusNode = statusList.get(i);
+                    if (!statusNode.isString()) {
+                        throw new RdapJsonException("JSONArray[" + i + "] is not a String.");
+                    }
+                    String statusValue = statusNode.asString();
                     if (!seenStatuses.add(statusValue)) {
                         duplicateStatuses.add(statusValue);
                     }
@@ -62,7 +68,7 @@ public class ResponseValidationStatusDuplication_2024 extends ProfileValidation 
                 }
             }
         } catch (Exception e) {
-            logger.debug("Exception during evaluation of status properties: {} \n\n details: {}", jsonObject, e);
+            logger.debug("Exception during evaluation of status properties: {} \n\n details: {}", json, e);
             isOK = false;
         }
         return isOK;

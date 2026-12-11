@@ -5,8 +5,10 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidatio
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.regex.Pattern;
 
 public final class TigValidation3Dot2_2024 extends ProfileJsonValidation {
@@ -61,11 +63,11 @@ public final class TigValidation3Dot2_2024 extends ProfileJsonValidation {
     
     private boolean validate23201() {
         boolean isValid = false;
-        JSONArray links = jsonObject.optJSONArray(LINKS_FIELD);
+        ArrayNode links = RdapJson.optArray(json, LINKS_FIELD);
         if (links != null) {
-            for (Object link : links) {
-                JSONObject l = (JSONObject) link;
-                if (l.optString(VALUE_FIELD).equals(this.config.getUri().toString())) {
+            for (JsonNode link : links) {
+                ObjectNode l = (ObjectNode) link;
+                if (RdapJson.optString(l, VALUE_FIELD).equals(this.config.getUri().toString())) {
                     isValid = true;
                 }
             }
@@ -78,7 +80,7 @@ public final class TigValidation3Dot2_2024 extends ProfileJsonValidation {
             // links cannot be null here: a missing links array sets isValid = true above
             RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
                 .code(-23201)
-                .value(links.toString())
+                .value(RdapJson.toLegacyString(links))
                 .message(ERROR_23201_MESSAGE);
 
             results.add(builder.build(queryContext));
@@ -89,18 +91,18 @@ public final class TigValidation3Dot2_2024 extends ProfileJsonValidation {
     
     private boolean validate23202() {
         boolean isValid = true;
-        JSONArray links = jsonObject.optJSONArray(LINKS_FIELD);
+        ArrayNode links = RdapJson.optArray(json, LINKS_FIELD);
         
         if (links != null) {
-            for (Object link : links) {
-                JSONObject l = (JSONObject) link;
+            for (JsonNode link : links) {
+                ObjectNode l = (ObjectNode) link;
                 // Check links with rel="related" that have href (same as -23200 test)
-                if (l.optString(REL_FIELD).equals(REL_RELATED) && l.has(HREF_FIELD)) {
-                    String href = l.optString(HREF_FIELD);
+                if (RdapJson.optString(l, REL_FIELD).equals(REL_RELATED) && l.has(HREF_FIELD)) {
+                    String href = RdapJson.optString(l, HREF_FIELD);
                     if (href.isEmpty() || !DOMAIN_QUERY_PATTERN_FLEXIBLE.matcher(href).matches()) {
                         RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
                             .code(-23202)
-                            .value(l.toString())
+                            .value(RdapJson.toLegacyString(l))
                             .message(ERROR_23202_MESSAGE);
 
                         results.add(builder.build(queryContext));
@@ -115,15 +117,15 @@ public final class TigValidation3Dot2_2024 extends ProfileJsonValidation {
 
     public boolean isExcludedRegistrarId() {
         boolean isExcluded = false;
-        JSONArray entities = jsonObject.optJSONArray(ENTITIES_FIELD);
+        ArrayNode entities = RdapJson.optArray(json, ENTITIES_FIELD);
         if (entities != null) {
-            for (Object entitiesEntryObj : entities) {
-                JSONObject entitiesEntry = (JSONObject) entitiesEntryObj;
-                JSONArray publicIds = entitiesEntry.optJSONArray(PUBLIC_IDS_FIELD);
+            for (JsonNode entitiesEntryObj : entities) {
+                ObjectNode entitiesEntry = (ObjectNode) entitiesEntryObj;
+                ArrayNode publicIds = RdapJson.optArray(entitiesEntry, PUBLIC_IDS_FIELD);
                 if (publicIds != null) {
-                    for (Object publicIdsEntryObj : publicIds) {
-                        JSONObject publicIdsEntry = (JSONObject) publicIdsEntryObj;
-                        String identifier = publicIdsEntry.optString(IDENTIFIER_FIELD, "");
+                    for (JsonNode publicIdsEntryObj : publicIds) {
+                        ObjectNode publicIdsEntry = (ObjectNode) publicIdsEntryObj;
+                        String identifier = RdapJson.optString(publicIdsEntry, IDENTIFIER_FIELD, "");
                         for (String excludedId : EXCLUDED_REGISTRAR_IDS) {
                             if (identifier.equals(excludedId)) {
                                 isExcluded = true;

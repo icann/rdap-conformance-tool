@@ -6,7 +6,8 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.node.ObjectNode;
 
 public abstract class RegistrarEntityPublicIdsValidation extends ProfileJsonValidation {
 
@@ -49,7 +50,7 @@ public abstract class RegistrarEntityPublicIdsValidation extends ProfileJsonVali
   protected boolean checkEntity(String entityJsonPointer) {
     boolean isValid = true;
 
-    JSONObject entity = (JSONObject) jsonObject.query(entityJsonPointer);
+    ObjectNode entity = (ObjectNode) RdapJson.query(json, entityJsonPointer);
     Set<String> publicIdsJsonPointers = getPointerFromJPath(entity, "$.publicIds[*]");
     if (publicIdsJsonPointers.isEmpty()) {
       RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
@@ -66,9 +67,9 @@ public abstract class RegistrarEntityPublicIdsValidation extends ProfileJsonVali
     return isValid;
   }
 
-  protected boolean checkPublicId(JSONObject entity, String publicIdJsonPointer) {
-    JSONObject publicId = (JSONObject) jsonObject.query(publicIdJsonPointer);
-    String identifier = publicId.optString("identifier", "");
+  protected boolean checkPublicId(ObjectNode entity, String publicIdJsonPointer) {
+    ObjectNode publicId = (ObjectNode) RdapJson.query(json, publicIdJsonPointer);
+    String identifier = RdapJson.optString(publicId, "identifier", "");
     if (!isPositiveInteger(identifier)) {
       RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
           .code(code - 1)  // CalculatedCode: -23301 (TigValidation6Dot1)

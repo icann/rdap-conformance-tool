@@ -6,8 +6,10 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidatio
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 public final class TigValidation3Dot2 extends ProfileJsonValidation {
 
@@ -51,18 +53,18 @@ public final class TigValidation3Dot2 extends ProfileJsonValidation {
     }
 
     boolean isValid = false;
-    JSONArray links = jsonObject.optJSONArray(LINKS_FIELD);
+    ArrayNode links = RdapJson.optArray(json, LINKS_FIELD);
     if (links != null) {
-      for (Object link : links) {
-        JSONObject l = (JSONObject) link;
-        if (l.optString(REL_FIELD).equals(REL_RELATED) && l.optString(HREF_FIELD, null) != null) {
+      for (JsonNode link : links) {
+        ObjectNode l = (ObjectNode) link;
+        if (RdapJson.optString(l, REL_FIELD).equals(REL_RELATED) && RdapJson.optString(l, HREF_FIELD, null) != null) {
           isValid = true;
         }
       }
     }
 
     if (!isValid) {
-      String linksStr = links == null ? "" : links.toString();
+      String linksStr = links == null ? "" : RdapJson.toLegacyString(links);
       RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
           .code(-23200)
           .value(linksStr)
@@ -75,15 +77,15 @@ public final class TigValidation3Dot2 extends ProfileJsonValidation {
 
   public boolean isExcludedRegistrarId() {
     boolean isExcluded = false;
-    JSONArray entities = jsonObject.optJSONArray(ENTITIES_FIELD);
+    ArrayNode entities = RdapJson.optArray(json, ENTITIES_FIELD);
     if (entities != null) {
-      for (Object entitiesEntryObj : entities) {
-        JSONObject entitiesEntry = (JSONObject) entitiesEntryObj;
-        JSONArray publicIds = entitiesEntry.optJSONArray(PUBLIC_IDS_FIELD);
+      for (JsonNode entitiesEntryObj : entities) {
+        ObjectNode entitiesEntry = (ObjectNode) entitiesEntryObj;
+        ArrayNode publicIds = RdapJson.optArray(entitiesEntry, PUBLIC_IDS_FIELD);
         if (publicIds != null) {
-          for (Object publicIdsEntryObj : publicIds) {
-            JSONObject publicIdsEntry = (JSONObject) publicIdsEntryObj;
-            String identifier = publicIdsEntry.optString(IDENTIFIER_FIELD, "");
+          for (JsonNode publicIdsEntryObj : publicIds) {
+            ObjectNode publicIdsEntry = (ObjectNode) publicIdsEntryObj;
+            String identifier = RdapJson.optString(publicIdsEntry, IDENTIFIER_FIELD, "");
             for (String excludedId : EXCLUDED_REGISTRAR_IDS) {
               if (identifier.equals(excludedId)) {
                 isExcluded = true;

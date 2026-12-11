@@ -111,4 +111,43 @@ public class RdapJsonTest {
       }
     }
   }
+
+  @Test
+  public void legacyAccessors_MatchOrgJsonSemantics() {
+    JsonNode o = RdapJson.parse("{\"s\":\"x\",\"n\":1.50,\"z\":null,\"a\":[1,null,\"b\"],\"o\":{\"k\":true}}");
+    assertThat(RdapJson.isNull(o, "z")).isTrue();
+    assertThat(RdapJson.isNull(o, "missing")).isTrue();
+    assertThat(RdapJson.isNull(null, "s")).isTrue();
+    assertThat(RdapJson.isNull(o, "s")).isFalse();
+    assertThat(RdapJson.optString(o, "s")).isEqualTo("x");
+    assertThat(RdapJson.optString(o, "n")).isEqualTo("1.50");
+    assertThat(RdapJson.optString(o, "z")).isEmpty();
+    assertThat(RdapJson.optString(o, "missing", "d")).isEqualTo("d");
+    assertThat(RdapJson.optString(o, "o")).isEqualTo("{\"k\":true}");
+    assertThat(RdapJson.getString(o, "s")).isEqualTo("x");
+    assertThatThrownBy(() -> RdapJson.getString(o, "n"))
+        .isInstanceOf(RdapJsonException.class).hasMessage("JSONObject[\"n\"] is not a string.");
+    assertThatThrownBy(() -> RdapJson.getString(o, "missing"))
+        .isInstanceOf(RdapJsonException.class).hasMessage("JSONObject[\"missing\"] not found.");
+    assertThatThrownBy(() -> RdapJson.get(o, null)).isInstanceOf(RdapJsonException.class);
+    assertThat(RdapJson.get(o, "z").isNull()).isTrue();
+    assertThat(RdapJson.getArray(o, "a").size()).isEqualTo(3);
+    assertThatThrownBy(() -> RdapJson.getArray(o, "o")).hasMessage("JSONObject[\"o\"] is not a JSONArray.");
+    assertThat(RdapJson.getObject(o, "o").has("k")).isTrue();
+    assertThatThrownBy(() -> RdapJson.getObject(o, "a")).hasMessage("JSONObject[\"a\"] is not a JSONObject.");
+    assertThat(RdapJson.optArray(o, "a")).isNotNull();
+    assertThat(RdapJson.optArray(o, "o")).isNull();
+    assertThat(RdapJson.optArray(null, "a")).isNull();
+    assertThat(RdapJson.optObject(o, "o")).isNotNull();
+    assertThat(RdapJson.optObject(o, "s")).isNull();
+    assertThat(RdapJson.optObject(null, "o")).isNull();
+    Object plain = RdapJson.toJava(o);
+    assertThat(plain).isInstanceOf(java.util.HashMap.class);
+    Map<?, ?> map = (Map<?, ?>) plain;
+    assertThat(map.get("s")).isEqualTo("x");
+    assertThat(map.get("z")).isNull();
+    assertThat(map.get("a")).isEqualTo(java.util.Arrays.asList(1, null, "b"));
+    assertThat(map.get("o")).isEqualTo(Map.of("k", true));
+    assertThat(RdapJson.toJava(null)).isNull();
+  }
 }

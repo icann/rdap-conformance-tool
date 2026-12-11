@@ -1,6 +1,5 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
@@ -21,7 +20,6 @@ public final class ResponseValidation1Dot2Dot2 extends ProfileJsonValidation {
    */
   public static final String WORD_MATCHED_REGEX="<(?i).*" + WORD_MATCHED + ".*>";
   private static final Pattern WORD_MATCHED_PATTERN = Pattern.compile(WORD_MATCHED_REGEX);
-  private static final ObjectMapper mapper = org.icann.rdapconformance.validator.workflow.JsonMapperUtil.getSharedMapper();
   private final String rdapResponse;
   private final QueryContext queryContext;
 

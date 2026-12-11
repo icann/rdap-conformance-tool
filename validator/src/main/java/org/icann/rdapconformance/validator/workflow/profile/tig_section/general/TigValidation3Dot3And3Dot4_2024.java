@@ -8,8 +8,10 @@ import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfigurat
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 public class TigValidation3Dot3And3Dot4_2024 extends ProfileJsonValidation {
     private final RDAPValidatorConfiguration config;
@@ -35,32 +37,32 @@ public class TigValidation3Dot3And3Dot4_2024 extends ProfileJsonValidation {
         Set<String> linksInTopMostNotices = getPointerFromJPath("$.notices[*].links");
 
         for (String jsonPointer : linksInTopMostNotices) {
-            JSONArray links = (JSONArray) jsonObject.query(jsonPointer);
+            ArrayNode links = (ArrayNode) RdapJson.query(json, jsonPointer);
 
-            for (Object link : links) {
-                JSONObject l = (JSONObject) link;
+            for (JsonNode link : links) {
+                ObjectNode l = (ObjectNode) link;
 
-                if (l.optString("rel").equals("terms-of-service")) {
+                if (RdapJson.optString(l, "rel").equals("terms-of-service")) {
                     is61200Valid = true;
 
-                    if (!l.optString("href").startsWith(HTTP)) {
+                    if (!RdapJson.optString(l, "href").startsWith(HTTP)) {
                         is61201Valid = false;
 
                         RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
                             .code(-61201)
-                            .value(l.toString())
+                            .value(RdapJson.toLegacyString(l))
                             .message("This link must have an href.");
 
                         results.add(builder.build(queryContext));
                     }
 
 
-                    if (!l.optString("value").equals(this.config.getUri().toString())) {
+                    if (!RdapJson.optString(l, "value").equals(this.config.getUri().toString())) {
                         is61202Valid = false;
 
                         RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
                             .code(-61202)
-                            .value(l.toString())
+                            .value(RdapJson.toLegacyString(l))
                             .message("This link must have a value that is the same as the queried URI.");
 
                         results.add(builder.build(queryContext));
@@ -72,7 +74,7 @@ public class TigValidation3Dot3And3Dot4_2024 extends ProfileJsonValidation {
         if (!is61200Valid) {
             RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
                 .code(-61200)
-                .value(jsonObject.toString())
+                .value(RdapJson.toLegacyString(json))
                 .message("The response must have one notice to the terms of service.");
 
             results.add(builder.build(queryContext));

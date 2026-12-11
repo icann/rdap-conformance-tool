@@ -8,7 +8,8 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidatio
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.node.ArrayNode;
 
 public abstract class NameserverStatusValidation extends ProfileJsonValidation {
 
@@ -26,11 +27,16 @@ public abstract class NameserverStatusValidation extends ProfileJsonValidation {
 
   public boolean validateStatus(String statusJsonPointer) {
     Set<String> status = new HashSet<>();
-    JSONArray statusJson = (JSONArray) jsonObject.query(statusJsonPointer);
+    ArrayNode statusJson = (ArrayNode) RdapJson.query(json, statusJsonPointer);
     if (null == statusJson) {
       return true;
     }
-    statusJson.forEach(s -> status.add((String) s));
+    statusJson.forEach(s -> {
+      if (!s.isString()) {
+        throw new ClassCastException("JSON value is not a String");
+      }
+      status.add(s.asString());
+    });
 
     status.remove("associated");
     if ((status.contains("active") && status.size() > 1) ||
