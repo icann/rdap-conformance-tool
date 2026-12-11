@@ -3,8 +3,8 @@ package org.icann.rdapconformance.validator.workflow.profile.rdap_response.gener
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Validates that the "redacted" JSON member, if present, is an array of JSON objects.
@@ -30,29 +30,29 @@ public class ResponseValidation1Dot2_3_2024 extends ProfileJsonValidation {
     @Override
     protected boolean doValidate() {
         // Only validate if "redacted" is present in the topmost object
-        if (!jsonObject.has("redacted")) {
+        if (!json.has("redacted")) {
             return true;
         }
 
-        Object redacted = jsonObject.get("redacted");
+        JsonNode redactedArray = json.get("redacted");
 
         // Must be a JSONArray
-        if (!(redacted instanceof JSONArray redactedArray)) {
+        if (!redactedArray.isArray()) {
             results.add(RDAPValidationResult.builder()
                     .code(CODE)
-                    .value(redacted.toString())
+                    .value(RdapJson.valueToString(redactedArray))
                     .message(MESSAGE)
                     .build(queryContext));
             return false;
         }
 
         // Each element of the array must be a JSONObject
-        for (int i = 0; i < redactedArray.length(); i++) {
-            Object element = redactedArray.get(i);
-            if (!(element instanceof JSONObject)) {
+        for (int i = 0; i < redactedArray.size(); i++) {
+            JsonNode element = redactedArray.get(i);
+            if (!element.isObject()) {
                 results.add(RDAPValidationResult.builder()
                         .code(CODE)
-                        .value(redactedArray.toString())
+                        .value(RdapJson.toLegacyString(redactedArray))
                         .message(MESSAGE)
                         .build(queryContext));
                 return false;

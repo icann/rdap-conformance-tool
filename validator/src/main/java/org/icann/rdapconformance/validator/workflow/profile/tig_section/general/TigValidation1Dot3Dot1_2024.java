@@ -3,8 +3,8 @@ package org.icann.rdapconformance.validator.workflow.profile.tig_section.general
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.node.ArrayNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,15 +31,15 @@ public class TigValidation1Dot3Dot1_2024 extends ProfileJsonValidation {
 
     @Override
     protected boolean doValidate() {
-        JSONArray rdapConformance = jsonObject.optJSONArray("rdapConformance");
+        ArrayNode rdapConformance = RdapJson.optArray(json, "rdapConformance");
 
         if (rdapConformance == null) {
             logger.info("The rdapConformance array is missing or null, skipping -61001 check.");
             return true;
         }
 
-        for (int i = 0; i < rdapConformance.length(); i++) {
-            if (FORBIDDEN_VALUE.equals(rdapConformance.optString(i))) {
+        for (int i = 0; i < rdapConformance.size(); i++) {
+            if (FORBIDDEN_VALUE.equals(RdapJson.valueToString(rdapConformance.get(i)))) {
                 results.add(RDAPValidationResult.builder()
                         .code(-61001)
                         .value(getResultValue(JSON_POINTER))

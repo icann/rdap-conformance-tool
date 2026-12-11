@@ -5,8 +5,11 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -68,7 +71,7 @@ public final class ResponseValidation2Dot7Dot6Dot2_2024 extends ProfileJsonValid
  }
 
  private RedactedHandleObjectToValidate validateNotRedactedArrayForTelVoice() {
-     JSONObject redactedTechPhone = findRedactedTechPhone();
+     ObjectNode redactedTechPhone = findRedactedTechPhone();
 
      if(Objects.nonNull(redactedTechPhone)) {
              results.add(RDAPValidationResult.builder()
@@ -84,7 +87,7 @@ public final class ResponseValidation2Dot7Dot6Dot2_2024 extends ProfileJsonValid
  }
 
     private RedactedHandleObjectToValidate validateRedactedArrayForEmptyTelVoice() {
-        JSONObject redactedTechPhone = findRedactedTechPhone();
+        ObjectNode redactedTechPhone = findRedactedTechPhone();
 
         if(Objects.isNull(redactedTechPhone)) {
          results.add(RDAPValidationResult.builder()
@@ -99,14 +102,16 @@ public final class ResponseValidation2Dot7Dot6Dot2_2024 extends ProfileJsonValid
      return new RedactedHandleObjectToValidate(redactedTechPhone, true);
  }
 
-    private JSONObject findRedactedTechPhone() {
-        JSONObject redactedTechPhone = null;
+    private ObjectNode findRedactedTechPhone() {
+        ObjectNode redactedTechPhone = null;
         redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
         for (String redactedJsonPointer : redactedPointersValue) {
-            JSONObject redacted = (JSONObject) jsonObject.query(redactedJsonPointer);
+            ObjectNode redacted = (ObjectNode) RdapJson.query(json, redactedJsonPointer);
             try {
-                JSONObject name = (JSONObject) redacted.get("name");
-                if (name != null && name.get("type") instanceof String redactedName) {
+                ObjectNode name = (ObjectNode) RdapJson.get(redacted, "name");
+                JsonNode type = RdapJson.get(name, "type");
+                if (type.isString()) {
+                    String redactedName = type.asString();
                     if (redactedName.trim().equalsIgnoreCase(TECH_PHONE_TYPE)) {
                         redactedTechPhone = redacted;
                         break;
@@ -120,13 +125,14 @@ public final class ResponseValidation2Dot7Dot6Dot2_2024 extends ProfileJsonValid
     }
 
  private boolean validateRedactedProperties(RedactedHandleObjectToValidate redactedHandleObject) {
-    Object pathLangValue;
+    JsonNode pathLangValue;
 
     // If the pathLang property is either absent or is present as a JSON string of “jsonpath” verify prePath
     try {
       logger.debug("Extracting pathLang...");
-      pathLangValue = redactedHandleObject.registryRedacted().get("pathLang");
-      if(pathLangValue instanceof String pathLang) {
+      pathLangValue = RdapJson.get(redactedHandleObject.registryRedacted(), "pathLang");
+      if(pathLangValue.isString()) {
+        String pathLang = pathLangValue.asString();
         if (pathLang.trim().equalsIgnoreCase("jsonpath")) {
           return validatePrePathBasedOnPathLang(redactedHandleObject.registryRedacted());
         } else {
@@ -152,11 +158,12 @@ public final class ResponseValidation2Dot7Dot6Dot2_2024 extends ProfileJsonValid
  }
 
  // Verify that the prePath property is either absent or is present with a valid JSONPath expression.
- private boolean validatePrePathBasedOnPathLang(JSONObject registryRedacted) {
+ private boolean validatePrePathBasedOnPathLang(ObjectNode registryRedacted) {
     try {
-      var prePathValue = registryRedacted.get("prePath");
+      var prePathValue = RdapJson.get(registryRedacted, "prePath");
       logger.debug("pathPath property is found, so verify value");
-      if(prePathValue instanceof String prePath) {
+      if(prePathValue.isString()) {
+        String prePath = prePathValue.asString();
         try {
             var prePathPointer = getPointerFromJPath(prePath);
             logger.debug("prePath pointer with size {}", prePathPointer.size());
@@ -188,9 +195,10 @@ public final class ResponseValidation2Dot7Dot6Dot2_2024 extends ProfileJsonValid
   // Verify that the method property is either absent or is present as is a JSON string of “removal”.
  private boolean validateMethodProperty(RedactedHandleObjectToValidate redactedHandleObject) {
       try {
-        var methodValue = redactedHandleObject.registryRedacted().get("method");
+        var methodValue = RdapJson.get(redactedHandleObject.registryRedacted(), "method");
         logger.debug("method property is found, so verify value");
-        if(methodValue instanceof String method) {
+        if(methodValue.isString()) {
+          String method = methodValue.asString();
           if(!method.trim().equalsIgnoreCase("removal")) {
             results.add(RDAPValidationResult.builder()
                     .code(-65103)
@@ -222,19 +230,22 @@ public final class ResponseValidation2Dot7Dot6Dot2_2024 extends ProfileJsonValid
 
             // Check each technical entity for voice tel properties
             for (String entityPointer : technicalEntities) {
-                JSONObject entity = (JSONObject) jsonObject.query(entityPointer);
-                JSONArray vcardArray = entity.optJSONArray(VCARD_ARRAY);
+                ObjectNode entity = (ObjectNode) RdapJson.query(json, entityPointer);
+                ArrayNode vcardArray = RdapJson.optArray(entity, VCARD_ARRAY);
 
-                if (vcardArray != null && vcardArray.length() > CommonUtils.ONE) {
-                    JSONArray vcardProperties = vcardArray.getJSONArray(CommonUtils.ONE);
+                if (vcardArray != null && vcardArray.size() > CommonUtils.ONE) {
+                    ArrayNode vcardProperties = arrayAt(vcardArray, CommonUtils.ONE);
 
                     // Iterate through vcard properties to find tel properties
-                    for (int i = CommonUtils.ZERO; i < vcardProperties.length(); i++) {
+                    for (int i = CommonUtils.ZERO; i < vcardProperties.size(); i++) {
                         try {
-                            JSONArray property = vcardProperties.getJSONArray(i);
-                            if (property.length() >= 2 && TEL_PROPERTY.equals(property.getString(CommonUtils.ZERO))) {
-                                JSONObject params = property.getJSONObject(CommonUtils.ONE);
-                                Object type = params.opt("type");
+                            ArrayNode property = arrayAt(vcardProperties, i);
+                            if (property.size() >= 2 && TEL_PROPERTY.equals(stringAt(property, CommonUtils.ZERO))) {
+                                JsonNode params = property.get(CommonUtils.ONE);
+                                if (!params.isObject()) {
+                                    throw new RdapJsonException("JSONArray[" + CommonUtils.ONE + "] is not a JSONObject.");
+                                }
+                                JsonNode type = params.get("type");
 
                                 if (hasVoiceType(type)) {
                                     return true;
@@ -259,18 +270,18 @@ public final class ResponseValidation2Dot7Dot6Dot2_2024 extends ProfileJsonValid
     /**
      * Check if a type value contains "voice", handling both string and array cases.
      */
-    private boolean hasVoiceType(Object type) {
+    private boolean hasVoiceType(JsonNode type) {
         if (type == null) {
             return false;
         }
 
-        if (type instanceof String) {
-            return VOICE_TYPE.equals(type);
-        } else if (type instanceof JSONArray) {
-            JSONArray typeArray = (JSONArray) type;
-            for (int i = CommonUtils.ZERO; i < typeArray.length(); i++) {
+        if (type.isString()) {
+            return VOICE_TYPE.equals(type.asString());
+        } else if (type.isArray()) {
+            ArrayNode typeArray = (ArrayNode) type;
+            for (int i = CommonUtils.ZERO; i < typeArray.size(); i++) {
                 try {
-                    if (VOICE_TYPE.equals(typeArray.getString(i))) {
+                    if (VOICE_TYPE.equals(stringAt(typeArray, i))) {
                         return true;
                     }
                 } catch (Exception e) {
@@ -282,5 +293,26 @@ public final class ResponseValidation2Dot7Dot6Dot2_2024 extends ProfileJsonValid
 
         return false;
     }
-}
 
+    /**
+     * {@code JSONArray#getJSONArray(index)}: fails unless the value is a JSON array.
+     */
+    private static ArrayNode arrayAt(ArrayNode array, int index) {
+        JsonNode value = array.get(index);
+        if (value == null || !value.isArray()) {
+            throw new RdapJsonException("JSONArray[" + index + "] is not a JSONArray.");
+        }
+        return (ArrayNode) value;
+    }
+
+    /**
+     * {@code JSONArray#getString(index)}: fails unless the value is a JSON string.
+     */
+    private static String stringAt(ArrayNode array, int index) {
+        JsonNode value = array.get(index);
+        if (value == null || !value.isString()) {
+            throw new RdapJsonException("JSONArray[" + index + "] is not a String.");
+        }
+        return value.asString();
+    }
+}

@@ -9,7 +9,10 @@ import org.icann.rdapconformance.validator.workflow.rdap.RDAPDatasetService;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.RegistrarId;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 public final class TigValidation1Dot12Dot1 extends ProfileJsonValidation {
 
@@ -40,14 +43,14 @@ public final class TigValidation1Dot12Dot1 extends ProfileJsonValidation {
     Set<String> publicIdsPaths = getPointerFromJPath(
             "$.entities[?(@.roles contains 'registrar')]..publicIds.*");
     for (String jsonPointer : publicIdsPaths) {
-      if (!checkPublicId(jsonPointer, (JSONObject) jsonObject.query(jsonPointer))) {
+      if (!checkPublicId(jsonPointer, (ObjectNode) RdapJson.query(json, jsonPointer))) {
         return false;
       }
     }
     return true;
   }
 
-  private boolean checkPublicId(String jsonPointer, JSONObject publicId) {
+  private boolean checkPublicId(String jsonPointer, ObjectNode publicId) {
       if (!publicId.has("identifier")) {
         RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
             .code(-26100)
@@ -59,7 +62,7 @@ public final class TigValidation1Dot12Dot1 extends ProfileJsonValidation {
         results.add(builder.build(queryContext));
         return false;
       } else {
-        int identifier = publicId.getInt("identifier");
+        int identifier = getInt(publicId, "identifier");
         RegistrarId registrarId = datasetService.get(RegistrarId.class);
         if (!registrarId.containsId(identifier)) {
           RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
@@ -121,9 +124,9 @@ public final class TigValidation1Dot12Dot1 extends ProfileJsonValidation {
             "$.links[?(@.rel contains 'related')]");
 
     for (String linkPointer : relatedLinkPointers) {
-      Object hrefObj = jsonObject.query(linkPointer + "/href");
+      JsonNode hrefObj = RdapJson.query(json, linkPointer + "/href");
       if (hrefObj != null
-              && isValidReferralHref(hrefObj.toString(), expectedPrefix, baseAlreadyHasRdapSegment)) {
+              && isValidReferralHref(RdapJson.valueToString(hrefObj), expectedPrefix, baseAlreadyHasRdapSegment)) {
         return true;
       }
     }
@@ -131,8 +134,8 @@ public final class TigValidation1Dot12Dot1 extends ProfileJsonValidation {
     // No valid referral link found
     String foundHref = relatedLinkPointers.stream()
             .map(p -> {
-              Object o = jsonObject.query(p + "/href");
-              return o != null ? o.toString() : "";
+              JsonNode o = RdapJson.query(json, p + "/href");
+              return o != null ? RdapJson.valueToString(o) : "";
             })
             .findFirst()
             .orElse("");
@@ -187,6 +190,22 @@ public final class TigValidation1Dot12Dot1 extends ProfileJsonValidation {
       }
     }
     return s;
+  }
+
+  /**
+   * {@code JSONObject#getInt(key)}: numbers are truncated to int, strings are parsed, anything
+   * else fails.
+   */
+  private static int getInt(JsonNode object, String key) {
+    JsonNode value = RdapJson.get(object, key);
+    if (value.isNumber()) {
+      return value.numberValue().intValue();
+    }
+    try {
+      return Integer.parseInt(RdapJson.valueToString(value));
+    } catch (NumberFormatException e) {
+      throw new RdapJsonException("JSONObject[" + RdapJson.quote(key) + "] is not a int.", e);
+    }
   }
 
   @Override
