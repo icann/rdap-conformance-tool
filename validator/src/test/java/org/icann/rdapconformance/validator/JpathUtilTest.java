@@ -37,6 +37,20 @@ public class JpathUtilTest {
     }
     
     @Test
+    public void testOutOfRangeArrayIndex_DoesNotMatch() {
+        String json = "{\"a\":[1,2],\"e\":[{\"roles\":[\"registrant\"],\"v\":[],\"handle\":\"h\"}]}";
+
+        assertThat(jpathUtil.getPointerFromJPath(json, "$.a[5]")).isEmpty();
+        assertThat(jpathUtil.getPointerFromJPath(json, "$.a[-5]")).isEmpty();
+        // Intentionally preserved: the original json-smart provider also returns "#/a/-1"
+        // (RFC 6901 has no negative indexes); changing it would alter RDAP result values.
+        assertThat(jpathUtil.getPointerFromJPath(json, "$.a[-1]")).containsExactly("#/a/-1");
+        assertThat(jpathUtil.getPointerFromJPath(json, "$.e[?(@.roles[99999])].handle")).isEmpty();
+        assertThat(jpathUtil.getPointerFromJPath(json, "$.e[?(@.roles contains 'registrant')].v[1]"))
+            .isEmpty();
+    }
+
+    @Test
     public void testExists_JSONObject_ExistingPath() {
         boolean exists = jpathUtil.exists(testJsonObject, "$.name");
         
