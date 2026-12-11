@@ -33,8 +33,10 @@
         <slf4j-api.version>2.0.13</slf4j-api.version>
         <ipaddress.version>5.5.1</ipaddress.version>
         <icu4j.version>69.1</icu4j.version>
-        <json-path.version>2.9.0</json-path.version>
-        <json-smart.version>2.5.2</json-smart.version>
+        <jackson3.version>3.3.0</jackson3.version>
+        <json-schema-validator.version>3.0.9</json-schema-validator.version>
+        <json-path.version>3.0.0</json-path.version>
+        <json-smart.version>2.6.0</json-smart.version>
         <dnsjava.version>3.6.3</dnsjava.version>
         <commons-text.version>1.10.0</commons-text.version>
         <junit-jupiter.version>5.11.4</junit-jupiter.version>
@@ -72,6 +74,20 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Jackson 3 (tools.jackson) is the target JSON stack (RCT-593). Imported first so that
+                 its jackson-annotations (2.x line, shared by Jackson 2 and 3) version wins. -->
+            <dependency>
+                <groupId>tools.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>${jackson3.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.networknt</groupId>
+                <artifactId>json-schema-validator</artifactId>
+                <version>${json-schema-validator.version}</version>
+            </dependency>
             <dependency>
                 <groupId>com.fasterxml.jackson</groupId>
                 <artifactId>jackson-bom</artifactId>
