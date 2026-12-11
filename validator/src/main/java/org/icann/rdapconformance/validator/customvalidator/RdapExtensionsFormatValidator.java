@@ -1,7 +1,7 @@
 package org.icann.rdapconformance.validator.customvalidator;
 
 import java.util.Optional;
-import org.everit.json.schema.FormatValidator;
+import org.icann.rdapconformance.validator.jsonschema.FormatValidator;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.RDAPExtensions;
 
 public class RdapExtensionsFormatValidator implements FormatValidator {

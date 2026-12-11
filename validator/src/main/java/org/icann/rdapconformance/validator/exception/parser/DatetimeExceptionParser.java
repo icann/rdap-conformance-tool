@@ -1,19 +1,20 @@
 package org.icann.rdapconformance.validator.exception.parser;
 
-import org.everit.json.schema.Schema;
-import org.everit.json.schema.StringSchema;
-import org.everit.json.schema.ValidationException;
-import org.everit.json.schema.internal.DateTimeFormatValidator;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.StringSchema;
+import org.icann.rdapconformance.validator.jsonschema.ValidationException;
+import org.icann.rdapconformance.validator.jsonschema.format.DateTimeFormatValidator;
 import org.icann.rdapconformance.validator.exception.ValidationExceptionNode;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 public class DatetimeExceptionParser extends StringFormatExceptionParser<DateTimeFormatValidator> {
 
 
   protected DatetimeExceptionParser(ValidationExceptionNode e, Schema schema,
-      JSONObject jsonObject,
+      JsonNode jsonObject,
       RDAPValidatorResults results,
       org.icann.rdapconformance.validator.QueryContext queryContext) {
     super(e, schema, jsonObject, results, DateTimeFormatValidator.class, queryContext);
@@ -23,7 +24,7 @@ public class DatetimeExceptionParser extends StringFormatExceptionParser<DateTim
   protected void doParse() {
     RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
         .code(parseErrorCode(e::getErrorCodeFromViolatedSchema))
-        .value(e.getPointerToViolation() + ":" + jsonObject.query(e.getPointerToViolation()))
+        .value(e.getPointerToViolation() + ":" + RdapJson.valueToString(RdapJson.query(jsonObject, e.getPointerToViolation())))
         .message(
             "The JSON value shall be a syntactically valid time and date according to RFC3339.");
 

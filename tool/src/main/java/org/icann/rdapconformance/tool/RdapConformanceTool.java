@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.concurrent.Callable;
 
 import org.apache.commons.lang3.SystemUtils;
-import org.everit.json.schema.internal.IPV4Validator;
-import org.everit.json.schema.internal.IPV6Validator;
+import org.icann.rdapconformance.validator.jsonschema.format.IPV4Validator;
+import org.icann.rdapconformance.validator.jsonschema.format.IPV6Validator;
 import org.icann.rdapconformance.validator.CommonUtils;
 import org.icann.rdapconformance.validator.DNSCacheResolver;
 import org.icann.rdapconformance.validator.DomainLabelUtils;

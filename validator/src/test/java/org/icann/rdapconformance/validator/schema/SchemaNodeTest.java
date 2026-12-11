@@ -51,7 +51,10 @@ public class SchemaNodeTest {
   public void testFindAssociatedSchema() {
     String jsonPointer = "#/anArray/0/aSubField";
     Optional<SchemaNode> childSchemaNode = schemaNode.findAssociatedSchema(jsonPointer);
-    assertThat(childSchemaNode.get().schema.toString()).isEqualTo("{\"type\":\"string\",\"id\":\"aSubFieldSchemaId\"}");
+    assertThat(org.icann.rdapconformance.validator.json.RdapJson.parse(
+        childSchemaNode.get().schema.toString())).isEqualTo(
+        org.icann.rdapconformance.validator.json.RdapJson.parse(
+            "{\"type\":\"string\",\"id\":\"aSubFieldSchemaId\"}"));
   }
 
   @Test

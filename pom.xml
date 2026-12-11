@@ -37,6 +37,7 @@
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
         <json-path.version>3.0.0</json-path.version>
         <json-smart.version>2.6.0</json-smart.version>
+        <commons-validator.version>1.6</commons-validator.version>
         <dnsjava.version>3.6.3</dnsjava.version>
         <commons-text.version>1.10.0</commons-text.version>
         <junit-jupiter.version>5.11.4</junit-jupiter.version>
@@ -87,6 +88,11 @@
                 <groupId>com.networknt</groupId>
                 <artifactId>json-schema-validator</artifactId>
                 <version>${json-schema-validator.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>commons-validator</groupId>
+                <artifactId>commons-validator</artifactId>
+                <version>${commons-validator.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.fasterxml.jackson</groupId>

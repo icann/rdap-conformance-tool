@@ -5,7 +5,7 @@ import com.ibm.icu.text.IDNA.Error;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
-import org.everit.json.schema.FormatValidator;
+import org.icann.rdapconformance.validator.jsonschema.FormatValidator;
 
 public class IdnHostNameFormatValidator implements FormatValidator {
 

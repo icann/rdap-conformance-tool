@@ -5,14 +5,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
-import org.everit.json.schema.Schema;
-import org.everit.json.schema.ValidationException;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.ValidationException;
 import org.icann.rdapconformance.validator.exception.ValidationExceptionNode;
 import org.icann.rdapconformance.validator.schema.SchemaNode;
 import org.icann.rdapconformance.validator.schema.ValidationNode;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,18 +22,16 @@ public abstract class ExceptionParser {
   private static final Logger logger = LoggerFactory.getLogger(ExceptionParser.class);
   protected final ValidationExceptionNode e;
   protected final Schema schema;
-  protected final JSONObject schemaObject;
-  protected final JSONObject jsonObject;
+  protected final JsonNode jsonObject;
   protected final RDAPValidatorResults results;
   protected final org.icann.rdapconformance.validator.QueryContext queryContext;
   public final static int UNKNOWN_ERROR_CODE = -999;
 
 
   protected ExceptionParser(ValidationExceptionNode e, Schema schema,
-      JSONObject jsonObject, RDAPValidatorResults results, org.icann.rdapconformance.validator.QueryContext queryContext) {
+      JsonNode jsonObject, RDAPValidatorResults results, org.icann.rdapconformance.validator.QueryContext queryContext) {
     this.e = e;
     this.schema = schema;
-    this.schemaObject = new JSONObject(schema.toString());
     this.jsonObject = jsonObject;
     this.results = results;
     this.queryContext = queryContext;
@@ -42,7 +41,7 @@ public abstract class ExceptionParser {
   public static List<ExceptionParser> createParsers(
       ValidationException e,
       Schema schema,
-      JSONObject object, RDAPValidatorResults results, org.icann.rdapconformance.validator.QueryContext queryContext) {
+      JsonNode object, RDAPValidatorResults results, org.icann.rdapconformance.validator.QueryContext queryContext) {
     List<ExceptionParser> parsers = new ArrayList<>();
 
     ValidationExceptionNode rootException = new ValidationExceptionNode(null, e);
@@ -100,7 +99,7 @@ public abstract class ExceptionParser {
   }
 
 
-  public static void validateGroupTest(String jsonPointer, JSONObject jsonObject,
+  public static void validateGroupTest(String jsonPointer, JsonNode jsonObject,
       RDAPValidatorResults results, Schema schema, org.icann.rdapconformance.validator.QueryContext queryContext) {
     SchemaNode tree = SchemaNode.create(null, schema);
     Set<ValidationNode> validationNodes = tree.findValidationNodes(jsonPointer,
@@ -110,7 +109,7 @@ public abstract class ExceptionParser {
       if (validationNode.hasParentValidationCode()) {
         RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
             .code(parseErrorCode(validationNode::getParentValidationCode))
-            .value(jsonPointer + ":" + jsonObject.query(jsonPointer))
+            .value(jsonPointer + ":" + RdapJson.valueToString(RdapJson.query(jsonObject, jsonPointer)))
             .message(MessageFormat.format("The value for the JSON name value does not pass {0} "
                 + "validation [{1}].", jsonPointer, validationNode.getValidationKey()));
 

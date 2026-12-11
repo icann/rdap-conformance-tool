@@ -7,7 +7,7 @@ import java.net.URISyntaxException;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
-import org.everit.json.schema.FormatValidator;
+import org.icann.rdapconformance.validator.jsonschema.FormatValidator;
 import org.icann.rdapconformance.validator.SchemaValidator;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.slf4j.Logger;

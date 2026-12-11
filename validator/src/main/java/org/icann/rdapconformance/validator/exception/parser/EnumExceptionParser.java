@@ -2,12 +2,13 @@ package org.icann.rdapconformance.validator.exception.parser;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.everit.json.schema.EnumSchema;
-import org.everit.json.schema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.EnumSchema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
 import org.icann.rdapconformance.validator.exception.ValidationExceptionNode;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 public class EnumExceptionParser extends ExceptionParser {
 
@@ -15,7 +16,7 @@ public class EnumExceptionParser extends ExceptionParser {
   private final Matcher matcher;
 
   protected EnumExceptionParser(ValidationExceptionNode e,
-      Schema schema, JSONObject jsonObject,
+      Schema schema, JsonNode jsonObject,
       RDAPValidatorResults results,
       org.icann.rdapconformance.validator.QueryContext queryContext) {
     super(e, schema, jsonObject, results, queryContext);
@@ -36,8 +37,7 @@ public class EnumExceptionParser extends ExceptionParser {
     }
     RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
         .code(parseErrorCode(e::getErrorCodeFromViolatedSchema))
-        .value(e.getPointerToViolation() + ":" + jsonObject.query(e.getPointerToViolation())
-            .toString())
+        .value(e.getPointerToViolation() + ":" + RdapJson.valueToString(java.util.Objects.requireNonNull(RdapJson.query(jsonObject, e.getPointerToViolation()))))
         .message(e.getMessage("The JSON string is not included as a Value with " + schemaLocation
             + " dataset (" + enumSchema.getPossibleValuesAsList() + ")."));
 

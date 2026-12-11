@@ -1,10 +1,11 @@
 package org.icann.rdapconformance.validator.exception.parser;
 
-import org.everit.json.schema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
 import org.icann.rdapconformance.validator.customvalidator.HostNameInUriFormatValidator;
 import org.icann.rdapconformance.validator.exception.ValidationExceptionNode;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 public class HostNameInUriExceptionParser extends StringFormatExceptionParser<HostNameInUriFormatValidator> {
 
@@ -12,7 +13,7 @@ public class HostNameInUriExceptionParser extends StringFormatExceptionParser<Ho
 
 
   protected HostNameInUriExceptionParser(ValidationExceptionNode e, Schema schema,
-      JSONObject jsonObject,
+      JsonNode jsonObject,
       RDAPValidatorResults results,
       org.icann.rdapconformance.validator.QueryContext queryContext) {
     super(e, schema, jsonObject, results, HostNameInUriFormatValidator.class, queryContext);

@@ -1,7 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain.entities;
 
 import java.util.Set;
-import org.everit.json.schema.ValidationException;
+import org.icann.rdapconformance.validator.jsonschema.ValidationException;
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.jcard.JcardCategoriesSchemas;
@@ -97,7 +97,9 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated2 extends
     } else {
       for (String propertyPointer : propertyPointers) {
         try {
-          jcardCategoriesSchemas.getCategory(property).validate(entity.query(propertyPointer));
+          jcardCategoriesSchemas.getCategory(property).validate(
+              org.icann.rdapconformance.validator.json.RdapJson.parse(
+                  org.json.JSONObject.valueToString(entity.query(propertyPointer))));
         } catch (ValidationException e) {
           isValid &= log52101(jsonPointer);
         }
