@@ -19,7 +19,6 @@ public class JsonCacheUtil {
 
     // Maximum cache size to prevent memory issues
     private static final int MAX_CACHE_SIZE = 100;
-
     /**
      * Jackson 3 tree for the given content (object or array root), cached by content.
      * Parsing rejects duplicate keys. The returned tree is shared: callers must not mutate it.
@@ -33,14 +32,15 @@ public class JsonCacheUtil {
         if (cached != null) {
             return cached;
         }
-        return jsonNodeCache.computeIfAbsent(contentHash, key -> {
-            if (jsonNodeCache.size() >= MAX_CACHE_SIZE) {
-                jsonNodeCache.keySet().stream()
-                    .limit(MAX_CACHE_SIZE / 5)
-                    .forEach(jsonNodeCache::remove);
-            }
-            return RdapJson.parse(content);
-        });
+        // Evict before computeIfAbsent: ConcurrentHashMap forbids modifying the map from inside
+        // the mapping function (it can drop the new entry or deadlock across bins).
+        if (jsonNodeCache.size() >= MAX_CACHE_SIZE) {
+            jsonNodeCache.keySet().stream()
+                .limit(MAX_CACHE_SIZE / 5)
+                .toList()
+                .forEach(jsonNodeCache::remove);
+        }
+        return jsonNodeCache.computeIfAbsent(contentHash, key -> RdapJson.parse(content));
     }
 
     public static synchronized void clearJsonNodeCache() {
