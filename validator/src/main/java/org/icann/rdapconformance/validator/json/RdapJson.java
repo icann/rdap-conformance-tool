@@ -1,12 +1,15 @@
 package org.icann.rdapconformance.validator.json;
 
 import java.io.UnsupportedEncodingException;
+import java.lang.reflect.Array;
 import java.net.URLDecoder;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.DeserializationFeature;
@@ -177,6 +180,18 @@ public final class RdapJson {
   // ---------------------------------------------------------------------------------------------
 
   /**
+   * Text form of a node as returned by Jackson 2 {@code JsonNode#asText()}: containers and
+   * missing nodes yield an empty string and JSON {@code null} yields {@code "null"} (Jackson 3
+   * {@code asString()} fails on containers and returns an empty string for {@code null}).
+   */
+  public static String asLegacyText(JsonNode node) {
+    if (node.isNull()) {
+      return "null";
+    }
+    return node.asString("");
+  }
+
+  /**
    * String form of a value as produced by {@code String.valueOf(jsonObject.query(...))}: strings
    * are returned raw, containers are serialized compactly, missing values print {@code null}.
    */
@@ -252,6 +267,140 @@ public final class RdapJson {
     } else {
       quote(node.toString(), sb);
     }
+  }
+
+  private static final Pattern LEGACY_NUMBER_PATTERN =
+      Pattern.compile("-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?");
+
+  /**
+   * Indented serialization identical to {@code JSONObject.wrap(value).toString(indentFactor)}
+   * (e.g. {@code new JSONObject(map).toString(4)} or {@code new JSONArray(list).toString(2)}).
+   *
+   * <p>Accepts plain Java values: {@link Map}s (entries with a {@code null} value are omitted and
+   * keys are emitted in the order of the legacy {@code HashMap}), {@link Collection}s and arrays
+   * ({@code null} elements print {@code null}), strings, numbers, booleans, enums (their name),
+   * {@link JsonNode}s ({@link tools.jackson.databind.node.NullNode} replaces
+   * {@code JSONObject.NULL}) and any other object through its {@code toString()} (as org.json does
+   * for {@code java.*} types such as {@link java.net.URI}; Java beans are not supported).</p>
+   */
+  public static String toLegacyString(Object value, int indentFactor) {
+    StringBuilder sb = new StringBuilder();
+    writeLegacy(value, sb, indentFactor, 0);
+    return sb.toString();
+  }
+
+  private static void writeLegacy(Object value, StringBuilder sb, int indentFactor, int indent) {
+    if (value == null) {
+      sb.append("null");
+    } else if (value instanceof JsonNode node) {
+      if (node.isObject()) {
+        writeLegacyObject(new ArrayList<>(legacyMap(node).entrySet()), sb, indentFactor, indent);
+      } else if (node.isArray()) {
+        List<Object> items = new ArrayList<>(node.size());
+        node.forEach(items::add);
+        writeLegacyArray(items, sb, indentFactor, indent);
+      } else {
+        write(node, sb);
+      }
+    } else if (value instanceof Map<?, ?> map) {
+      Map<String, Object> legacy = new HashMap<>(map.size());
+      for (Map.Entry<?, ?> e : map.entrySet()) {
+        if (e.getKey() == null) {
+          throw new NullPointerException("Null key.");
+        }
+        if (e.getValue() != null) {
+          legacy.put(String.valueOf(e.getKey()), e.getValue());
+        }
+      }
+      writeLegacyObject(new ArrayList<>(legacy.entrySet()), sb, indentFactor, indent);
+    } else if (value instanceof Collection<?> collection) {
+      writeLegacyArray(new ArrayList<>(collection), sb, indentFactor, indent);
+    } else if (value.getClass().isArray()) {
+      int length = Array.getLength(value);
+      List<Object> items = new ArrayList<>(length);
+      for (int i = 0; i < length; i++) {
+        items.add(Array.get(value, i));
+      }
+      writeLegacyArray(items, sb, indentFactor, indent);
+    } else if (value instanceof Number number) {
+      String numberAsString = numberToString(number);
+      if (LEGACY_NUMBER_PATTERN.matcher(numberAsString).matches()) {
+        sb.append(numberAsString);
+      } else {
+        quote(numberAsString, sb);
+      }
+    } else if (value instanceof Boolean) {
+      sb.append(value);
+    } else if (value instanceof Enum<?> e) {
+      quote(e.name(), sb);
+    } else {
+      quote(value.toString(), sb);
+    }
+  }
+
+  private static void writeLegacyObject(List<? extends Map.Entry<String, ?>> entries,
+      StringBuilder sb, int indentFactor, int indent) {
+    sb.append('{');
+    if (entries.size() == 1) {
+      Map.Entry<String, ?> entry = entries.get(0);
+      quote(entry.getKey(), sb);
+      sb.append(':');
+      if (indentFactor > 0) {
+        sb.append(' ');
+      }
+      writeLegacy(entry.getValue(), sb, indentFactor, indent);
+    } else if (!entries.isEmpty()) {
+      int newIndent = indent + indentFactor;
+      boolean needsComma = false;
+      for (Map.Entry<String, ?> entry : entries) {
+        if (needsComma) {
+          sb.append(',');
+        }
+        if (indentFactor > 0) {
+          sb.append('\n');
+        }
+        sb.append(" ".repeat(newIndent));
+        quote(entry.getKey(), sb);
+        sb.append(':');
+        if (indentFactor > 0) {
+          sb.append(' ');
+        }
+        writeLegacy(entry.getValue(), sb, indentFactor, newIndent);
+        needsComma = true;
+      }
+      if (indentFactor > 0) {
+        sb.append('\n');
+      }
+      sb.append(" ".repeat(indent));
+    }
+    sb.append('}');
+  }
+
+  private static void writeLegacyArray(List<Object> items, StringBuilder sb, int indentFactor,
+      int indent) {
+    sb.append('[');
+    if (items.size() == 1) {
+      writeLegacy(items.get(0), sb, indentFactor, indent);
+    } else if (!items.isEmpty()) {
+      int newIndent = indent + indentFactor;
+      boolean needsComma = false;
+      for (Object item : items) {
+        if (needsComma) {
+          sb.append(',');
+        }
+        if (indentFactor > 0) {
+          sb.append('\n');
+        }
+        sb.append(" ".repeat(newIndent));
+        writeLegacy(item, sb, indentFactor, newIndent);
+        needsComma = true;
+      }
+      if (indentFactor > 0) {
+        sb.append('\n');
+      }
+      sb.append(" ".repeat(indent));
+    }
+    sb.append(']');
   }
 
   // ---------------------------------------------------------------------------------------------

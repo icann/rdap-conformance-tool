@@ -2,12 +2,12 @@ package org.icann.rdapconformance.validator.workflow.profile.rdap_response.gener
 
 import java.util.Set;
 import org.icann.rdapconformance.validator.QueryContext;
+import org.icann.rdapconformance.validator.json.RdapJson;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JsonNode;
 
 /**
  * gTLD Profile v3 conformance: for every jCard "tel" property with a "voice" or "fax"
@@ -44,20 +44,22 @@ public final class ResponseValidationGtldProfile3TelUri extends ProfileJsonValid
     protected boolean doValidate() {
         boolean isValid = true;
         for (String vcardArrayPointer : getPointerFromJPath("$..vcardArray")) {
-            if (!(jsonObject.query(vcardArrayPointer) instanceof JSONArray vcardArray)
-                || vcardArray.length() < 2
-                || !(vcardArray.opt(1) instanceof JSONArray properties)) {
+            JsonNode vcardArray = RdapJson.query(json, vcardArrayPointer);
+            if (vcardArray == null || !vcardArray.isArray()
+                || vcardArray.size() < 2
+                || !(vcardArray.get(1) instanceof JsonNode properties && properties.isArray())) {
                 // Malformed jCard structures are reported by the schema validation (-12305).
                 continue;
             }
-            for (int i = 0; i < properties.length(); i++) {
-                if (properties.opt(i) instanceof JSONArray property && isVoiceOrFaxTel(property)
-                    && !URI_VALUE_TYPE.equals(property.opt(VALUE_TYPE))) {
+            for (int i = 0; i < properties.size(); i++) {
+                JsonNode property = properties.get(i);
+                if (property.isArray() && isVoiceOrFaxTel(property)
+                    && !isString(property.get(VALUE_TYPE), URI_VALUE_TYPE)) {
                     String pointer = vcardArrayPointer + "/1/" + i;
                     logger.debug("tel property at {} does not use the uri value type", pointer);
                     results.add(RDAPValidationResult.builder()
                         .code(-66006)
-                        .value(pointer + ":" + property)
+                        .value(pointer + ":" + RdapJson.toLegacyString(property))
                         .message("A voice or fax tel property must use the jCard uri value type.")
                         .build(queryContext));
                     isValid = false;
@@ -67,20 +69,25 @@ public final class ResponseValidationGtldProfile3TelUri extends ProfileJsonValid
         return isValid;
     }
 
-    static boolean isVoiceOrFaxTel(JSONArray property) {
-        if (!TEL.equals(property.opt(PROPERTY_NAME))
-            || !(property.opt(PARAMETERS) instanceof JSONObject parameters)) {
+    static boolean isVoiceOrFaxTel(JsonNode property) {
+        JsonNode parameters = property.get(PARAMETERS);
+        if (!isString(property.get(PROPERTY_NAME), TEL)
+            || parameters == null || !parameters.isObject()) {
             return false;
         }
-        Object type = parameters.opt("type");
-        if (type instanceof JSONArray types) {
-            for (Object t : types) {
-                if (t instanceof String s && PHONE_TYPES.contains(s)) {
+        JsonNode type = parameters.get("type");
+        if (type != null && type.isArray()) {
+            for (JsonNode t : type) {
+                if (t.isString() && PHONE_TYPES.contains(t.asString())) {
                     return true;
                 }
             }
             return false;
         }
-        return type instanceof String s && PHONE_TYPES.contains(s);
+        return type != null && type.isString() && PHONE_TYPES.contains(type.asString());
+    }
+
+    private static boolean isString(JsonNode node, String expected) {
+        return node != null && node.isString() && expected.equals(node.asString());
     }
 }

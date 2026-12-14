@@ -3,7 +3,7 @@ package org.icann.rdapconformance.validator.configuration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.databind.exc.MismatchedInputException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
@@ -62,9 +62,10 @@ public class ConfigurationFileParserImplTest {
         + "\"This is a configuration definition for a legacy gTLD.\","
         + "\"Developed by ICANN.\"]}";
 
-    assertThatExceptionOfType(MismatchedInputException.class)
+    assertThatExceptionOfType(IOException.class)
         .isThrownBy(() -> configParser.parse(new ByteArrayInputStream(configStr.getBytes())))
-        .withMessageStartingWith("Missing required creator property 'definitionIdentifier'");
+        .withMessageStartingWith("Missing required creator property 'definitionIdentifier'")
+        .withCauseInstanceOf(MismatchedInputException.class);
   }
 
   @Test
@@ -83,9 +84,10 @@ public class ConfigurationFileParserImplTest {
         + "\"This is a configuration definition for a legacy gTLD.\","
         + "\"Developed by ICANN.\"]}";
 
-    assertThatExceptionOfType(MismatchedInputException.class)
+    assertThatExceptionOfType(IOException.class)
         .isThrownBy(() -> configParser.parse(new ByteArrayInputStream(configStr.getBytes())))
-        .withMessageStartingWith("Missing required creator property 'notes'");
+        .withMessageStartingWith("Missing required creator property 'notes'")
+        .withCauseInstanceOf(MismatchedInputException.class);
   }
 
   @Test
@@ -113,9 +115,10 @@ public class ConfigurationFileParserImplTest {
   public void testParse_EmptyJson_ThrowsException() {
     String emptyJson = "{}";
     
-    assertThatExceptionOfType(MismatchedInputException.class)
+    assertThatExceptionOfType(IOException.class)
         .isThrownBy(() -> configParser.parse(new ByteArrayInputStream(emptyJson.getBytes())))
-        .withMessageStartingWith("Missing required creator property 'definitionIdentifier'");
+        .withMessageStartingWith("Missing required creator property 'definitionIdentifier'")
+        .withCauseInstanceOf(MismatchedInputException.class);
   }
 
   @Test

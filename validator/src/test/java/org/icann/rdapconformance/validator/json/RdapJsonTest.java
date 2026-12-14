@@ -4,14 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.NullNode;
 
 public class RdapJsonTest {
 
@@ -149,5 +154,90 @@ public class RdapJsonTest {
     assertThat(map.get("a")).isEqualTo(java.util.Arrays.asList(1, null, "b"));
     assertThat(map.get("o")).isEqualTo(Map.of("k", true));
     assertThat(RdapJson.toJava(null)).isNull();
+  }
+
+  @Test
+  public void toLegacyStringOfJavaValuesMatchesOrgJsonIndentedOutput() {
+    Map<String, Object> map = new java.util.LinkedHashMap<>();
+    map.put("f", List.of("x"));
+    map.put("e", java.net.URI.create("http://x/y"));
+    map.put("d", tools.jackson.databind.node.NullNode.getInstance());
+    map.put("c", null);
+    map.put("b", List.of(1, 2));
+    map.put("a", 1);
+
+    assertThat(RdapJson.toLegacyString(map, 2)).isEqualTo(
+        "{\n  \"a\": 1,\n  \"b\": [\n    1,\n    2\n  ],\n  \"d\": null,\n"
+            + "  \"e\": \"http://x/y\",\n  \"f\": [\"x\"]\n}");
+    assertThat(RdapJson.toLegacyString(map, 0))
+        .isEqualTo("{\"a\":1,\"b\":[1,2],\"d\":null,\"e\":\"http://x/y\",\"f\":[\"x\"]}");
+    assertThat(RdapJson.toLegacyString(Map.of("k", "</v"), 4)).isEqualTo("{\"k\": \"<\\/v\"}");
+    assertThat(RdapJson.toLegacyString(List.of(), 2)).isEqualTo("[]");
+    assertThat(RdapJson.toLegacyString(Map.of(), 2)).isEqualTo("{}");
+  }
+
+  @Test
+  public void asLegacyTextMatchesJackson2AsText() {
+    JsonNode node = RdapJson.parse("{\"o\":{\"x\":1},\"a\":[1],\"s\":\"S\",\"i\":5,\"b\":true,\"n\":null}");
+
+    assertThat(RdapJson.asLegacyText(node.get("o"))).isEmpty();
+    assertThat(RdapJson.asLegacyText(node.get("a"))).isEmpty();
+    assertThat(RdapJson.asLegacyText(node.get("s"))).isEqualTo("S");
+    assertThat(RdapJson.asLegacyText(node.get("i"))).isEqualTo("5");
+    assertThat(RdapJson.asLegacyText(node.get("b"))).isEqualTo("true");
+    assertThat(RdapJson.asLegacyText(node.get("n"))).isEqualTo("null");
+    assertThat(RdapJson.asLegacyText(node.path("missing"))).isEmpty();
+  }
+
+  /**
+   * Differential check of the results-file serialization: RdapJson.toLegacyString must produce
+   * byte-identical output to the former {@code new JSONObject(fileMap).toString(4)}.
+   */
+  @Test
+  public void toLegacyStringMatchesOrgJsonForResultsFileMap() {
+    Map<String, Object> jackson = resultsFileMap(NullNode::getInstance);
+    Map<String, Object> orgJson = resultsFileMap(() -> JSONObject.NULL);
+
+    assertThat(RdapJson.toLegacyString(jackson, 4)).isEqualTo(new JSONObject(orgJson).toString(4));
+  }
+
+  private static Map<String, Object> resultsFileMap(Supplier<Object> jsonNull) {
+    List<Map<String, Object>> errors = new ArrayList<>();
+    for (int i = 0; i < 3; i++) {
+      Map<String, Object> error = new HashMap<>();
+      error.put("code", -12300 - i);
+      error.put("value", "#/entities/" + i + "/vcardArray:[\"vcard\",[[\"fn\",{},\"text\",\"\u00e9 </x> \\\" \u2028\"]]]");
+      error.put("message", "The value for the JSON name value is not a syntactically valid vcardArray.");
+      error.put("receivedHttpStatusCode", i == 0 ? jsonNull.get() : 200 + i);
+      error.put("queriedURI", i == 1 ? jsonNull.get() : "https://example.com/domain/test.example?x=1&y=/");
+      error.put("acceptMediaType", "application/rdap+json");
+      error.put("httpMethod", "GET");
+      error.put("serverIpAddress", i == 2 ? jsonNull.get() : "2001:db8::1");
+      error.put("notes", null);
+      errors.add(error);
+    }
+    Map<String, Object> results = new HashMap<>();
+    results.put("error", errors);
+    results.put("warning", new ArrayList<>());
+    results.put("ignore", List.of(-2323, -2345, -2346));
+    results.put("notes", List.of("Developed by ICANN.", "Line with \t tab"));
+
+    Map<String, Object> fileMap = new HashMap<>();
+    fileMap.put("definitionIdentifier", "gTLD Profile Version 1.0");
+    fileMap.put("testedURI", URI.create("https://example.com/domain/test.example"));
+    fileMap.put("testedDate", "2026-12-14T12:00:00.123456Z");
+    fileMap.put("groupOK", List.of("stdRdapDomainLookupValidation", "tigSection_1_8_Validation"));
+    fileMap.put("groupErrorWarning", List.of());
+    fileMap.put("results", results);
+    fileMap.put("gtldRegistrar", true);
+    fileMap.put("gtldRegistry", false);
+    fileMap.put("thinRegistry", false);
+    fileMap.put("rdapProfileFebruary2024", true);
+    fileMap.put("additionalConformanceQueries", false);
+    fileMap.put("noIpv4", false);
+    fileMap.put("noIpv6", true);
+    fileMap.put("conformanceToolVersion", null);
+    fileMap.put("buildDate", "2026-12-14");
+    return fileMap;
   }
 }

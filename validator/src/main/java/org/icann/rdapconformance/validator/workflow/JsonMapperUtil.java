@@ -1,8 +1,10 @@
 package org.icann.rdapconformance.validator.workflow;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Utility class providing a shared, thread-safe ObjectMapper instance.
@@ -13,19 +15,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
  */
 public class JsonMapperUtil {
     
-    private static final ObjectMapper SHARED_MAPPER;
-    
-    static {
-        SHARED_MAPPER = new ObjectMapper();
-        
-        // Configure the mapper with commonly used settings
-        SHARED_MAPPER.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
-        SHARED_MAPPER.disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
-        SHARED_MAPPER.enable(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY);
-        
-        // Additional configuration for better performance and compatibility
-        SHARED_MAPPER.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-    }
+    private static final ObjectMapper SHARED_MAPPER = createNewMapper();
     
     /**
      * Gets the shared ObjectMapper instance.
@@ -44,11 +34,12 @@ public class JsonMapperUtil {
      * @return a new ObjectMapper instance with standard configuration
      */
     public static ObjectMapper createNewMapper() {
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
-        mapper.disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
-        mapper.enable(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY);
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        return mapper;
+        // Jackson 2 defaults keep parsing/serialization identical to the former Jackson 2 mapper
+        return JsonMapper.builderWithJackson2Defaults()
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
+            .enable(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+            .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+            .build();
     }
 }

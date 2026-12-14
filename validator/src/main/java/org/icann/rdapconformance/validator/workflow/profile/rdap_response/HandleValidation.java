@@ -11,6 +11,8 @@ import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.EPPRoid;
 import org.icann.rdapconformance.validator.QueryContext;
+import tools.jackson.databind.JsonNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
 
 
 /**
@@ -44,12 +46,12 @@ public abstract class HandleValidation extends ProfileJsonValidation {
   protected boolean validateHandle(String handleJsonPointer) {
     String handle = null;
 
-    Object obj = jsonObject.query(handleJsonPointer);
+    JsonNode obj = RdapJson.query(json, handleJsonPointer);
     if (obj != null) {
       // have to use .toString() instead of cast (String),
       // because if the value is JSONObject.NULL, it won't cast
       // added testValidate_HandleIsNull_AddErrorCode unit test for this
-      handle = obj.toString();
+      handle = RdapJson.valueToString(obj);
     }
 
     if (handle == null || !handle.matches(CommonUtils.HANDLE_PATTERN)) {

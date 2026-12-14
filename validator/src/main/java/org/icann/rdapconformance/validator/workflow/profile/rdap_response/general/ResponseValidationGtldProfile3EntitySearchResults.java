@@ -5,14 +5,14 @@ import static java.net.HttpURLConnection.HTTP_OK;
 import java.net.http.HttpResponse;
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.SchemaValidator;
+import org.icann.rdapconformance.validator.json.RdapJson;
 import org.icann.rdapconformance.validator.workflow.SchemaValidatorCache;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JsonNode;
 
 /**
  * gTLD Profile v3 conformance: when the query is an entity search and the HTTP
@@ -56,7 +56,8 @@ public final class ResponseValidationGtldProfile3EntitySearchResults extends Pro
         }
 
         // A missing or non-array entitySearchResults is reported by -66004.
-        if (!(jsonObject.opt(ENTITY_SEARCH_RESULTS) instanceof JSONArray entities)) {
+        JsonNode entities = json.get(ENTITY_SEARCH_RESULTS);
+        if (entities == null || !entities.isArray()) {
             logger.debug("entitySearchResults is not an array, skipping -66005 check.");
             return true;
         }
@@ -65,9 +66,9 @@ public final class ResponseValidationGtldProfile3EntitySearchResults extends Pro
             ENTITY_SCHEMA, results, queryContext.getDatasetService(), queryContext);
 
         boolean isValid = true;
-        for (int i = 0; i < entities.length(); i++) {
-            Object entity = entities.opt(i);
-            if (!(entity instanceof JSONObject) || !entityValidator.validate(entity.toString())) {
+        for (int i = 0; i < entities.size(); i++) {
+            JsonNode entity = entities.get(i);
+            if (!entity.isObject() || !entityValidator.validate(RdapJson.toLegacyString(entity))) {
                 results.add(RDAPValidationResult.builder()
                     .code(-66005)
                     .value(getResultValue(JSON_POINTER + "/" + i))
