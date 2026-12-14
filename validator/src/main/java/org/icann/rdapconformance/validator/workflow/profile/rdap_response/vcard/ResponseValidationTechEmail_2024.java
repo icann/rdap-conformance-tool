@@ -314,7 +314,4 @@ public class ResponseValidationTechEmail_2024 extends ProfileJsonValidation {
         return value;
     }
 
-
-
-
 }
