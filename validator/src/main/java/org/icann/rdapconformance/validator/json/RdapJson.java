@@ -1,0 +1,309 @@
+package org.icann.rdapconformance.validator.json;
+
+import java.io.UnsupportedEncodingException;
+import java.net.URLDecoder;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.StreamReadFeature;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.cfg.JsonNodeFeature;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+
+/**
+ * Single entry point for JSON handling (Jackson 3).
+ *
+ * <p>Besides the shared {@link JsonMapper}, this class reproduces the observable behaviour of the
+ * legacy {@code org.json} model that RDAP conformance results depend on: compact serialization
+ * (key order, string escaping, number formatting) and JSON pointer queries. Keeping those
+ * semantics guarantees that result values and messages stay byte-for-byte identical.
+ */
+public final class RdapJson {
+
+  /**
+   * Shared, thread-safe mapper. Duplicate keys are rejected, floating point numbers are kept as
+   * exact {@link java.math.BigDecimal}s and trailing content after the root value is ignored.
+   */
+  public static final JsonMapper MAPPER = JsonMapper.builder()
+      .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+      .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
+      .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+      .disable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+      .enable(JsonNodeFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+      .disable(JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES)
+      .build();
+
+  private RdapJson() {
+  }
+
+  public static JsonNode parse(String content) throws JacksonException {
+    if (content == null || content.isBlank()) {
+      throw new RdapJsonException("Content cannot be null or empty");
+    }
+    JsonNode node = MAPPER.readTree(content);
+    if (node == null || node.isMissingNode()) {
+      throw new RdapJsonException("Content cannot be null or empty");
+    }
+    return node;
+  }
+
+  public static ObjectNode parseObject(String content) throws JacksonException {
+    JsonNode node = parse(content);
+    if (!node.isObject()) {
+      throw new RdapJsonException("A JSONObject text must begin with '{'");
+    }
+    return (ObjectNode) node;
+  }
+
+  public static ArrayNode parseArray(String content) throws JacksonException {
+    JsonNode node = parse(content);
+    if (!node.isArray()) {
+      throw new RdapJsonException("A JSONArray text must start with '['");
+    }
+    return (ArrayNode) node;
+  }
+
+  public static ObjectNode createObject() {
+    return MAPPER.createObjectNode();
+  }
+
+  public static ArrayNode createArray() {
+    return MAPPER.createArrayNode();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // JSON pointer (legacy org.json semantics)
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Resolves a JSON pointer ({@code #/a/0/b} or {@code /a/0/b}). A missing object key yields
+   * {@code null} (and a subsequent token on {@code null} fails), an out of range or non numeric
+   * array index fails with a {@link RdapJsonException}, exactly like {@code JSONObject#query}.
+   */
+  public static JsonNode query(JsonNode document, String pointer) {
+    JsonNode current = document;
+    for (String token : pointerTokens(pointer)) {
+      if (current != null && current.isObject()) {
+        current = current.get(unescape(token));
+      } else if (current != null && current.isArray()) {
+        current = readByIndexToken(current, token);
+      } else {
+        throw new RdapJsonException(String.format(
+            "value [%s] is not an array or object therefore its key %s cannot be resolved",
+            valueToString(current), token));
+      }
+    }
+    return current;
+  }
+
+  /**
+   * Same as {@link #query(JsonNode, String)} but returns {@code null} instead of failing.
+   */
+  public static JsonNode optQuery(JsonNode document, String pointer) {
+    try {
+      return query(document, pointer);
+    } catch (RdapJsonException e) {
+      return null;
+    }
+  }
+
+  static List<String> pointerTokens(String pointer) {
+    if (pointer == null) {
+      throw new NullPointerException("pointer cannot be null");
+    }
+    if (pointer.isEmpty() || pointer.equals("#")) {
+      return Collections.emptyList();
+    }
+    String refs;
+    if (pointer.startsWith("#/")) {
+      try {
+        refs = URLDecoder.decode(pointer.substring(2), "utf-8");
+      } catch (UnsupportedEncodingException e) {
+        throw new IllegalStateException(e);
+      }
+    } else if (pointer.startsWith("/")) {
+      refs = pointer.substring(1);
+    } else {
+      throw new IllegalArgumentException("a JSON pointer should start with '/' or '#/'");
+    }
+    List<String> tokens = new ArrayList<>();
+    int slashIdx = -1;
+    int prevSlashIdx;
+    do {
+      prevSlashIdx = slashIdx + 1;
+      slashIdx = refs.indexOf('/', prevSlashIdx);
+      if (prevSlashIdx == slashIdx || prevSlashIdx == refs.length()) {
+        tokens.add("");
+      } else if (slashIdx >= 0) {
+        tokens.add(unescape(refs.substring(prevSlashIdx, slashIdx)));
+      } else {
+        tokens.add(unescape(refs.substring(prevSlashIdx)));
+      }
+    } while (slashIdx >= 0);
+    return tokens;
+  }
+
+  private static String unescape(String token) {
+    return token.replace("~1", "/").replace("~0", "~")
+        .replace("\\\"", "\"")
+        .replace("\\\\", "\\");
+  }
+
+  private static JsonNode readByIndexToken(JsonNode array, String indexToken) {
+    int index;
+    try {
+      index = Integer.parseInt(indexToken);
+    } catch (NumberFormatException e) {
+      throw new RdapJsonException(String.format("%s is not an array index", indexToken), e);
+    }
+    if (index >= array.size()) {
+      throw new RdapJsonException(String.format(
+          "index %s is out of bounds - the array has %d elements", indexToken, array.size()));
+    }
+    if (index < 0) {
+      throw new RdapJsonException("Error reading value at index position " + index);
+    }
+    return array.get(index);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Legacy (org.json compatible) serialization
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * String form of a value as produced by {@code String.valueOf(jsonObject.query(...))}: strings
+   * are returned raw, containers are serialized compactly, missing values print {@code null}.
+   */
+  public static String valueToString(JsonNode node) {
+    if (node == null || node.isMissingNode() || node.isNull()) {
+      return "null";
+    }
+    if (node.isString()) {
+      return node.asString();
+    }
+    return toLegacyString(node);
+  }
+
+  /**
+   * Compact serialization identical to {@code JSONObject#toString()} / {@code JSONArray#toString()}
+   * (object keys are emitted in {@link HashMap} iteration order, as org.json does).
+   */
+  public static String toLegacyString(JsonNode node) {
+    StringBuilder sb = new StringBuilder();
+    write(node, sb);
+    return sb.toString();
+  }
+
+  /**
+   * Object keys in the iteration order of the legacy org.json object.
+   */
+  public static Iterable<String> legacyKeys(JsonNode object) {
+    return legacyMap(object).keySet();
+  }
+
+  private static Map<String, JsonNode> legacyMap(JsonNode object) {
+    Map<String, JsonNode> map = new HashMap<>();
+    for (Map.Entry<String, JsonNode> e : object.properties()) {
+      map.put(e.getKey(), e.getValue());
+    }
+    return map;
+  }
+
+  private static void write(JsonNode node, StringBuilder sb) {
+    if (node == null || node.isMissingNode() || node.isNull()) {
+      sb.append("null");
+    } else if (node.isObject()) {
+      sb.append('{');
+      boolean first = true;
+      for (Map.Entry<String, JsonNode> e : legacyMap(node).entrySet()) {
+        if (!first) {
+          sb.append(',');
+        }
+        first = false;
+        quote(e.getKey(), sb);
+        sb.append(':');
+        write(e.getValue(), sb);
+      }
+      sb.append('}');
+    } else if (node.isArray()) {
+      sb.append('[');
+      for (int i = 0; i < node.size(); i++) {
+        if (i > 0) {
+          sb.append(',');
+        }
+        write(node.get(i), sb);
+      }
+      sb.append(']');
+    } else if (node.isString()) {
+      quote(node.asString(), sb);
+    } else if (node.isNumber()) {
+      sb.append(numberToString(node.numberValue()));
+    } else if (node.isBoolean()) {
+      sb.append(node.booleanValue());
+    } else {
+      quote(node.toString(), sb);
+    }
+  }
+
+  public static String numberToString(Number number) {
+    String string = number.toString();
+    if (string.indexOf('.') > 0 && string.indexOf('e') < 0 && string.indexOf('E') < 0) {
+      while (string.endsWith("0")) {
+        string = string.substring(0, string.length() - 1);
+      }
+      if (string.endsWith(".")) {
+        string = string.substring(0, string.length() - 1);
+      }
+    }
+    return string;
+  }
+
+  public static String quote(String string) {
+    StringBuilder sb = new StringBuilder();
+    quote(string, sb);
+    return sb.toString();
+  }
+
+  private static void quote(String string, StringBuilder w) {
+    if (string == null || string.isEmpty()) {
+      w.append("\"\"");
+      return;
+    }
+    char b;
+    char c = 0;
+    w.append('"');
+    for (int i = 0; i < string.length(); i++) {
+      b = c;
+      c = string.charAt(i);
+      switch (c) {
+        case '\\', '"' -> w.append('\\').append(c);
+        case '/' -> {
+          if (b == '<') {
+            w.append('\\');
+          }
+          w.append(c);
+        }
+        case '\b' -> w.append("\\b");
+        case '\t' -> w.append("\\t");
+        case '\n' -> w.append("\\n");
+        case '\f' -> w.append("\\f");
+        case '\r' -> w.append("\\r");
+        default -> {
+          if (c < ' ' || (c >= '\u0080' && c < '\u00a0') || (c >= '\u2000' && c < '\u2100')) {
+            String hhhh = Integer.toHexString(c);
+            w.append("\\u").append("0000", 0, 4 - hhhh.length()).append(hhhh);
+          } else {
+            w.append(c);
+          }
+        }
+      }
+    }
+    w.append('"');
+  }
+}

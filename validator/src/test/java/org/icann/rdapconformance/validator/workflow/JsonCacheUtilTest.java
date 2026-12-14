@@ -48,6 +48,55 @@ public class JsonCacheUtilTest {
   }
 
   @Test
+  public void testGetCachedJsonNodeReturnsSameInstance() {
+    String json = "{\"key\":\"value\",\"number\":123}";
+
+    tools.jackson.databind.JsonNode node1 = JsonCacheUtil.getCachedJsonNode(json);
+    tools.jackson.databind.JsonNode node2 = JsonCacheUtil.getCachedJsonNode(json);
+
+    assertThat(node1).isSameAs(node2);
+    assertThat(node1.get("key").asString()).isEqualTo("value");
+    assertThat(JsonCacheUtil.getCachedJsonNode("[1,2]").isArray()).isTrue();
+    assertThatThrownBy(() -> JsonCacheUtil.getCachedJsonNode("{\"a\":1,\"a\":2}"))
+        .isInstanceOf(RuntimeException.class);
+    assertThatThrownBy(() -> JsonCacheUtil.getCachedJsonNode(""))
+        .isInstanceOf(RuntimeException.class);
+  }
+
+  @Test
+  public void testGetCachedJsonNodeEvictsAndKeepsNewEntry() {
+    for (int i = 0; i < 250; i++) {
+      String content = "{\"key" + i + "\":" + i + "}";
+      tools.jackson.databind.JsonNode node = JsonCacheUtil.getCachedJsonNode(content);
+
+      assertThat(JsonCacheUtil.getCachedJsonNode(content)).isSameAs(node);
+      assertThat(JsonCacheUtil.getJsonNodeCacheSize()).isLessThanOrEqualTo(100);
+    }
+  }
+
+  @Test
+  public void testGetCachedJsonNodeConcurrentEvictionCompletes() throws Exception {
+    java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+    try {
+      java.util.List<java.util.concurrent.Future<?>> futures = new java.util.ArrayList<>();
+      for (int t = 0; t < 8; t++) {
+        int thread = t;
+        futures.add(pool.submit(() -> {
+          for (int i = 0; i < 2_000; i++) {
+            assertThat(JsonCacheUtil.getCachedJsonNode("{\"t" + thread + "\":" + i + "}")).isNotNull();
+          }
+        }));
+      }
+      for (java.util.concurrent.Future<?> future : futures) {
+        future.get(30, java.util.concurrent.TimeUnit.SECONDS);
+      }
+    } finally {
+      pool.shutdownNow();
+    }
+    assertThat(JsonCacheUtil.getJsonNodeCacheSize()).isLessThanOrEqualTo(100 + 8);
+  }
+
+  @Test
   public void testGetCachedJsonObjectReturnsSameInstance() {
     String json = "{\"key\":\"value\",\"number\":123}";
     

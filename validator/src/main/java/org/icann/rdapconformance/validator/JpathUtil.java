@@ -10,6 +10,7 @@ import com.jayway.jsonpath.spi.json.Jackson3JsonNodeJsonProvider;
 import com.jayway.jsonpath.spi.json.JsonProvider;
 import com.jayway.jsonpath.spi.mapper.Jackson3MappingProvider;
 import java.util.Set;
+import tools.jackson.databind.JsonNode;
 import java.util.stream.StreamSupport;
 import java.util.stream.Collectors;
 import org.icann.rdapconformance.validator.schema.JsonPointers;
@@ -50,6 +51,10 @@ public class JpathUtil {
     return exists(jsonObject.toString(), jpath);
   }
 
+  public boolean exists(JsonNode json, String jpath) {
+    return !getPointerFromJPath(json, jpath).isEmpty();
+  }
+
   public boolean exists(String json, String jpath) {
     return !getPointerFromJPath(json, jpath).isEmpty();
   }
@@ -58,8 +63,15 @@ public class JpathUtil {
     return getPointerFromJPath(jsonObject.toString(), jpath);
   }
 
+  public Set<String> getPointerFromJPath(JsonNode json, String jpath) {
+    return toPointers(parseContext.parse((Object) json).read(jpath));
+  }
+
   public Set<String> getPointerFromJPath(String json, String jpath) {
-    Object jpaths = parseContext.parse(json).read(jpath);
+    return toPointers(parseContext.parse(json).read(jpath));
+  }
+
+  private static Set<String> toPointers(Object jpaths) {
     if (jpaths == null) {
       return Set.of();
     }

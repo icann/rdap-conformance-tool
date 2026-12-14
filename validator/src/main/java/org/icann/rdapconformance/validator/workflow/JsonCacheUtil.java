@@ -6,6 +6,9 @@ import org.json.JSONException;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
 import java.util.regex.Pattern;
 
 /**
@@ -27,6 +30,8 @@ public class JsonCacheUtil {
     // Cache for JSONArray instances keyed by content hash  
     private static final Map<String, JSONArray> jsonArrayCache = new ConcurrentHashMap<>(16, 0.75f, 1);
     
+    private static final Map<String, JsonNode> jsonNodeCache = new ConcurrentHashMap<>(16, 0.75f, 1);
+
     // Maximum cache size to prevent memory issues
     private static final int MAX_CACHE_SIZE = 100;
     
@@ -77,6 +82,30 @@ public class JsonCacheUtil {
         });
     }
     
+    /**
+     * Jackson 3 tree for the given content (object or array root), cached by content.
+     * Parsing rejects duplicate keys. The returned tree is shared: callers must not mutate it.
+     */
+    public static JsonNode getCachedJsonNode(String content) {
+        if (content == null || content.isEmpty()) {
+            throw new RdapJsonException("Content cannot be null or empty");
+        }
+        String contentHash = content.length() + "_" + content.hashCode();
+        JsonNode cached = jsonNodeCache.get(contentHash);
+        if (cached != null) {
+            return cached;
+        }
+        // Evict before computeIfAbsent: ConcurrentHashMap forbids modifying the map from inside
+        // the mapping function (it can drop the new entry or deadlock across bins).
+        if (jsonNodeCache.size() >= MAX_CACHE_SIZE) {
+            jsonNodeCache.keySet().stream()
+                .limit(MAX_CACHE_SIZE / 5)
+                .toList()
+                .forEach(jsonNodeCache::remove);
+        }
+        return jsonNodeCache.computeIfAbsent(contentHash, key -> RdapJson.parse(content));
+    }
+
     /**
      * Gets a cached JSONArray or creates and caches a new one if not present.
      * 
@@ -145,6 +174,10 @@ public class JsonCacheUtil {
     public static synchronized void clearJsonArrayCache() {
         jsonArrayCache.clear();
     }
+
+    public static synchronized void clearJsonNodeCache() {
+        jsonNodeCache.clear();
+    }
     
     /**
      * Clears all JSON caches.
@@ -153,6 +186,7 @@ public class JsonCacheUtil {
     public static synchronized void clearAllCaches() {
         clearJsonObjectCache();
         clearJsonArrayCache();
+        clearJsonNodeCache();
     }
     
     /**
@@ -167,6 +201,13 @@ public class JsonCacheUtil {
      */
     public static int getJsonArrayCacheSize() {
         return jsonArrayCache.size();
+    }
+
+    /**
+     * Gets the current size of the Jackson 3 JsonNode cache.
+     */
+    public static int getJsonNodeCacheSize() {
+        return jsonNodeCache.size();
     }
     
     /**
