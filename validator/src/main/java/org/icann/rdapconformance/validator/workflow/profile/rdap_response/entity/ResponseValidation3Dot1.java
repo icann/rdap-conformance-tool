@@ -1,7 +1,5 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.entity;
 
-import static org.json.JSONObject.NULL;
-
 import java.util.HashSet;
 import java.util.Set;
 import org.icann.rdapconformance.validator.QueryContext;
@@ -10,7 +8,10 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidatio
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 
 public final class ResponseValidation3Dot1 extends ProfileJsonValidation {
 
@@ -38,7 +39,7 @@ public final class ResponseValidation3Dot1 extends ProfileJsonValidation {
     if (registrarEntitiesJsonPointers.isEmpty()) {
       RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
           .code(-60100)
-          .value(jsonObject.toString())
+          .value(RdapJson.toLegacyString(json))
           .message("An entity with the registrar role was not found as the topmost object. "
               + "See section 3.1 of the RDAP_Response_Profile_2_1");
 
@@ -46,7 +47,7 @@ public final class ResponseValidation3Dot1 extends ProfileJsonValidation {
       return false;
     }
 
-    if (NULL.equals(jsonObject.opt("handle"))) {
+    if (RdapJson.isNull(json, "handle")) {
         addResult60101();
         return false;
     }
@@ -63,23 +64,27 @@ public final class ResponseValidation3Dot1 extends ProfileJsonValidation {
 
   private boolean checkVcard(String vcardJsonPointer) {
     Set<String> requiredMembers = new HashSet<>(Set.of("fn", "adr", "tel", "email"));
-    JSONArray vcardArray = (JSONArray) jsonObject.query(vcardJsonPointer);
-    for (Object vcardElement : vcardArray) {
-      if (vcardElement instanceof JSONArray) {
-        JSONArray vcardElementArray = (JSONArray) vcardElement;
-        for (Object categoryArray : vcardElementArray) {
-          JSONArray categoryJsonArray = ((JSONArray) categoryArray);
-          String category = categoryJsonArray.getString(0);
+    ArrayNode vcardArray = (ArrayNode) RdapJson.query(json, vcardJsonPointer);
+    for (JsonNode vcardElement : vcardArray) {
+      if (vcardElement.isArray()) {
+        ArrayNode vcardElementArray = (ArrayNode) vcardElement;
+        for (JsonNode categoryArray : vcardElementArray) {
+          ArrayNode categoryJsonArray = ((ArrayNode) categoryArray);
+          String category = getString(categoryJsonArray, 0);
           requiredMembers.remove(category);
           if (category.equals("adr")) {
-            Object address = categoryJsonArray.get(3);
-            if (!(address instanceof JSONArray)) {
+            JsonNode address = element(categoryJsonArray, 3);
+            if (!address.isArray()) {
               addResult60101();
               return false;
             }
-            JSONArray adr = (JSONArray) address;
+            ArrayNode adr = (ArrayNode) address;
             for (int idx : Set.of(2, 3, 6)) {
-              if (((String) adr.get(idx)).isEmpty()) {
+              JsonNode adrValue = element(adr, idx);
+              if (!adrValue.isString()) {
+                throw new ClassCastException("adr value is not a String");
+              }
+              if (adrValue.asString().isEmpty()) {
                 addResult60101();
                 return false;
               }
@@ -98,7 +103,7 @@ public final class ResponseValidation3Dot1 extends ProfileJsonValidation {
   private void addResult60101() {
     RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
         .code(-60101)
-        .value(jsonObject.toString())
+        .value(RdapJson.toLegacyString(json))
         .message("The required members for a registrar entity were not found. "
             + "See section 3.1 of the RDAP_Response_Profile_2_1.");
 
@@ -108,5 +113,27 @@ public final class ResponseValidation3Dot1 extends ProfileJsonValidation {
   @Override
   public boolean doLaunch() {
     return queryType.equals(RDAPQueryType.ENTITY) && config.isGtldRegistry();
+  }
+
+  /**
+   * {@code JSONArray#getString(index)}: fails unless the element exists and is a string.
+   */
+  private static String getString(JsonNode array, int index) {
+    JsonNode value = element(array, index);
+    if (!value.isString()) {
+      throw new RdapJsonException("JSONArray[" + index + "] is not a String.");
+    }
+    return value.asString();
+  }
+
+  /**
+   * {@code JSONArray#get(index)}: fails when the index is out of range.
+   */
+  private static JsonNode element(JsonNode array, int index) {
+    JsonNode value = array.get(index);
+    if (value == null) {
+      throw new RdapJsonException("JSONArray[" + index + "] not found.");
+    }
+    return value;
   }
 }

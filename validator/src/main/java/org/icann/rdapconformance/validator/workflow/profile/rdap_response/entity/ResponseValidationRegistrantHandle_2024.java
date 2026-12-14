@@ -10,7 +10,9 @@ import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.EPPRoid;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -73,8 +75,8 @@ public final class ResponseValidationRegistrantHandle_2024 extends ProfileJsonVa
       EPPRoid eppRoid = datasetService.get(EPPRoid.class);
 
       for (String jsonPointer : entityHandleJsonPointers) {
-        JSONObject entity = (JSONObject) jsonObject.query(jsonPointer);
-        if (entity.get("handle") instanceof String handle) {
+        ObjectNode entity = (ObjectNode) RdapJson.query(json, jsonPointer);
+        if (textOf(RdapJson.get(entity, "handle")) instanceof String handle) {
 
           // For registrars: Only validate entities that exist in the domain registry
           if (config.isGtldRegistrar()) {
@@ -116,7 +118,7 @@ public final class ResponseValidationRegistrantHandle_2024 extends ProfileJsonVa
         }
       }
 
-      JSONObject redactedHandleName = extractRedactedHandle();
+      ObjectNode redactedHandleName = extractRedactedHandle();
       if (Objects.nonNull(redactedHandleName)) {
         results.add(RDAPValidationResult.builder()
                 .code(-63106)
@@ -134,7 +136,7 @@ public final class ResponseValidationRegistrantHandle_2024 extends ProfileJsonVa
   }
 
   private boolean validateRedactedArrayForHandle() {
-    JSONObject redactedHandleName = extractRedactedHandle();
+    ObjectNode redactedHandleName = extractRedactedHandle();
 
     if (Objects.isNull(redactedHandleName)) {
       results.add(RDAPValidationResult.builder()
@@ -148,15 +150,15 @@ public final class ResponseValidationRegistrantHandle_2024 extends ProfileJsonVa
     return validateRedactedProperties(redactedHandleName);
   }
 
-  private JSONObject extractRedactedHandle() {
-    JSONObject redactedHandleName = null;
+  private ObjectNode extractRedactedHandle() {
+    ObjectNode redactedHandleName = null;
     redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
     for (String redactedJsonPointer : redactedPointersValue) {
-      JSONObject redacted = (JSONObject) jsonObject.query(redactedJsonPointer);
-      JSONObject name = (JSONObject) redacted.get("name");
+      ObjectNode redacted = (ObjectNode) RdapJson.query(json, redactedJsonPointer);
+      ObjectNode name = (ObjectNode) RdapJson.get(redacted, "name");
       try {
-        var nameValue = name.get("type");
-        if (nameValue instanceof String redactedName) {
+        var nameValue = RdapJson.get(name, "type");
+        if (textOf(nameValue) instanceof String redactedName) {
           if (redactedName.trim().equalsIgnoreCase("Registry Registrant ID")) {
             redactedHandleName = redacted;
             break;
@@ -176,7 +178,7 @@ public final class ResponseValidationRegistrantHandle_2024 extends ProfileJsonVa
     return redactedHandleName;
   }
 
-  private boolean validateRedactedProperties(JSONObject redactedHandleName) {
+  private boolean validateRedactedProperties(ObjectNode redactedHandleName) {
     if (Objects.isNull(redactedHandleName)) {
       logger.info("redactedHandleName object is null");
       return true;
@@ -185,30 +187,30 @@ public final class ResponseValidationRegistrantHandle_2024 extends ProfileJsonVa
     // If the pathLang property is either absent or is present as a JSON string of “jsonpath” verify prePath
     try {
       logger.info("Extracting pathLang...");
-      Object pathLangValue = redactedHandleName.get("pathLang");
-      if (pathLangValue instanceof String pathLang) {
+      JsonNode pathLangValue = RdapJson.get(redactedHandleName, "pathLang");
+      if (textOf(pathLangValue) instanceof String pathLang) {
         if (pathLang.trim().equalsIgnoreCase("jsonpath")) {
-          return validatePostPathBasedOnPathLang(redactedHandleName);
+          return validatePostPathBasedOnPathLangNode(redactedHandleName);
         }
       }
       return true;
     } catch (Exception e) {
       logger.debug("pathLang is not found due to {}", e.getMessage());
-      return validatePostPathBasedOnPathLang(redactedHandleName);
+      return validatePostPathBasedOnPathLangNode(redactedHandleName);
     }
   }
 
   // Verify that the prePath property is either absent or is present with a valid JSONPath expression.
-  public boolean validatePostPathBasedOnPathLang(JSONObject redactedRegistrantName) {
+  private boolean validatePostPathBasedOnPathLangNode(ObjectNode redactedRegistrantName) {
     if (Objects.isNull(redactedRegistrantName)) {
       logger.info("redactedRegistrantName object for postPath validations is null");
       return true;
     }
 
     try {
-      var prePathValue = redactedRegistrantName.get("prePath");
+      var prePathValue = RdapJson.get(redactedRegistrantName, "prePath");
       logger.info("prePath property is found, so verify value");
-      if (prePathValue instanceof String prePath) {
+      if (textOf(prePathValue) instanceof String prePath) {
         if (!isValidJsonPath(prePath)) {
           logger.info("prePath is not a valid JSONPath expression");
           results.add(RDAPValidationResult.builder()
@@ -225,7 +227,7 @@ public final class ResponseValidationRegistrantHandle_2024 extends ProfileJsonVa
         if (prePathPointer != null && !prePathPointer.isEmpty()) {
           results.add(RDAPValidationResult.builder()
                   .code(-63104)
-                  .value(redactedRegistrantName.toString())
+                  .value(RdapJson.toLegacyString(redactedRegistrantName))
                   .message("jsonpath must evaluate to a zero set for redaction by removal of Registry Registrant ID.")
                   .build(queryContext));
           return false;
@@ -235,17 +237,17 @@ public final class ResponseValidationRegistrantHandle_2024 extends ProfileJsonVa
       logger.debug("prePath property is not found, no validations defined. Error: {}", e.getMessage());
     }
 
-    Object method = null;
+    JsonNode method = null;
     try {
-      method = redactedRegistrantName.get("method");
+      method = RdapJson.get(redactedRegistrantName, "method");
     } catch (Exception e) {
       logger.info("method is absent: {}", e.getMessage());
     }
 
-    if (method != null && !"removal".equals(method.toString())) {
+    if (method != null && !"removal".equals(RdapJson.valueToString(method))) {
       results.add(RDAPValidationResult.builder()
               .code(-63105)
-              .value(redactedRegistrantName.toString())
+              .value(RdapJson.toLegacyString(redactedRegistrantName))
               .message("Registry Registrant ID redaction method must be removal if present")
               .build(queryContext));
       return false;
@@ -261,11 +263,11 @@ public final class ResponseValidationRegistrantHandle_2024 extends ProfileJsonVa
   private String getDomainName() {
     try {
       // Try ldhName first, then unicodeName as fallback
-      if (jsonObject.has("ldhName")) {
-        return jsonObject.getString("ldhName");
+      if (json.has("ldhName")) {
+        return RdapJson.getString(json, "ldhName");
       }
-      if (jsonObject.has("unicodeName")) {
-        return jsonObject.getString("unicodeName");
+      if (json.has("unicodeName")) {
+        return RdapJson.getString(json, "unicodeName");
       }
       return null;
     } catch (Exception e) {
@@ -273,4 +275,18 @@ public final class ResponseValidationRegistrantHandle_2024 extends ProfileJsonVa
       return null;
     }
   }
+
+    /**
+     * Raw string of a JSON string node, {@code null} for any other value (legacy {@code instanceof String} check).
+     */
+    private static String textOf(JsonNode node) {
+        return node != null && node.isString() ? node.asString() : null;
+    }
+
+    /**
+     * Test-facing org.json adapter; delegates to {@link #validatePostPathBasedOnPathLangNode(ObjectNode)}.
+     */
+    public boolean validatePostPathBasedOnPathLang(org.json.JSONObject legacy) {
+        return validatePostPathBasedOnPathLangNode(legacy == null ? null : RdapJson.parseObject(legacy.toString()));
+    }
 }

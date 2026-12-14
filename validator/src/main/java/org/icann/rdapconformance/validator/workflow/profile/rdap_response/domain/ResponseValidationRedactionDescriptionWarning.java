@@ -4,7 +4,9 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -72,12 +74,13 @@ public final class ResponseValidationRedactionDescriptionWarning extends Profile
 
         for (String pointer : redactedPointers) {
             try {
-                JSONObject redacted = (JSONObject) jsonObject.query(pointer);
-                JSONObject name = redacted.optJSONObject("name");
+                ObjectNode redacted = (ObjectNode) RdapJson.query(json, pointer);
+                ObjectNode name = RdapJson.optObject(redacted, "name");
                 if (name == null) continue;
 
-                Object descriptionObj = name.opt("description");
-                if (!(descriptionObj instanceof String description)) continue;
+                JsonNode descriptionObj = name.get("description");
+                if (descriptionObj == null || !descriptionObj.isString()) continue;
+                String description = descriptionObj.asString();
 
                 Integer code = DESCRIPTION_TO_CODE.get(description.trim());
                 if (code != null) {

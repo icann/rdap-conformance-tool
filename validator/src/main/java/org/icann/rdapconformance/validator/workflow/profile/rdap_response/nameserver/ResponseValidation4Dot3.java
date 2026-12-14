@@ -8,7 +8,8 @@ import org.icann.rdapconformance.validator.workflow.rdap.RDAPDatasetService;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.node.ObjectNode;
 
 public final class ResponseValidation4Dot3 extends RegistrarEntityValidation {
 
@@ -22,8 +23,8 @@ public final class ResponseValidation4Dot3 extends RegistrarEntityValidation {
   }
 
   protected boolean checkEntity(String entityJsonPointer) {
-    JSONObject entity = (JSONObject) jsonObject.query(entityJsonPointer);
-    String handle = entity.optString("handle", "");
+    ObjectNode entity = (ObjectNode) RdapJson.query(json, entityJsonPointer);
+    String handle = RdapJson.optString(entity, "handle", "");
     if (!handle.equals("not applicable")) {
       return super.checkEntity(entityJsonPointer);
     } else {

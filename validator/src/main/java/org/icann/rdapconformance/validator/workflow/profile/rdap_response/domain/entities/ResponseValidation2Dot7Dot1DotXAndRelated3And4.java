@@ -5,7 +5,7 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * 8.8.1.3 & 8.8.1.4
@@ -21,7 +21,7 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated3And4 extends
   }
 
   @Override
-  protected boolean doValidateEntity(String jsonPointer, JSONObject entity) {
+  protected boolean doValidateEntity(String jsonPointer, ObjectNode entity) {
     if (isChildOfRegistrar(jsonPointer)) {
       return true;
     }

@@ -5,8 +5,11 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -53,9 +56,9 @@ public class ResponseValidation2Dot7Dot4Dot4_2024 extends ProfileJsonValidation 
             }
 
             for (String jsonPointer : vcardAddressPointersValue) {
-                JSONArray vcardAddressArray = (JSONArray) jsonObject.query(jsonPointer);
-                JSONArray vcardAddressValuesArray = (JSONArray) vcardAddressArray.get(3);
-                if(vcardAddressValuesArray.get(3) instanceof String city) {
+                ArrayNode vcardAddressArray = (ArrayNode) RdapJson.query(json, jsonPointer);
+                ArrayNode vcardAddressValuesArray = (ArrayNode) element(vcardAddressArray, 3);
+                if(textOf(element(vcardAddressValuesArray, 3)) instanceof String city) {
                     if(StringUtils.isEmpty(city)) {
                         logger.debug("Validate redacted array for empty city value");
                         return validateRedactedArrayForEmptyCityValue();
@@ -84,7 +87,7 @@ public class ResponseValidation2Dot7Dot4Dot4_2024 extends ProfileJsonValidation 
     }
 
     private boolean validateRedactedArrayForNotEmptyCityValue() {
-        JSONObject redactedCity = extractRedactedCityObject();
+        ObjectNode redactedCity = extractRedactedCityObject();
         if(Objects.nonNull(redactedCity)) {
             results.add(RDAPValidationResult.builder()
                     .code(-63505)
@@ -99,7 +102,7 @@ public class ResponseValidation2Dot7Dot4Dot4_2024 extends ProfileJsonValidation 
     }
 
     private boolean validateRedactedArrayForEmptyCityValue() {
-        JSONObject redactedCity = extractRedactedCityObject();
+        ObjectNode redactedCity = extractRedactedCityObject();
         if(Objects.isNull(redactedCity)) {
             results.add(RDAPValidationResult.builder()
                     .code(-63501)
@@ -113,15 +116,15 @@ public class ResponseValidation2Dot7Dot4Dot4_2024 extends ProfileJsonValidation 
         return validateRedactedProperties(redactedCity);
     }
 
-    private JSONObject extractRedactedCityObject() {
-        JSONObject redactedCity = null;
+    private ObjectNode extractRedactedCityObject() {
+        ObjectNode redactedCity = null;
         redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
         for (String redactedJsonPointer : redactedPointersValue) {
-            JSONObject redacted = (JSONObject) jsonObject.query(redactedJsonPointer);
-            JSONObject name = (JSONObject) redacted.get("name");
+            ObjectNode redacted = (ObjectNode) RdapJson.query(json, redactedJsonPointer);
+            ObjectNode name = (ObjectNode) RdapJson.get(redacted, "name");
             try {
-                var nameValue = name.get("type");
-                if(nameValue instanceof String redactedName) {
+                var nameValue = RdapJson.get(name, "type");
+                if(textOf(nameValue) instanceof String redactedName) {
                     if(redactedName.trim().equalsIgnoreCase("Registrant City")) {
                         redactedCity = redacted;
                         break; // Found the Registrant City redaction, no need to continue
@@ -142,19 +145,19 @@ public class ResponseValidation2Dot7Dot4Dot4_2024 extends ProfileJsonValidation 
         return redactedCity;
     }
 
-    private boolean validateRedactedProperties(JSONObject redactedCity) {
+    private boolean validateRedactedProperties(ObjectNode redactedCity) {
         if(Objects.isNull(redactedCity)) {
             logger.debug("redactedCity object is null");
             return true;
         }
 
-        Object pathLangValue;
+        JsonNode pathLangValue;
 
         // If the pathLang property is either absent or is present as a JSON string of “jsonpath” verify postPath
         try {
             logger.debug("Extracting pathLang...");
-            pathLangValue = redactedCity.get("pathLang");
-            if(pathLangValue instanceof String pathLang) {
+            pathLangValue = RdapJson.get(redactedCity, "pathLang");
+            if(textOf(pathLangValue) instanceof String pathLang) {
                 if (pathLang.trim().equalsIgnoreCase("jsonpath")) {
                     return validatePostPathBasedOnPathLang(redactedCity);
                 }
@@ -167,16 +170,16 @@ public class ResponseValidation2Dot7Dot4Dot4_2024 extends ProfileJsonValidation 
     }
 
     // Verify that the postPath property is present with a valid JSONPath expression.
-    private boolean validatePostPathBasedOnPathLang(JSONObject redactedCity) {
+    private boolean validatePostPathBasedOnPathLang(ObjectNode redactedCity) {
         if(Objects.isNull(redactedCity)) {
             logger.debug("redactedCity object for postPath validations is null");
             return true;
         }
 
         try {
-            var postPathValue = redactedCity.get("postPath");
+            var postPathValue = RdapJson.get(redactedCity, "postPath");
             logger.debug("postPath property is found, so verify value");
-            if(postPathValue instanceof String postPath) {
+            if(textOf(postPathValue) instanceof String postPath) {
                 try {
                     var postPathPointer = getPointerFromJPath(postPath);
                     logger.debug("postPath pointer with size {}", postPathPointer.size());
@@ -206,16 +209,16 @@ public class ResponseValidation2Dot7Dot4Dot4_2024 extends ProfileJsonValidation 
     }
 
     // Verify that the method property is present as is a JSON string of “emptyValue”.
-    private boolean validateMethodProperty(JSONObject redactedCity) {
+    private boolean validateMethodProperty(ObjectNode redactedCity) {
         if(Objects.isNull(redactedCity)) {
             logger.debug("redactedCity object for method validations is null");
             return true;
         }
 
         try {
-            var methodValue = redactedCity.get("method");
+            var methodValue = RdapJson.get(redactedCity, "method");
             logger.debug("method property is found, so verify value");
-            if(methodValue instanceof String method) {
+            if(textOf(methodValue) instanceof String method) {
                 if(!method.trim().equalsIgnoreCase("emptyValue")) {
                     results.add(RDAPValidationResult.builder()
                             .code(-63504)
@@ -231,5 +234,22 @@ public class ResponseValidation2Dot7Dot4Dot4_2024 extends ProfileJsonValidation 
 
         return true;
     }
-}
 
+    /**
+     * Raw string of a JSON string node, {@code null} for any other value (legacy {@code instanceof String} check).
+     */
+    private static String textOf(JsonNode node) {
+        return node != null && node.isString() ? node.asString() : null;
+    }
+
+    /**
+     * {@code JSONArray#get(index)}: fails when the index is out of range.
+     */
+    private static JsonNode element(JsonNode array, int index) {
+        JsonNode value = array.get(index);
+        if (value == null) {
+            throw new RdapJsonException("JSONArray[" + index + "] not found.");
+        }
+        return value;
+    }
+}

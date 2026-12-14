@@ -9,7 +9,9 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidatio
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 
 public final class ResponseValidation2Dot9Dot1And2Dot9Dot2_2024 extends ProfileJsonValidation {
@@ -45,7 +47,7 @@ public final class ResponseValidation2Dot9Dot1And2Dot9Dot2_2024 extends ProfileJ
 
     public boolean checkHandleForNameServers(String nameserverJsonPointer) {
         boolean isValid = true;
-        JSONObject nameserver = (JSONObject) jsonObject.query(nameserverJsonPointer);
+        ObjectNode nameserver = (ObjectNode) RdapJson.query(json, nameserverJsonPointer);
         Set<String> jsonPointers = getPointerFromJPath(nameserver, HANDLE_PATH);
         for (String jsonPointer : jsonPointers) {
             isValid &= validateHandle(nameserverJsonPointer.concat(jsonPointer.substring(ONE)));
@@ -55,12 +57,12 @@ public final class ResponseValidation2Dot9Dot1And2Dot9Dot2_2024 extends ProfileJ
 
     public boolean validateHandle(String handleJsonPointer) {
         String handle = "";
-        Object obj = jsonObject.query(handleJsonPointer);
+        JsonNode obj = RdapJson.query(json, handleJsonPointer);
         if (obj != null) {
             // have to use .toString() instead of cast (String),
             // because if the value is JSONObject.NULL, it won't cast
             // added testValidate_HandleIsNull_AddErrorCode unit test for this
-            handle = obj.toString();
+            handle = RdapJson.valueToString(obj);
         }
 
         if (handle != null && handle.endsWith("-ICANNRST")) {

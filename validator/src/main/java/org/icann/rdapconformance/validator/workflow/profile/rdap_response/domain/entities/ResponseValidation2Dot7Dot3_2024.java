@@ -9,8 +9,9 @@ import java.util.Set;
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.rdap_response.HandleValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -72,8 +73,8 @@ public class ResponseValidation2Dot7Dot3_2024 extends HandleValidation {
 
         boolean isValid = true;
         for (String jsonPointer : entityJsonPointers) {
-            Object entityObj = jsonObject.query(jsonPointer);
-            if (!(entityObj instanceof JSONObject entity)) {
+            JsonNode entity = RdapJson.query(json, jsonPointer);
+            if (entity == null || !entity.isObject()) {
                 continue;
             }
 
@@ -112,13 +113,14 @@ public class ResponseValidation2Dot7Dot3_2024 extends HandleValidation {
         return isValid;
     }
 
-    private boolean hasExcludedRole(JSONObject entity) {
-        JSONArray roles = entity.optJSONArray("roles");
+    private boolean hasExcludedRole(JsonNode entity) {
+        ArrayNode roles = RdapJson.optArray(entity, "roles");
         if (roles == null) {
             return false;
         }
-        for (int i = 0; i < roles.length(); i++) {
-            String role = roles.optString(i, null);
+        for (int i = 0; i < roles.size(); i++) {
+            JsonNode roleNode = roles.get(i);
+            String role = roleNode == null || roleNode.isNull() ? null : RdapJson.valueToString(roleNode);
             if (role == null) {
                 continue;
             }
@@ -139,12 +141,12 @@ public class ResponseValidation2Dot7Dot3_2024 extends HandleValidation {
     private String getDomainName() {
         try {
             // Try ldhName first, then unicodeName as fallback
-            if (jsonObject.has(FIELD_LDH_NAME)) {
-                return jsonObject.getString(FIELD_LDH_NAME);
+            if (json.has(FIELD_LDH_NAME)) {
+                return RdapJson.getString(json, FIELD_LDH_NAME);
             }
 
-            if (jsonObject.has(FIELD_UNICODE_NAME)) {
-                return jsonObject.getString(FIELD_UNICODE_NAME);
+            if (json.has(FIELD_UNICODE_NAME)) {
+                return RdapJson.getString(json, FIELD_UNICODE_NAME);
             }
 
             return null;
@@ -161,8 +163,8 @@ public class ResponseValidation2Dot7Dot3_2024 extends HandleValidation {
      */
     private String getEntityHandle(String handlePointer) {
         try {
-            Object handle = jsonObject.query(handlePointer);
-            return handle != null ? handle.toString() : null;
+            JsonNode handle = RdapJson.query(json, handlePointer);
+            return handle != null ? RdapJson.valueToString(handle) : null;
         } catch (Exception e) {
             logger.debug("Error extracting entity handle from pointer {}: {}", handlePointer, e.getMessage());
             return null;

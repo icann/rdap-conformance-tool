@@ -8,8 +8,10 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONException;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,14 +42,16 @@ public class ResponseValidation2Dot7Dot5Dot2_2024 extends ProfileJsonValidation 
 
         boolean isValid = true;
 
-        JSONObject redactedFax = null;
+        ObjectNode redactedFax = null;
         Set<String> redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
 
         for (String redactedJsonPointer : redactedPointersValue) {
-            JSONObject redacted = (JSONObject) jsonObject.query(redactedJsonPointer);
+            ObjectNode redacted = (ObjectNode) RdapJson.query(json, redactedJsonPointer);
             try {
-                JSONObject name = (JSONObject) redacted.get("name");
-                if (name != null && name.get("type") instanceof String redactedName) {
+                ObjectNode name = (ObjectNode) RdapJson.get(redacted, "name");
+                JsonNode type = RdapJson.get(name, "type");
+                if (type.isString()) {
+                    String redactedName = type.asString();
                     if (redactedName.trim().equalsIgnoreCase("Registrant Fax")) {
                         redactedFax = redacted;
                         break;
@@ -60,44 +64,44 @@ public class ResponseValidation2Dot7Dot5Dot2_2024 extends ProfileJsonValidation 
         }
 
         if (Objects.nonNull(redactedFax)) {
-            Object pathLang = null;
+            JsonNode pathLang = null;
             try {
-                pathLang = redactedFax.get("pathLang");
-            } catch (JSONException e) {
+                pathLang = RdapJson.get(redactedFax, "pathLang");
+            } catch (RdapJsonException e) {
                 logger.debug("pathLang is absent: {}", e.getMessage());
             }
 
-            if (pathLang == null || "jsonpath".equals(pathLang.toString())) {
+            if (pathLang == null || "jsonpath".equals(RdapJson.valueToString(pathLang))) {
                 logger.debug("pathLang is either absent or is 'jsonpath'");
 
-                Object prePath = null;
+                JsonNode prePath = null;
                 try {
-                    prePath = redactedFax.get("prePath");
-                } catch (JSONException e) {
+                    prePath = RdapJson.get(redactedFax, "prePath");
+                } catch (RdapJsonException e) {
                     logger.debug("prePath is absent: {}", e.getMessage());
                 }
                 logger.debug("prePath: {}", prePath);
 
                 if (prePath != null) {
                     // 63900 and 63901 validation
-                    isValid = validatePrePath(prePath.toString(), redactedFax.toString());
+                    isValid = validatePrePath(RdapJson.valueToString(prePath), RdapJson.toLegacyString(redactedFax));
                 }
             }
 
             // 63902 validation
-            Object method = null;
+            JsonNode method = null;
             try {
-                method = redactedFax.get("method");
-            } catch (JSONException e) {
+                method = RdapJson.get(redactedFax, "method");
+            } catch (RdapJsonException e) {
                 logger.debug("method is absent: {}", e.getMessage());
             }
 
             logger.debug("method = {}", method);
-            if (method != null && !"removal".equals(method.toString())) {
+            if (method != null && !"removal".equals(RdapJson.valueToString(method))) {
                 logger.debug("adding 63902, value = {}", redactedFax);
                 results.add(RDAPValidationResult.builder()
                     .code(-63902)
-                    .value(redactedFax.toString())
+                    .value(RdapJson.toLegacyString(redactedFax))
                     .message("Registrant Fax redaction method must be removal if present")
                     .build(queryContext));
 
