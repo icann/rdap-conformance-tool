@@ -2,12 +2,13 @@ package org.icann.rdapconformance.validator.exception.parser;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.everit.json.schema.Schema;
-import org.everit.json.schema.ValidationException;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.ValidationException;
 import org.icann.rdapconformance.validator.exception.ValidationExceptionNode;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 public class ComplexTypeExceptionParser extends ExceptionParser {
 
@@ -16,7 +17,7 @@ public class ComplexTypeExceptionParser extends ExceptionParser {
   private String basicType;
 
   protected ComplexTypeExceptionParser(ValidationExceptionNode e, Schema schema,
-      JSONObject jsonObject,
+      JsonNode jsonObject,
       RDAPValidatorResults results, org.icann.rdapconformance.validator.QueryContext queryContext) {
     super(e, schema, jsonObject, results, queryContext);
   }
@@ -35,7 +36,7 @@ public class ComplexTypeExceptionParser extends ExceptionParser {
   protected void doParse() {
     RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
         .code(parseErrorCode(() -> (int)e.getPropertyFromViolatedSchema("structureInvalid")))
-        .value(e.getPointerToViolation() + ":" + jsonObject.query(e.getPointerToViolation()))
+        .value(e.getPointerToViolation() + ":" + RdapJson.valueToString(RdapJson.query(jsonObject, e.getPointerToViolation())))
         .message("The description structure is not syntactically valid.");
 
     results.add(builder.build(queryContext));

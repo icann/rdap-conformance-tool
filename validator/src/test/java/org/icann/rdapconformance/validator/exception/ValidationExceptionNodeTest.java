@@ -1,11 +1,11 @@
 package org.icann.rdapconformance.validator.exception;
 
-import org.everit.json.schema.ArraySchema;
-import org.everit.json.schema.CombinedSchema;
-import org.everit.json.schema.ObjectSchema;
-import org.everit.json.schema.ReferenceSchema;
-import org.everit.json.schema.Schema;
-import org.everit.json.schema.ValidationException;
+import org.icann.rdapconformance.validator.jsonschema.ArraySchema;
+import org.icann.rdapconformance.validator.jsonschema.CombinedSchema;
+import org.icann.rdapconformance.validator.jsonschema.ObjectSchema;
+import org.icann.rdapconformance.validator.jsonschema.ReferenceSchema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.ValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
