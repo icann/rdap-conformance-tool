@@ -22,7 +22,7 @@ def hasPathChanged(pathName) {
     return matches.toInteger() > 0
 }
 
-node('docker') {
+node('builder') {
 
     def utils = new icann.Utilities()
 
