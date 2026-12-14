@@ -83,13 +83,6 @@ public class JsonCacheUtil {
     }
     
     /**
-     * Gets a cached JSONArray or creates and caches a new one if not present.
-     * 
-     * @param content the JSON string content
-     * @return the parsed JSONArray
-     * @throws JSONException if the content is not valid JSON array
-     */
-    /**
      * Jackson 3 tree for the given content (object or array root), cached by content.
      * Parsing rejects duplicate keys. The returned tree is shared: callers must not mutate it.
      */
@@ -102,16 +95,24 @@ public class JsonCacheUtil {
         if (cached != null) {
             return cached;
         }
-        return jsonNodeCache.computeIfAbsent(contentHash, key -> {
-            if (jsonNodeCache.size() >= MAX_CACHE_SIZE) {
-                jsonNodeCache.keySet().stream()
-                    .limit(MAX_CACHE_SIZE / 5)
-                    .forEach(jsonNodeCache::remove);
-            }
-            return RdapJson.parse(content);
-        });
+        // Evict before computeIfAbsent: ConcurrentHashMap forbids modifying the map from inside
+        // the mapping function (it can drop the new entry or deadlock across bins).
+        if (jsonNodeCache.size() >= MAX_CACHE_SIZE) {
+            jsonNodeCache.keySet().stream()
+                .limit(MAX_CACHE_SIZE / 5)
+                .toList()
+                .forEach(jsonNodeCache::remove);
+        }
+        return jsonNodeCache.computeIfAbsent(contentHash, key -> RdapJson.parse(content));
     }
 
+    /**
+     * Gets a cached JSONArray or creates and caches a new one if not present.
+     * 
+     * @param content the JSON string content
+     * @return the parsed JSONArray
+     * @throws JSONException if the content is not valid JSON array
+     */
     public static JSONArray getCachedJsonArray(String content) throws JSONException {
         if (content == null || content.isEmpty()) {
             throw new JSONException("Content cannot be null or empty");
@@ -200,6 +201,13 @@ public class JsonCacheUtil {
      */
     public static int getJsonArrayCacheSize() {
         return jsonArrayCache.size();
+    }
+
+    /**
+     * Gets the current size of the Jackson 3 JsonNode cache.
+     */
+    public static int getJsonNodeCacheSize() {
+        return jsonNodeCache.size();
     }
     
     /**
