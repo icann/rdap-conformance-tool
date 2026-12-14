@@ -254,6 +254,135 @@ public final class RdapJson {
     }
   }
 
+  // ---------------------------------------------------------------------------------------------
+  // org.json compatible accessors (same defaults, coercions and failure conditions)
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * {@code JSONObject#isNull(key)}: true when the key is absent or holds JSON null.
+   */
+  public static boolean isNull(JsonNode object, String key) {
+    JsonNode value = object == null ? null : object.get(key);
+    return value == null || value.isNull();
+  }
+
+  /**
+   * {@code JSONObject#optString(key)}: {@code ""} when absent or null, the raw string for strings
+   * and the legacy string form for any other value.
+   */
+  public static String optString(JsonNode object, String key) {
+    return optString(object, key, "");
+  }
+
+  public static String optString(JsonNode object, String key, String defaultValue) {
+    JsonNode value = object == null ? null : object.get(key);
+    if (value == null || value.isNull()) {
+      return defaultValue;
+    }
+    return valueToString(value);
+  }
+
+  /**
+   * {@code JSONObject#getString(key)}: fails unless the value is a JSON string.
+   */
+  public static String getString(JsonNode object, String key) {
+    JsonNode value = get(object, key);
+    if (!value.isString()) {
+      throw wrongType(key, "string");
+    }
+    return value.asString();
+  }
+
+  /**
+   * {@code JSONObject#getJSONArray(key)}: fails unless the value is a JSON array.
+   */
+  public static ArrayNode getArray(JsonNode object, String key) {
+    JsonNode value = get(object, key);
+    if (!value.isArray()) {
+      throw wrongType(key, "JSONArray");
+    }
+    return (ArrayNode) value;
+  }
+
+  /**
+   * {@code JSONObject#getJSONObject(key)}: fails unless the value is a JSON object.
+   */
+  public static ObjectNode getObject(JsonNode object, String key) {
+    JsonNode value = get(object, key);
+    if (!value.isObject()) {
+      throw wrongType(key, "JSONObject");
+    }
+    return (ObjectNode) value;
+  }
+
+  /**
+   * {@code JSONObject#optJSONArray(key)}: the array or {@code null}.
+   */
+  public static ArrayNode optArray(JsonNode object, String key) {
+    JsonNode value = object == null ? null : object.get(key);
+    return value != null && value.isArray() ? (ArrayNode) value : null;
+  }
+
+  /**
+   * {@code JSONObject#optJSONObject(key)}: the object or {@code null}.
+   */
+  public static ObjectNode optObject(JsonNode object, String key) {
+    JsonNode value = object == null ? null : object.get(key);
+    return value != null && value.isObject() ? (ObjectNode) value : null;
+  }
+
+  /**
+   * {@code JSONObject#get(key)}: fails when the key is absent (JSON null is returned).
+   */
+  public static JsonNode get(JsonNode object, String key) {
+    if (key == null) {
+      throw new RdapJsonException("Null key.");
+    }
+    JsonNode value = object == null ? null : object.get(key);
+    if (value == null) {
+      throw new RdapJsonException("JSONObject[" + quote(key) + "] not found.");
+    }
+    return value;
+  }
+
+  /**
+   * Plain Java view as produced by {@code toMap()} / {@code toList()}: {@link HashMap}s,
+   * {@link ArrayList}s, strings, numbers, booleans and {@code null}.
+   */
+  public static Object toJava(JsonNode node) {
+    if (node == null || node.isNull() || node.isMissingNode()) {
+      return null;
+    }
+    if (node.isObject()) {
+      Map<String, Object> map = new HashMap<>();
+      for (Map.Entry<String, JsonNode> e : node.properties()) {
+        map.put(e.getKey(), toJava(e.getValue()));
+      }
+      return map;
+    }
+    if (node.isArray()) {
+      List<Object> list = new ArrayList<>(node.size());
+      for (JsonNode item : node) {
+        list.add(toJava(item));
+      }
+      return list;
+    }
+    if (node.isString()) {
+      return node.asString();
+    }
+    if (node.isNumber()) {
+      return node.numberValue();
+    }
+    if (node.isBoolean()) {
+      return node.booleanValue();
+    }
+    return node.toString();
+  }
+
+  private static RdapJsonException wrongType(String key, String type) {
+    return new RdapJsonException("JSONObject[" + quote(key) + "] is not a " + type + ".");
+  }
+
   public static String numberToString(Number number) {
     String string = number.toString();
     if (string.indexOf('.') > 0 && string.indexOf('e') < 0 && string.indexOf('E') < 0) {

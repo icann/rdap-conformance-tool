@@ -6,7 +6,8 @@ import org.icann.rdapconformance.validator.jcard.JcardCategoriesSchemas;
 import org.icann.rdapconformance.validator.workflow.profile.RDAPProfileVcardArrayValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.node.ArrayNode;
 
 public class TigValidation4Dot1 extends RDAPProfileVcardArrayValidation {
 
@@ -24,16 +25,15 @@ public class TigValidation4Dot1 extends RDAPProfileVcardArrayValidation {
   }
 
   @Override
-  protected boolean validateVcardArray(String category, JSONArray categoryJsonArray,
+  protected boolean validateVcardArray(String category, ArrayNode categoryJsonArray,
       String jsonExceptionPointer, JcardCategoriesSchemas jcardCategoriesSchemas) {
     if (category.equals("adr")) {
       try {
-        jcardCategoriesSchemas.getCategory(category).validate(org.icann.rdapconformance.validator.json.RdapJson.parse(
-            org.json.JSONObject.valueToString(categoryJsonArray)));
+        jcardCategoriesSchemas.getCategory(category).validate(categoryJsonArray);
       } catch (ValidationException e) {
         RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
             .code(-20800)
-            .value(jsonExceptionPointer + ":" + categoryJsonArray)
+            .value(jsonExceptionPointer + ":" + RdapJson.toLegacyString(categoryJsonArray))
             .message(
                 "An entity with a non-structured address was found. See section 4.1 of the TIG.");
         results.add(builder.build(queryContext));

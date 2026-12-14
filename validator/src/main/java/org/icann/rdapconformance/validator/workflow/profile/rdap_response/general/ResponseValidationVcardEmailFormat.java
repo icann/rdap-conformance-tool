@@ -3,8 +3,10 @@ package org.icann.rdapconformance.validator.workflow.profile.rdap_response.gener
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -59,8 +61,8 @@ public class ResponseValidationVcardEmailFormat extends ProfileJsonValidation {
         }
 
         // Case 2: entity lookup response — vcardArray at topmost level
-        if (jsonObject.has("vcardArray") && "entity".equals(jsonObject.optString("objectClassName"))) {
-            isValid &= validateVcardEmailsDirect(jsonObject.getJSONArray("vcardArray"));
+        if (json.has("vcardArray") && "entity".equals(RdapJson.optString(json, "objectClassName"))) {
+            isValid &= validateVcardEmailsDirect(RdapJson.getArray(json, "vcardArray"));
         }
 
         return isValid;
@@ -68,9 +70,9 @@ public class ResponseValidationVcardEmailFormat extends ProfileJsonValidation {
 
     private boolean validateVcardEmails(String entityPointer) {
         try {
-            JSONObject entity = (JSONObject) jsonObject.query(entityPointer);
-            JSONArray vcardArray = entity.optJSONArray("vcardArray");
-            if (vcardArray == null || vcardArray.length() < 2) {
+            ObjectNode entity = (ObjectNode) RdapJson.query(json, entityPointer);
+            ArrayNode vcardArray = RdapJson.optArray(entity, "vcardArray");
+            if (vcardArray == null || vcardArray.size() < 2) {
                 return true;
             }
             return validateVcardEmailsDirect(vcardArray);
@@ -80,25 +82,26 @@ public class ResponseValidationVcardEmailFormat extends ProfileJsonValidation {
         }
     }
 
-    private boolean validateVcardEmailsDirect(JSONArray vcardArray) {
+    private boolean validateVcardEmailsDirect(ArrayNode vcardArray) {
         // Defensive checks — malformed vCard structure is handled by -12305
-        if (vcardArray == null || vcardArray.length() < 2) {
+        if (vcardArray == null || vcardArray.size() < 2) {
             logger.debug("vcardArray is null or has fewer than 2 elements, skipping email format validation");
             return true;
         }
 
-        Object propertiesObj = vcardArray.get(1);
-        if (!(propertiesObj instanceof JSONArray vcardProperties)) {
+        JsonNode vcardProperties = vcardArray.get(1);
+        if (!vcardProperties.isArray()) {
             logger.debug("vcardArray[1] is not a JSONArray, skipping email format validation");
             return true;
         }
 
         boolean isValid = true;
-        for (int i = 0; i < vcardProperties.length(); i++) {
+        for (int i = 0; i < vcardProperties.size(); i++) {
             try {
-                JSONArray property = vcardProperties.getJSONArray(i);
-                if (property.length() >= 4 && "email".equals(property.getString(0))) {
-                    String emailValue = property.get(3).toString();
+                JsonNode property = vcardProperties.get(i);
+                if (property.isArray() && property.size() >= 4 && property.get(0).isString()
+                        && "email".equals(property.get(0).asString())) {
+                    String emailValue = RdapJson.valueToString(property.get(3));
                     if (!isValidAddrSpec(emailValue)) {
                         logger.debug("Invalid email addr-spec: {}", emailValue);
                         results.add(RDAPValidationResult.builder()

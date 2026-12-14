@@ -2,10 +2,6 @@ package org.icann.rdapconformance.validator.jsonschema;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import org.icann.rdapconformance.validator.json.RdapJson;
 import tools.jackson.databind.JsonNode;
 
@@ -26,34 +22,9 @@ final class JsonValues {
    * Converts a node to plain Java values (maps, lists, numbers, strings, booleans, null).
    */
   static Object toJava(JsonNode node) {
-    if (isNull(node)) {
-      return null;
-    }
-    if (node.isObject()) {
-      Map<String, Object> map = new HashMap<>();
-      for (Map.Entry<String, JsonNode> e : node.properties()) {
-        map.put(e.getKey(), toJava(e.getValue()));
-      }
-      return map;
-    }
-    if (node.isArray()) {
-      List<Object> list = new ArrayList<>(node.size());
-      for (JsonNode item : node) {
-        list.add(toJava(item));
-      }
-      return list;
-    }
-    if (node.isString()) {
-      return node.asString();
-    }
-    if (node.isNumber()) {
-      return node.numberValue();
-    }
-    if (node.isBoolean()) {
-      return node.booleanValue();
-    }
-    return node.toString();
+    return RdapJson.toJava(node);
   }
+
 
   /**
    * Simple class name of the legacy Java representation of the node.

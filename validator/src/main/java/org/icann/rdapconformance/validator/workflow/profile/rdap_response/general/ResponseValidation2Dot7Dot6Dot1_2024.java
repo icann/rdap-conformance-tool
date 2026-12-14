@@ -7,9 +7,11 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -45,13 +47,15 @@ public class ResponseValidation2Dot7Dot6Dot1_2024 extends ProfileJsonValidation 
         boolean isValid = true;
 
         // First, check if "Tech Name" redaction exists globally
-        JSONObject redactedTechName = null;
+        ObjectNode redactedTechName = null;
         Set<String> redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
         for (String redactedJsonPointer : redactedPointersValue) {
-            JSONObject redacted = (JSONObject) jsonObject.query(redactedJsonPointer);
+            ObjectNode redacted = (ObjectNode) RdapJson.query(json, redactedJsonPointer);
             try {
-                JSONObject name = (JSONObject) redacted.get("name");
-                if (name != null && name.get("type") instanceof String redactedName) {
+                ObjectNode name = (ObjectNode) RdapJson.get(redacted, "name");
+                JsonNode type = RdapJson.get(name, "type");
+                if (type.isString()) {
+                    String redactedName = type.asString();
                     if (redactedName.trim().equalsIgnoreCase("Tech Name")) {
                         redactedTechName = redacted;
                         break;
@@ -69,22 +73,22 @@ public class ResponseValidation2Dot7Dot6Dot1_2024 extends ProfileJsonValidation 
         boolean anyTechEntityMissingFn = false;
 
         for (String vcardArrayPointer : getPointerFromJPath(VCARD_ARRAY_PATH)) {
-            JSONArray vcardArray = (JSONArray) jsonObject.query(vcardArrayPointer);
+            ArrayNode vcardArray = (ArrayNode) RdapJson.query(json, vcardArrayPointer);
 
             boolean hasFn = false;
             boolean isFnEmpty = false;
 
-            JSONArray vcard = (JSONArray) vcardArray.get(1);
+            ArrayNode vcard = (ArrayNode) element(vcardArray, 1);
 
-            for (int i = 0; i < vcard.length(); i++) {
-                JSONArray categoryArray = (JSONArray) vcard.get(i);
-                String property = categoryArray.get(ZERO).toString();
+            for (int i = 0; i < vcard.size(); i++) {
+                ArrayNode categoryArray = (ArrayNode) vcard.get(i);
+                String property = RdapJson.valueToString(element(categoryArray, ZERO));
 
                 if (FN.equals(property)) {
                     hasFn = true;
 
                     try {
-                        isFnEmpty = categoryArray.get(THREE).toString().isEmpty();
+                        isFnEmpty = RdapJson.valueToString(element(categoryArray, THREE)).isEmpty();
                     } catch (Exception e) {
                         isFnEmpty = true;
                     }
@@ -97,7 +101,7 @@ public class ResponseValidation2Dot7Dot6Dot1_2024 extends ProfileJsonValidation 
                 logger.debug("adding 65000, value = {}", vcardArray);
                 results.add(RDAPValidationResult.builder()
                     .code(-65000)
-                    .value(vcardArray.toString())
+                    .value(RdapJson.toLegacyString(vcardArray))
                     .message("The fn property is required on the vcard for the technical contact.")
                     .build(queryContext));
 
@@ -138,41 +142,41 @@ public class ResponseValidation2Dot7Dot6Dot1_2024 extends ProfileJsonValidation 
                 isValid = false;
             } else if (anyTechEntityHasEmptyFn && Objects.nonNull(redactedTechName)) {
                 // Tech Name redaction exists and is needed, validate its properties
-                Object pathLang = null;
+                JsonNode pathLang = null;
                 try {
-                    pathLang = redactedTechName.get("pathLang");
-                } catch (JSONException e) {
+                    pathLang = RdapJson.get(redactedTechName, "pathLang");
+                } catch (RdapJsonException e) {
                     logger.debug("pathLang is absent: {}", e.getMessage());
                 }
 
-                if (pathLang == null || "jsonpath".equals(pathLang.toString())) {
+                if (pathLang == null || "jsonpath".equals(RdapJson.valueToString(pathLang))) {
                     logger.debug("pathLang is either absent or is 'jsonpath'");
 
-                    Object postPath = null;
+                    JsonNode postPath = null;
                     try {
-                        postPath = redactedTechName.get("postPath");
-                    } catch (JSONException e) {
+                        postPath = RdapJson.get(redactedTechName, "postPath");
+                    } catch (RdapJsonException e) {
                         logger.debug("postPath is absent: {}", e.getMessage());
                     }
                     logger.debug("postPath: {}", postPath);
                     // 65002 and 65003 validation
-                    isValid = validatePostPath(postPath, redactedTechName.toString()) && isValid;
+                    isValid = validatePostPath(postPath, RdapJson.toLegacyString(redactedTechName)) && isValid;
                 }
 
                 // 65004 validation
-                Object method = null;
+                JsonNode method = null;
                 try {
-                    method = redactedTechName.get("method");
-                } catch (JSONException e) {
+                    method = RdapJson.get(redactedTechName, "method");
+                } catch (RdapJsonException e) {
                     logger.debug("method is absent: {}", e.getMessage());
                 }
 
                 logger.debug("method = {}", method);
-                if (method == null || !"emptyValue".equals(method.toString())) {
+                if (method == null || !"emptyValue".equals(RdapJson.valueToString(method))) {
                     logger.debug("adding 65004, value = {}", redactedTechName);
                     results.add(RDAPValidationResult.builder()
                         .code(-65004)
-                        .value(redactedTechName.toString())
+                        .value(RdapJson.toLegacyString(redactedTechName))
                         .message("Tech Name redaction method must be emptyValue")
                         .build(queryContext));
 
@@ -184,8 +188,8 @@ public class ResponseValidation2Dot7Dot6Dot1_2024 extends ProfileJsonValidation 
         return isValid;
     }
 
-    private boolean validatePostPath(Object postPath, String value) {
-        if (postPath == null || !isValidJsonPath(postPath.toString())) {
+    private boolean validatePostPath(JsonNode postPath, String value) {
+        if (postPath == null || !isValidJsonPath(RdapJson.valueToString(postPath))) {
             // postPath is null or not a valid JSONPath
             logger.debug("adding 65002, value = {}", value);
             results.add(RDAPValidationResult.builder()
@@ -197,7 +201,7 @@ public class ResponseValidation2Dot7Dot6Dot1_2024 extends ProfileJsonValidation 
             return false;
         }
 
-        Set<String> pointers = getPointerFromJPath(postPath.toString());
+        Set<String> pointers = getPointerFromJPath(RdapJson.valueToString(postPath));
 
         if (pointers == null || pointers.isEmpty()) {
             logger.debug("adding 65003, value = {}", value);
@@ -210,5 +214,16 @@ public class ResponseValidation2Dot7Dot6Dot1_2024 extends ProfileJsonValidation 
             return false;
         }
         return true;
+    }
+
+    /**
+     * {@code JSONArray#get(index)}: fails when the index is out of range.
+     */
+    private static JsonNode element(JsonNode array, int index) {
+        JsonNode value = array.get(index);
+        if (value == null) {
+            throw new RdapJsonException("JSONArray[" + index + "] not found.");
+        }
+        return value;
     }
 }

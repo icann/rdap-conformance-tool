@@ -8,9 +8,11 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -45,13 +47,15 @@ public final class ResponseValidation2Dot7Dot6Dot3_2024 extends ProfileJsonValid
 
         boolean isValid = true;
 
-        JSONObject redactedTechEmail = null;
+        ObjectNode redactedTechEmail = null;
         Set<String> redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
         for (String redactedJsonPointer : redactedPointersValue) {
-            JSONObject redacted = (JSONObject) jsonObject.query(redactedJsonPointer);
+            ObjectNode redacted = (ObjectNode) RdapJson.query(json, redactedJsonPointer);
             try {
-                JSONObject name = (JSONObject) redacted.get("name");
-                if (name != null && name.get("type") instanceof String redactedName) {
+                ObjectNode name = (ObjectNode) RdapJson.get(redacted, "name");
+                JsonNode type = RdapJson.get(name, "type");
+                if (type.isString()) {
+                    String redactedName = type.asString();
                     if (redactedName.trim().equalsIgnoreCase("Tech Email")) {
                         redactedTechEmail = redacted;
                         break;
@@ -68,72 +72,72 @@ public final class ResponseValidation2Dot7Dot6Dot3_2024 extends ProfileJsonValid
             isValid = validateEmailAndContactUri(getPointerFromJPath(VCARD_ARRAY_PATH));
 
             // 65202 validation
-            Object method = null;
+            JsonNode method = null;
             try {
-                method = redactedTechEmail.get("method");
-            } catch (JSONException e) {
+                method = RdapJson.get(redactedTechEmail, "method");
+            } catch (RdapJsonException e) {
                 logger.debug("method is absent: {}", e.getMessage());
             }
             logger.debug("method = {}", method);
-            if (method == null || !"replacementValue".equals(method.toString())) {
+            if (method == null || !"replacementValue".equals(RdapJson.valueToString(method))) {
                 results.add(RDAPValidationResult.builder()
                     .code(-65202)
-                    .value(redactedTechEmail.toString())
+                    .value(RdapJson.toLegacyString(redactedTechEmail))
                     .message("Tech Email redaction method must be replacementValue")
                     .build(queryContext));
 
                 isValid = false;
             }
 
-            Object pathLang = null;
+            JsonNode pathLang = null;
             try {
-                pathLang = redactedTechEmail.get("pathLang");
-            } catch (JSONException e) {
+                pathLang = RdapJson.get(redactedTechEmail, "pathLang");
+            } catch (RdapJsonException e) {
                 logger.debug("pathLang is absent: {}", e.getMessage());
             }
 
             logger.debug("pathLang: {}", pathLang);
-            if (pathLang == null || "jsonpath".equals(pathLang.toString())) {
+            if (pathLang == null || "jsonpath".equals(RdapJson.valueToString(pathLang))) {
                 logger.debug("pathLang is either absent or is 'jsonpath'");
 
                 if (emailExists) {
                     // 65203 and 65204 validation
-                    Object postPath = null;
+                    JsonNode postPath = null;
                     try {
-                        postPath = redactedTechEmail.get("postPath");
-                    } catch (JSONException e) {
+                        postPath = RdapJson.get(redactedTechEmail, "postPath");
+                    } catch (RdapJsonException e) {
                         logger.debug("postPath is absent: {}", e.getMessage());
                     }
                     logger.debug("postPath: {}", postPath);
                     if (postPath != null) {
-                        isValid = validatePostPath(postPath.toString(), redactedTechEmail.toString()) && isValid;
+                        isValid = validatePostPath(RdapJson.valueToString(postPath), RdapJson.toLegacyString(redactedTechEmail)) && isValid;
                     }
                 }
 
                 if (contactUrlExists) {
                     // 65206 validation
-                    Object prePath = null;
+                    JsonNode prePath = null;
                     try {
-                        prePath = redactedTechEmail.get("prePath");
-                    } catch (JSONException e) {
+                        prePath = RdapJson.get(redactedTechEmail, "prePath");
+                    } catch (RdapJsonException e) {
                         logger.debug("prePath is absent: {}", e.getMessage());
                     }
                     logger.debug("prePath: {}", prePath);
                     if (prePath != null) {
-                        isValid = validatePrePath(prePath.toString(), redactedTechEmail.toString()) && isValid;
+                        isValid = validatePrePath(RdapJson.valueToString(prePath), RdapJson.toLegacyString(redactedTechEmail)) && isValid;
                     }
 
                     // 65205 and 65207 validation
-                    Object replacementPath = null;
+                    JsonNode replacementPath = null;
                     try {
-                        replacementPath = redactedTechEmail.get("replacementPath");
-                    } catch (JSONException e) {
+                        replacementPath = RdapJson.get(redactedTechEmail, "replacementPath");
+                    } catch (RdapJsonException e) {
                         logger.debug("replacementPath is absent: {}", e.getMessage());
                     }
 
                     logger.debug("replacementPath: {}", replacementPath);
                     if (replacementPath != null) {
-                        isValid = validateReplacementPath(replacementPath.toString(), redactedTechEmail.toString()) && isValid;
+                        isValid = validateReplacementPath(RdapJson.valueToString(replacementPath), RdapJson.toLegacyString(redactedTechEmail)) && isValid;
                     }
                 }
             }
@@ -151,16 +155,16 @@ public final class ResponseValidation2Dot7Dot6Dot3_2024 extends ProfileJsonValid
         for (String vcardArrayPointer : vcardArrayPointerValue) {
             logger.debug("vcardArrayPointer: {}", vcardArrayPointer);
 
-            JSONArray vcardArray = (JSONArray) jsonObject.query(vcardArrayPointer);
+            ArrayNode vcardArray = (ArrayNode) RdapJson.query(json, vcardArrayPointer);
 
             boolean hasEmail = false;
             boolean hasContactUri = false;
 
-            JSONArray vcard = (JSONArray) vcardArray.get(1);
+            ArrayNode vcard = (ArrayNode) element(vcardArray, 1);
 
-            for (int i = 0; i < vcard.length(); i++) {
-                JSONArray categoryArray = (JSONArray) vcard.get(i);
-                String property = categoryArray.get(0).toString();
+            for (int i = 0; i < vcard.size(); i++) {
+                ArrayNode categoryArray = (ArrayNode) vcard.get(i);
+                String property = RdapJson.valueToString(element(categoryArray, 0));
 
                 if ("email".equals(property)) {
                     hasEmail = true;
@@ -177,7 +181,7 @@ public final class ResponseValidation2Dot7Dot6Dot3_2024 extends ProfileJsonValid
                 logger.debug("adding 65200, value = {}", vcardArray);
                 results.add(RDAPValidationResult.builder()
                     .code(-65200)
-                    .value(vcardArray.toString())
+                    .value(RdapJson.toLegacyString(vcardArray))
                     .message("a redaction of Tech Email may not have both the email and contact-uri")
                     .build(queryContext));
 
@@ -188,7 +192,7 @@ public final class ResponseValidation2Dot7Dot6Dot3_2024 extends ProfileJsonValid
                 logger.debug("adding 65201, value = {}", vcardArray);
                 results.add(RDAPValidationResult.builder()
                     .code(-65201)
-                    .value(vcardArray.toString())
+                    .value(RdapJson.toLegacyString(vcardArray))
                     .message("a redaction of Tech Email must have either the email or contact-uri")
                     .build(queryContext));
 
@@ -274,5 +278,16 @@ public final class ResponseValidation2Dot7Dot6Dot3_2024 extends ProfileJsonValid
     @Override
     public boolean doLaunch() {
         return config.isGtldRegistrar();
+    }
+
+    /**
+     * {@code JSONArray#get(index)}: fails when the index is out of range.
+     */
+    private static JsonNode element(JsonNode array, int index) {
+        JsonNode value = array.get(index);
+        if (value == null) {
+            throw new RdapJsonException("JSONArray[" + index + "] not found.");
+        }
+        return value;
     }
 }
