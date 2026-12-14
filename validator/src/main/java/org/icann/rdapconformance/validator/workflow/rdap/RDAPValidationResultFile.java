@@ -7,8 +7,6 @@ import static org.icann.rdapconformance.validator.exception.parser.ExceptionPars
 import static org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResultsImpl.falsePositivesCodesForCascadeIpCheck;
 
 import tools.jackson.core.JacksonException;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.NullNode;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -25,6 +23,7 @@ import org.icann.rdapconformance.validator.BuildInfo;
 import org.icann.rdapconformance.validator.configuration.ConfigurationFile;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.FileSystem;
+import org.icann.rdapconformance.validator.workflow.JsonMapperUtil;
 import org.icann.rdapconformance.validator.json.RdapJson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -355,8 +354,8 @@ public class RDAPValidationResultFile {
             logger.debug("Not all status codes are the same");
             String tupleListJson = "[]";
             try {
-                ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
-                tupleListJson = mapper.writeValueAsString(new ArrayList<>(uniqueTuples));
+                tupleListJson = JsonMapperUtil.getSharedMapper()
+                    .writeValueAsString(new ArrayList<>(uniqueTuples));
             } catch (JacksonException e) {
                 logger.debug("Error serializing tuple list to JSON", e);
                 // we can't parse them so just add the empty array
