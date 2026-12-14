@@ -1,12 +1,17 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.vcard;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import static org.icann.rdapconformance.validator.schemavalidator.SchemaValidatorTest.getResource;
 
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -40,40 +45,40 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
 
     @Test
     public void ResponseValidation2Dot7Dot4Dot8_2024_No_Registrant() {
-        JSONArray roles = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("roles");
-        roles.put(0, "registrar");
+        ArrayNode roles = array(jsonObject, "entities", 0, "roles");
+        roles.set(0, "registrar");
         validate();
     }
 
     @Test
     public void ResponseValidation2Dot7Dot4Dot8_2024_63700() {
         // Remove ALL tel properties from registrant entity to trigger validation
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         // Remove both tel properties (voice and fax) from registrant
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "tel".equals(property.getString(0))) {
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "tel".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
 
-        redactedObject.getJSONObject("name").put("type", "test");
+        object(redactedObject, "name").put("type", "test");
         validate(-63700, voicePointer, "a redaction of type Registrant Phone is required.");
     }
 
     @Test
     public void ResponseValidation2Dot7Dot4Dot8_2024_63701_By_PathLang_NotValid() {
         // Remove ALL tel properties from registrant entity to trigger validation
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Phone");
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Phone");
 
         // Remove both tel properties (voice and fax) from registrant
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "tel".equals(property.getString(0))) {
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "tel".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
@@ -85,14 +90,14 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     @Test
     public void ResponseValidation2Dot7Dot4Dot8_2024_63702_By_MissingPathLang_Bad_PrePath() {
         // Remove ALL tel properties from registrant entity to trigger validation
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Phone");
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Phone");
 
         // Remove both tel properties (voice and fax) from registrant
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "tel".equals(property.getString(0))) {
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "tel".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
@@ -105,15 +110,15 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     @Test
     public void ResponseValidation2Dot7Dot4Dot8_2024_63703_By_Method() {
         // Remove ALL tel properties from registrant entity to trigger validation
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Phone");
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Phone");
         redactedObject.put("prePath", "$.test");
 
         // Remove both tel properties (voice and fax) from registrant
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "tel".equals(property.getString(0))) {
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "tel".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
@@ -130,7 +135,7 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
         
         // Load real-world data from icann.org RDAP response
         String realWorldContent = getResource("/validators/profile/response_validations/vcard/icann_org_phone_real_world.json");
-        jsonObject = new JSONObject(realWorldContent);
+        jsonObject = RdapJson.parseObject(realWorldContent);
         
         // The real data has:
         // 1. registrant entity with NO tel property with voice parameter
@@ -161,8 +166,8 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     public void testNoRegistrantEntity_ShouldNotTriggerValidations() {
         // Test that when there's no registrant entity, no validations are triggered
         
-        JSONArray roles = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("roles");
-        roles.put(0, "registrar");
+        ArrayNode roles = array(jsonObject, "entities", 0, "roles");
+        roles.set(0, "registrar");
         
         // Expected: Since there's no registrant entity, no phone validations should trigger
         // Test should pass without any validation errors
@@ -174,18 +179,18 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
         // Test edge case where redacted array exists but is empty
         
         // Remove ALL tel properties from registrant entity to trigger validation
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
 
         // Remove both tel properties (voice and fax) from registrant
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "tel".equals(property.getString(0))) {
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "tel".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
         
         // Clear the redacted array 
-        jsonObject.put("redacted", new JSONArray());
+        jsonObject.set("redacted", RdapJson.createArray());
         
         // Expected: Should trigger -63700 because no "Registrant Phone" redaction found
         validate(-63700, 
@@ -198,19 +203,19 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
         // Test multiple tel properties where some have voice and some don't
         // When ANY voice tel is missing, validation should trigger
         
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
         
         // Add a tel property WITHOUT voice parameter
-        JSONArray noVoiceTel = new JSONArray();
-        noVoiceTel.put("tel");           // [0] = property name
-        JSONObject telParams = new JSONObject();
+        ArrayNode noVoiceTel = RdapJson.createArray();
+        noVoiceTel.add("tel");           // [0] = property name
+        ObjectNode telParams = RdapJson.createObject();
         telParams.put("type", "fax");   // Different type, not voice
-        noVoiceTel.put(telParams);      // [1] = parameters
-        noVoiceTel.put("uri");          // [2] = type
-        noVoiceTel.put("tel:+1.555.555.5555"); // [3] = value
+        noVoiceTel.add(telParams);      // [1] = parameters
+        noVoiceTel.add("uri");          // [2] = type
+        noVoiceTel.add("tel:+1.555.555.5555"); // [3] = value
         
         // Insert the non-voice tel property into the vcard array
-        vcardArray.put(noVoiceTel);
+        vcardArray.add(noVoiceTel);
         
         // The original tel property at index 5 still has voice parameter
         // But we now have mixed tel properties - some with voice, some without
@@ -224,12 +229,12 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     public void testNoVoiceTelButOtherTelTypes_ShouldTriggerValidations() {
         // Test when there are tel properties but none have voice parameter
         
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Phone");
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Phone");
         redactedObject.put("prePath", "$.test");
-        JSONArray existingTel = vcardArray.getJSONArray(5); // Get existing tel property
-        JSONObject telParams = existingTel.getJSONObject(1); // Get parameters object
+        ArrayNode existingTel = array(vcardArray, 5); // Get existing tel property
+        ObjectNode telParams = object(existingTel, 1); // Get parameters object
 
         
         // Change voice to fax
@@ -244,9 +249,9 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     public void testInvalidPrePathExists_ShouldTrigger63701() {
         // Test when prePath contains invalid JSONPath syntax
         
-        JSONArray tel = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(5);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Phone");
+        ArrayNode tel = array(jsonObject, "entities", 0, "vcardArray", 1, 5);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Phone");
         
         tel.remove(1); // Remove voice parameter to trigger redaction validation
         redactedObject.put("prePath", "$invalid[syntax"); // Invalid JSONPath
@@ -260,9 +265,9 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     public void testValidPrePathWithResults_ShouldTrigger63702() {
         // Test when prePath is valid but evaluates to non-empty set (should be empty for removal)
         
-        JSONArray tel = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(5);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Phone");
+        ArrayNode tel = array(jsonObject, "entities", 0, "vcardArray", 1, 5);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Phone");
         
         tel.remove(1); // Remove voice parameter to trigger redaction validation
         redactedObject.put("prePath", "$.entities[*]"); // Valid JSONPath that returns results
@@ -276,9 +281,9 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     public void testValidPrePathEmpty_ShouldPass() {
         // Test when prePath is valid and evaluates to empty set (correct for removal)
         
-        JSONArray tel = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(5);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Phone");
+        ArrayNode tel = array(jsonObject, "entities", 0, "vcardArray", 1, 5);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Phone");
         
         tel.remove(1); // Remove voice parameter to trigger redaction validation
         redactedObject.put("prePath", "$.nonExistentProperty[*]"); // Valid JSONPath that returns no results
@@ -291,9 +296,9 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     public void testMissingPrePathProperty_ShouldPass() {
         // Test when prePath property is missing entirely
         
-        JSONArray tel = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(5);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Phone");
+        ArrayNode tel = array(jsonObject, "entities", 0, "vcardArray", 1, 5);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Phone");
         
         tel.remove(1); // Remove voice parameter to trigger redaction validation
         redactedObject.remove("prePath"); // Remove prePath property completely
@@ -306,9 +311,9 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     public void testInvalidMethod_ShouldTrigger63703() {
         // Test when method is not "removal"
         
-        JSONArray tel = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(5);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Phone");
+        ArrayNode tel = array(jsonObject, "entities", 0, "vcardArray", 1, 5);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Phone");
         redactedObject.put("prePath", "$.test");
 
         tel.remove(1); // Remove voice parameter to trigger redaction validation
@@ -323,9 +328,9 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     public void testMissingMethodProperty_ShouldPass() {
         // Test when method property is missing entirely
         
-        JSONArray tel = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(5);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Phone");
+        ArrayNode tel = array(jsonObject, "entities", 0, "vcardArray", 1, 5);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Phone");
         redactedObject.put("prePath", "$.test");
         
         tel.remove(1); // Remove voice parameter to trigger redaction validation
@@ -340,9 +345,9 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     public void testTypeArrayWithVoiceOnly_NowPassesAfterFix() {
         // Test case: Array with only voice - should now pass after fix
         // This SHOULD pass (voice is present) and NOW DOES pass (custom voice detection)
-        JSONArray tel = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(5);
-        JSONObject telParams = tel.getJSONObject(1);
-        telParams.put("type", Arrays.asList("voice")); // Array with voice
+        ArrayNode tel = array(jsonObject, "entities", 0, "vcardArray", 1, 5);
+        ObjectNode telParams = object(tel, 1);
+        telParams.set("type", TestJson.wrap(Arrays.asList("voice"))); // Array with voice
 
         // After the fix: validation passes because custom method properly detects voice in arrays
         validate(); // Should pass without errors
@@ -352,9 +357,9 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     public void testTypeArrayWithVoiceFirst_NowPassesAfterFix() {
         // Test case: Array with voice first - should now pass after fix
         // This SHOULD pass (voice is present) and NOW DOES pass (custom voice detection)
-        JSONArray tel = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(5);
-        JSONObject telParams = tel.getJSONObject(1);
-        telParams.put("type", Arrays.asList("voice", "work")); // Array with voice first
+        ArrayNode tel = array(jsonObject, "entities", 0, "vcardArray", 1, 5);
+        ObjectNode telParams = object(tel, 1);
+        telParams.set("type", TestJson.wrap(Arrays.asList("voice", "work"))); // Array with voice first
 
         // After the fix: validation passes because custom method properly detects voice in arrays
         validate(); // Should pass without errors
@@ -364,9 +369,9 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     public void testTypeArrayWithVoiceSecond_NowPassesAfterFix() {
         // Test case: Array with voice second - should now pass after fix
         // This SHOULD pass (voice is present) and NOW DOES pass (custom voice detection)
-        JSONArray tel = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(5);
-        JSONObject telParams = tel.getJSONObject(1);
-        telParams.put("type", Arrays.asList("work", "voice")); // Array with voice second
+        ArrayNode tel = array(jsonObject, "entities", 0, "vcardArray", 1, 5);
+        ObjectNode telParams = object(tel, 1);
+        telParams.set("type", TestJson.wrap(Arrays.asList("work", "voice"))); // Array with voice second
 
         // After the fix: validation passes because custom method properly detects voice in arrays
         validate(); // Should pass without errors
@@ -376,9 +381,9 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     public void testTypeArrayWithMultipleTypes_NowPassesAfterFix() {
         // Test case: Array with multiple types including voice - should now pass after fix
         // This SHOULD pass (voice is present) and NOW DOES pass (custom voice detection)
-        JSONArray tel = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(5);
-        JSONObject telParams = tel.getJSONObject(1);
-        telParams.put("type", Arrays.asList("cell", "voice", "work", "home")); // Array with voice included
+        ArrayNode tel = array(jsonObject, "entities", 0, "vcardArray", 1, 5);
+        ObjectNode telParams = object(tel, 1);
+        telParams.set("type", TestJson.wrap(Arrays.asList("cell", "voice", "work", "home"))); // Array with voice included
 
         // After the fix: validation passes because custom method properly detects voice in arrays
         validate(); // Should pass without errors
@@ -387,20 +392,20 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     @Test
     public void testSingleStringFaxType_ShouldTriggerValidation() {
         // Test case: Change ALL tel properties to "fax" - should trigger validation (custom method looks for "voice" only)
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
 
         // Change ALL tel properties from voice to fax to trigger validation
-        for (int i = 0; i < vcardArray.length(); i++) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() >= 2 && "tel".equals(property.getString(0))) {
-                JSONObject telParams = property.getJSONObject(1);
+        for (int i = 0; i < vcardArray.size(); i++) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() >= 2 && "tel".equals(property.get(0).stringValue())) {
+                ObjectNode telParams = object(property, 1);
                 telParams.put("type", "fax"); // Change all to fax (no voice)
             }
         }
 
         // Also invalidate the redaction object to ensure -63700 is triggered
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "test"); // Change from "Registrant Phone" to "test"
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "test"); // Change from "Registrant Phone" to "test"
 
         // Should trigger -63700 because custom method specifically looks for voice
         validate(-63700, voicePointer, "a redaction of type Registrant Phone is required.");
@@ -409,20 +414,20 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     @Test
     public void testTypeArrayWithNoVoice_ShouldTriggerValidation() {
         // Test case: Change ALL tel properties to arrays with no voice - should correctly trigger validation
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
 
         // Change ALL tel properties to arrays without voice to trigger validation
-        for (int i = 0; i < vcardArray.length(); i++) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() >= 2 && "tel".equals(property.getString(0))) {
-                JSONObject telParams = property.getJSONObject(1);
-                telParams.put("type", Arrays.asList("home", "cell", "work")); // Array without voice or fax
+        for (int i = 0; i < vcardArray.size(); i++) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() >= 2 && "tel".equals(property.get(0).stringValue())) {
+                ObjectNode telParams = object(property, 1);
+                telParams.set("type", TestJson.wrap(Arrays.asList("home", "cell", "work"))); // Array without voice or fax
             }
         }
 
         // Also invalidate the redaction object to ensure -63700 is triggered
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "test"); // Change from "Registrant Phone" to "test"
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "test"); // Change from "Registrant Phone" to "test"
 
         // This should trigger validation because no voice is present in any tel property
         validate(-63700, voicePointer, "a redaction of type Registrant Phone is required.");
@@ -432,9 +437,9 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     @Test
     public void testTypeArrayWithNullElements_ShouldNotCrash() {
         // Test case: Array with null elements - should handle gracefully
-        JSONArray tel = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(5);
-        JSONObject telParams = tel.getJSONObject(1);
-        telParams.put("type", Arrays.asList(null, "voice", null));
+        ArrayNode tel = array(jsonObject, "entities", 0, "vcardArray", 1, 5);
+        ObjectNode telParams = object(tel, 1);
+        telParams.set("type", TestJson.wrap(Arrays.asList(null, "voice", null)));
 
         validate(); // Should pass - voice found despite nulls
     }
@@ -442,42 +447,42 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     @Test
     public void testTypeArrayWithMixedElements_ShouldNotCrash() {
         // Test case: Array with mixed non-string elements - should handle gracefully
-        JSONArray tel = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(5);
-        JSONObject telParams = tel.getJSONObject(1);
+        ArrayNode tel = array(jsonObject, "entities", 0, "vcardArray", 1, 5);
+        ObjectNode telParams = object(tel, 1);
 
         // Mix of different types including valid "voice"
-        JSONArray mixedArray = new JSONArray();
-        mixedArray.put(123);           // number
-        mixedArray.put(true);          // boolean
-        mixedArray.put(new JSONObject().put("bad", "data")); // object
-        mixedArray.put("voice");       // valid string
+        ArrayNode mixedArray = RdapJson.createArray();
+        mixedArray.add(123);           // number
+        mixedArray.add(true);          // boolean
+        mixedArray.add(RdapJson.createObject().put("bad", "data")); // object
+        mixedArray.add("voice");       // valid string
 
-        telParams.put("type", mixedArray);
+        telParams.set("type", mixedArray);
         validate(); // Should pass - voice found despite mixed types
     }
 
     @Test
     public void testTypeArrayWithOnlyInvalidElements_ShouldTriggerValidation() {
         // Test case: Change ALL tel properties to arrays with only invalid elements - should trigger validation
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
 
-        JSONArray invalidArray = new JSONArray();
-        invalidArray.put(123);
-        invalidArray.put(true);
-        invalidArray.put(new JSONObject().put("x", "y"));
+        ArrayNode invalidArray = RdapJson.createArray();
+        invalidArray.add(123);
+        invalidArray.add(true);
+        invalidArray.add(RdapJson.createObject().put("x", "y"));
 
         // Change ALL tel properties to have bad data arrays
-        for (int i = 0; i < vcardArray.length(); i++) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() >= 2 && "tel".equals(property.getString(0))) {
-                JSONObject telParams = property.getJSONObject(1);
-                telParams.put("type", invalidArray);
+        for (int i = 0; i < vcardArray.size(); i++) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() >= 2 && "tel".equals(property.get(0).stringValue())) {
+                ObjectNode telParams = object(property, 1);
+                telParams.set("type", invalidArray);
             }
         }
 
         // Also invalidate the redaction object to ensure -63700 is triggered
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "test"); // Change from "Registrant Phone" to "test"
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "test"); // Change from "Registrant Phone" to "test"
 
         validate(-63700, voicePointer, "a redaction of type Registrant Phone is required.");
     }
@@ -485,19 +490,19 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     @Test
     public void testMalformedVcardStructure_ShouldNotCrash() {
         // Test case: Malformed vcard structure - should handle gracefully
-        JSONArray entities = jsonObject.getJSONArray("entities");
-        JSONObject registrantEntity = entities.getJSONObject(0);
+        ArrayNode entities = array(jsonObject, "entities");
+        ObjectNode registrantEntity = object(entities, 0);
 
         // Replace vcard array with malformed structure
-        JSONArray malformedVcard = new JSONArray();
-        malformedVcard.put("vcard");
-        malformedVcard.put("not-an-array"); // Should be array
+        ArrayNode malformedVcard = RdapJson.createArray();
+        malformedVcard.add("vcard");
+        malformedVcard.add("not-an-array"); // Should be array
 
-        registrantEntity.put("vcardArray", malformedVcard);
+        registrantEntity.set("vcardArray", malformedVcard);
 
         // Also invalidate the redaction object to ensure -63700 is triggered
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "test"); // Change from "Registrant Phone" to "test"
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "test"); // Change from "Registrant Phone" to "test"
 
         validate(-63700, voicePointer, "a redaction of type Registrant Phone is required.");
     }
@@ -505,13 +510,13 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     @Test
     public void testMissingVcardArray_ShouldNotCrash() {
         // Test case: Entity without vcardArray - should handle gracefully
-        JSONArray entities = jsonObject.getJSONArray("entities");
-        JSONObject registrantEntity = entities.getJSONObject(0);
+        ArrayNode entities = array(jsonObject, "entities");
+        ObjectNode registrantEntity = object(entities, 0);
         registrantEntity.remove("vcardArray");
 
         // Also invalidate the redaction object to ensure -63700 is triggered
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "test"); // Change from "Registrant Phone" to "test"
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "test"); // Change from "Registrant Phone" to "test"
 
         validate(-63700, voicePointer, "a redaction of type Registrant Phone is required.");
     }
@@ -519,13 +524,13 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     @Test
     public void testEmptyVcardArray_ShouldNotCrash() {
         // Test case: Empty vcard array - should handle gracefully
-        JSONArray entities = jsonObject.getJSONArray("entities");
-        JSONObject registrantEntity = entities.getJSONObject(0);
-        registrantEntity.put("vcardArray", new JSONArray());
+        ArrayNode entities = array(jsonObject, "entities");
+        ObjectNode registrantEntity = object(entities, 0);
+        registrantEntity.set("vcardArray", RdapJson.createArray());
 
         // Also invalidate the redaction object to ensure -63700 is triggered
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "test"); // Change from "Registrant Phone" to "test"
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "test"); // Change from "Registrant Phone" to "test"
 
         validate(-63700, voicePointer, "a redaction of type Registrant Phone is required.");
     }
@@ -533,21 +538,21 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     @Test
     public void testTelPropertyMissingParameters_ShouldNotCrash() {
         // Test case: Replace ALL tel properties with ones missing parameters objects
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
 
         // Replace ALL tel properties with malformed ones (missing parameters)
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "tel".equals(property.getString(0))) {
-                JSONArray telWithoutParams = new JSONArray();
-                telWithoutParams.put("tel"); // Missing parameters object at index 1
-                vcardArray.put(i, telWithoutParams);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "tel".equals(property.get(0).stringValue())) {
+                ArrayNode telWithoutParams = RdapJson.createArray();
+                telWithoutParams.add("tel"); // Missing parameters object at index 1
+                vcardArray.set(i, telWithoutParams);
             }
         }
 
         // Also invalidate the redaction object to ensure -63700 is triggered
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "test"); // Change from "Registrant Phone" to "test"
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "test"); // Change from "Registrant Phone" to "test"
 
         validate(-63700, voicePointer, "a redaction of type Registrant Phone is required.");
     }
@@ -555,24 +560,24 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     @Test
     public void testTelParametersAsNonObject_ShouldNotCrash() {
         // Test case: Replace ALL tel properties with ones having bad parameters (string instead of object)
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
 
         // Replace ALL tel properties with ones having bad parameters
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "tel".equals(property.getString(0))) {
-                JSONArray telBadParams = new JSONArray();
-                telBadParams.put("tel");
-                telBadParams.put("bad-parameters"); // Should be object, not string
-                telBadParams.put("uri");
-                telBadParams.put("tel:+1-555-123-4567");
-                vcardArray.put(i, telBadParams);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "tel".equals(property.get(0).stringValue())) {
+                ArrayNode telBadParams = RdapJson.createArray();
+                telBadParams.add("tel");
+                telBadParams.add("bad-parameters"); // Should be object, not string
+                telBadParams.add("uri");
+                telBadParams.add("tel:+1-555-123-4567");
+                vcardArray.set(i, telBadParams);
             }
         }
 
         // Also invalidate the redaction object to ensure -63700 is triggered
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "test"); // Change from "Registrant Phone" to "test"
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "test"); // Change from "Registrant Phone" to "test"
 
         validate(-63700, voicePointer, "a redaction of type Registrant Phone is required.");
     }
@@ -580,9 +585,9 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     @Test
     public void testUnicodeInTypeValue_ShouldHandle() {
         // Test case: Unicode characters in type values
-        JSONArray tel = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(5);
-        JSONObject telParams = tel.getJSONObject(1);
-        telParams.put("type", Arrays.asList("тип", "voice", "声音")); // Mix of languages
+        ArrayNode tel = array(jsonObject, "entities", 0, "vcardArray", 1, 5);
+        ObjectNode telParams = object(tel, 1);
+        telParams.set("type", TestJson.wrap(Arrays.asList("тип", "voice", "声音"))); // Mix of languages
 
         validate(); // Should pass - voice found despite unicode
     }
@@ -593,7 +598,7 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
         // Changed from @.roles[0]=='registrant' to @.roles contains 'registrant'
 
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
 
         // Test JSON has entity with roles: ["technical", "registrant"]
         // Now correctly found with 'contains' operator regardless of role position
@@ -608,19 +613,19 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
         // This test verifies the registrant entity is found and phone validation logic runs
         
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
         
         // Remove all tel properties to trigger phone validation
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        for (int i = vcardArray.length() - 1; i >= 0; i--) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() > 0 && "tel".equals(property.getString(0))) {
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = vcardArray.size() - 1; i >= 0; i--) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() > 0 && "tel".equals(property.get(0).stringValue())) {
                 vcardArray.remove(i);
             }
         }
         
         // Also remove the "Registrant Phone" redaction to trigger -63700
-        jsonObject.getJSONArray("redacted").getJSONObject(0).getJSONObject("name").put("type", "test");
+        object(jsonObject, "redacted", 0, "name").put("type", "test");
         
         // Expected: Should fail with -63700 because validation logic actually runs
         // Don't check exact value string since it's complex, just verify the error code and message
@@ -632,13 +637,13 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
     @Test
     public void testRegistrantPhoneRedactedButVoiceTelPresent_ShouldTrigger63704() {
         // Ensure the registrant entity has a tel property with type "voice"
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
         // Make sure at least one tel property has type "voice"
         boolean foundVoice = false;
-        for (int i = 0; i < vcardArray.length(); i++) {
-            JSONArray property = vcardArray.getJSONArray(i);
-            if (property.length() >= 2 && "tel".equals(property.getString(0))) {
-                JSONObject telParams = property.getJSONObject(1);
+        for (int i = 0; i < vcardArray.size(); i++) {
+            ArrayNode property = array(vcardArray, i);
+            if (property.size() >= 2 && "tel".equals(property.get(0).stringValue())) {
+                ObjectNode telParams = object(property, 1);
                 telParams.put("type", "voice");
                 foundVoice = true;
                 break;
@@ -646,18 +651,18 @@ public class ResponseValidation2Dot7Dot4Dot8_2024Test extends ProfileJsonValidat
         }
         if (!foundVoice) {
             // Add a tel property with type voice if not present
-            JSONArray tel = new JSONArray();
-            tel.put("tel");
-            JSONObject telParams = new JSONObject();
+            ArrayNode tel = RdapJson.createArray();
+            tel.add("tel");
+            ObjectNode telParams = RdapJson.createObject();
             telParams.put("type", "voice");
-            tel.put(telParams);
-            tel.put("uri");
-            tel.put("tel:+1.555.555.5555");
-            vcardArray.put(tel);
+            tel.add(telParams);
+            tel.add("uri");
+            tel.add("tel:+1.555.555.5555");
+            vcardArray.add(tel);
         }
         // Ensure the redacted array contains a Registrant Phone redaction object
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant Phone");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant Phone");
         // Run validation and assert -63704 is triggered
         validate(-63704,
             "#/redacted/0:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Registrant Phone\"},\"prePath\":\"$.entities[?(@.roles[0]=='technical')].vcardArray[1][?(@[1].type=='voice')]\"}, #/redacted/1:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Registrant Street\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\"pathLang\":\"jsonpath\"}",

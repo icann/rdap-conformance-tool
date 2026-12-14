@@ -1,5 +1,10 @@
 package org.icann.rdapconformance.validator.workflow.profile.tig_section.registry;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -13,8 +18,6 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidatio
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPDatasetService;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.RegistrarId;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -71,18 +74,18 @@ public class TigValidation3Dot2_2024Test extends ProfileJsonValidationTestBase {
     // RCT-104 only apply if the query is for a gtld registry and the value is not 9999
     @Test
     public void testValidate_NoLinksInTopmostObjectWithRegistrar9999_AddResults23200() {
-        JSONObject identifier = new JSONObject();
+        ObjectNode identifier = RdapJson.createObject();
         identifier.put("identifier", "9999");
 
-        JSONArray publicIdArray = new JSONArray();
-        publicIdArray.put(identifier);
+        ArrayNode publicIdArray = RdapJson.createArray();
+        publicIdArray.add(identifier);
 
-        JSONObject publicIds = new JSONObject();
-        publicIds.put("publicIds", publicIdArray);
+        ObjectNode publicIds = RdapJson.createObject();
+        publicIds.set("publicIds", publicIdArray);
 
-        JSONArray entities = new JSONArray();
-        entities.put(publicIds);
-        jsonObject.put("entities", entities);
+        ArrayNode entities = RdapJson.createArray();
+        entities.add(publicIds);
+        jsonObject.set("entities", entities);
 
         // Update QueryContext with modified JSON data
         updateQueryContextJsonData();
@@ -94,18 +97,18 @@ public class TigValidation3Dot2_2024Test extends ProfileJsonValidationTestBase {
     // RCT-104 only apply if the query is for a gtld registry and the value is not in excluded range (9994-9999)
     @Test
     public void testValidate_NoLinksInTopmostObjectWithRegistrar9998_IsExcluded() {
-        JSONObject identifier = new JSONObject();
+        ObjectNode identifier = RdapJson.createObject();
         identifier.put("identifier", "9998");
 
-        JSONArray publicIdArray = new JSONArray();
-        publicIdArray.put(identifier);
+        ArrayNode publicIdArray = RdapJson.createArray();
+        publicIdArray.add(identifier);
 
-        JSONObject publicIds = new JSONObject();
-        publicIds.put("publicIds", publicIdArray);
+        ObjectNode publicIds = RdapJson.createObject();
+        publicIds.set("publicIds", publicIdArray);
 
-        JSONArray entities = new JSONArray();
-        entities.put(publicIds);
-        jsonObject.put("entities", entities);
+        ArrayNode entities = RdapJson.createArray();
+        entities.add(publicIds);
+        jsonObject.set("entities", entities);
 
         // Update QueryContext with modified JSON data
         updateQueryContextJsonData();
@@ -118,22 +121,22 @@ public class TigValidation3Dot2_2024Test extends ProfileJsonValidationTestBase {
     @Test
     public void testValidate_NoLinksInTopmostObject_AddResults23201() throws URISyntaxException {
         doReturn(new URI("https://dummy.com")).when(config).getUri();
-        validate(-23201, jsonObject.getJSONArray("links").toString(),
+        validate(-23201, RdapJson.toLegacyString(array(jsonObject, "links")),
             "a value property must be specified and it must match the URI of the query.");
     }
 
     @Test
     public void testValidate_CaseSensitiveValueMismatch_AddResults23201() throws URISyntaxException {
         // Value differs only in case from the configured URI — must trigger -23201
-        JSONArray links = new JSONArray();
-        JSONObject link1 = new JSONObject();
+        ArrayNode links = RdapJson.createArray();
+        ObjectNode link1 = RdapJson.createObject();
         link1.put("value", "https://rdap.example.com/com/v1/domain/example.com"); // lowercase domain
         link1.put("rel", "related");
         link1.put("href", "https://rdap.markmonitor.com/rdap/domain/EXAMPLE.COM");
-        links.put(link1);
+        links.add(link1);
 
-        jsonObject.put("links", links);
-        validate(-23201, links.toString(),
+        jsonObject.set("links", links);
+        validate(-23201, RdapJson.toLegacyString(links),
                 "a value property must be specified and it must match the URI of the query.");
     }
 
@@ -141,162 +144,162 @@ public class TigValidation3Dot2_2024Test extends ProfileJsonValidationTestBase {
     @Test
     public void testValidate_ValidDomainQueryHref_NoError() {
         // Valid case: href contains proper domain query
-        JSONArray links = new JSONArray();
-        JSONObject link1 = new JSONObject();
+        ArrayNode links = RdapJson.createArray();
+        ObjectNode link1 = RdapJson.createObject();
         link1.put("value", config.getUri().toString()); // Must match for -23201 to pass
         link1.put("rel", "related");
         link1.put("href", "https://rdap.example.com/rdap/domain/example.com");
-        links.put(link1);
+        links.add(link1);
 
-        jsonObject.put("links", links);
+        jsonObject.set("links", links);
         validate(); // Should not generate any -23202 errors
     }
 
     @Test
     public void testValidate_VersionedUrlDomainQuery_NoError() {
         // Valid case: href contains versioned domain query (testing flexible pattern)
-        JSONArray links = new JSONArray();
-        JSONObject link1 = new JSONObject();
+        ArrayNode links = RdapJson.createArray();
+        ObjectNode link1 = RdapJson.createObject();
         link1.put("value", config.getUri().toString()); // Must match for -23201 to pass
         link1.put("rel", "related");
         link1.put("href", "https://rdap.example.com/rdap/v2/test_code/domain/example.org");
-        links.put(link1);
+        links.add(link1);
 
-        jsonObject.put("links", links);
+        jsonObject.set("links", links);
         validate(); // Should not generate any -23202 errors
     }
 
     @Test
     public void testValidate_ApiVersionedDomainQuery_NoError() {
         // Valid case: href contains API versioned domain query
-        JSONArray links = new JSONArray();
-        JSONObject link1 = new JSONObject();
+        ArrayNode links = RdapJson.createArray();
+        ObjectNode link1 = RdapJson.createObject();
         link1.put("value", config.getUri().toString()); // Must match for -23201 to pass
         link1.put("rel", "related");
         link1.put("href", "https://rdap.corenic.net/domain/core.swiss");
-        links.put(link1);
+        links.add(link1);
 
-        jsonObject.put("links", links);
+        jsonObject.set("links", links);
         validate(); // Should not generate any -23202 errors
     }
 
     @Test
     public void testValidate_InvalidHrefNotDomainQuery_AddResults23202() {
-        JSONArray links = new JSONArray();
-        JSONObject link1 = new JSONObject();
+        ArrayNode links = RdapJson.createArray();
+        ObjectNode link1 = RdapJson.createObject();
         link1.put("value", config.getUri().toString()); // Must match for -23201 to pass
         link1.put("rel", "related");
         link1.put("href", "https://rdap.example.com/rdap/nameserver/ns1.example.com");
-        links.put(link1);
+        links.add(link1);
         
-        jsonObject.put("links", links);
-        validate(-23202, link1.toString(),
+        jsonObject.set("links", links);
+        validate(-23202, RdapJson.toLegacyString(link1),
             "the href property must be domain query as defined by Section 3.1.3 of RFC 9082.");
     }
 
     @Test
     public void testValidate_EmptyHref_AddResults23202() {
-        JSONArray links = new JSONArray();
-        JSONObject link1 = new JSONObject();
+        ArrayNode links = RdapJson.createArray();
+        ObjectNode link1 = RdapJson.createObject();
         link1.put("value", config.getUri().toString()); // Must match for -23201 to pass
         link1.put("rel", "related");
         link1.put("href", "");
-        links.put(link1);
+        links.add(link1);
         
-        jsonObject.put("links", links);
-        validate(-23202, link1.toString(),
+        jsonObject.set("links", links);
+        validate(-23202, RdapJson.toLegacyString(link1),
             "the href property must be domain query as defined by Section 3.1.3 of RFC 9082.");
     }
 
     @Test
     public void testValidate_MalformedUrl_AddResults23202() {
-        JSONArray links = new JSONArray();
-        JSONObject link1 = new JSONObject();
+        ArrayNode links = RdapJson.createArray();
+        ObjectNode link1 = RdapJson.createObject();
         link1.put("value", config.getUri().toString()); // Must match for -23201 to pass
         link1.put("rel", "related");
         link1.put("href", "not-a-valid-url");
-        links.put(link1);
+        links.add(link1);
         
-        jsonObject.put("links", links);
-        validate(-23202, link1.toString(),
+        jsonObject.set("links", links);
+        validate(-23202, RdapJson.toLegacyString(link1),
             "the href property must be domain query as defined by Section 3.1.3 of RFC 9082.");
     }
 
     @Test
     public void testValidate_NonRelatedLink_NoValidation() {
         // Only links with rel="related" should be validated for -23202
-        JSONArray links = new JSONArray();
-        JSONObject link1 = new JSONObject();
+        ArrayNode links = RdapJson.createArray();
+        ObjectNode link1 = RdapJson.createObject();
         link1.put("value", config.getUri().toString()); // Must match for -23201 to pass
         link1.put("rel", "self");
         link1.put("href", "https://rdap.example.com/rdap/nameserver/ns1.example.com"); // Not a domain query
-        links.put(link1);
+        links.add(link1);
         
-        jsonObject.put("links", links);
+        jsonObject.set("links", links);
         validate(); // Should not generate -23202 error since rel != "related"
     }
 
     @Test
     public void testValidate_LinkWithoutHref_NoValidation() {
         // Links without href should not trigger -23202 (they're handled by -23200)
-        JSONArray links = new JSONArray();
-        JSONObject link1 = new JSONObject();
+        ArrayNode links = RdapJson.createArray();
+        ObjectNode link1 = RdapJson.createObject();
         link1.put("value", config.getUri().toString()); // Must match for -23201 to pass
         link1.put("rel", "related");
         // No href property
-        links.put(link1);
+        links.add(link1);
         
-        jsonObject.put("links", links);
+        jsonObject.set("links", links);
         validate(); // Should not generate -23202 error
     }
 
     @Test
     public void testValidate_MultipleLinksWithMixedHrefs_AddResults23202() {
-        JSONArray links = new JSONArray();
+        ArrayNode links = RdapJson.createArray();
         
         // Valid domain query
-        JSONObject validLink = new JSONObject();
+        ObjectNode validLink = RdapJson.createObject();
         validLink.put("value", config.getUri().toString()); // Must match for -23201 to pass
         validLink.put("rel", "related");
         validLink.put("href", "https://rdap.example.com/rdap/domain/example.com");
-        links.put(validLink);
+        links.add(validLink);
         
         // Invalid href
-        JSONObject invalidLink = new JSONObject();
+        ObjectNode invalidLink = RdapJson.createObject();
         invalidLink.put("rel", "related");
         invalidLink.put("href", "https://rdap.example.com/rdap/entity/EXAMPLE");
-        links.put(invalidLink);
+        links.add(invalidLink);
         
-        jsonObject.put("links", links);
-        validate(-23202, invalidLink.toString(),
+        jsonObject.set("links", links);
+        validate(-23202, RdapJson.toLegacyString(invalidLink),
             "the href property must be domain query as defined by Section 3.1.3 of RFC 9082.");
     }
 
     @Test
     public void testValidate_DifferentDomainQueryFormats_Valid() {
         // Test various valid domain query formats
-        JSONArray links = new JSONArray();
+        ArrayNode links = RdapJson.createArray();
         
         // Standard domain (with matching value for -23201)
-        JSONObject link1 = new JSONObject();
+        ObjectNode link1 = RdapJson.createObject();
         link1.put("value", config.getUri().toString()); // Must match for -23201 to pass
         link1.put("rel", "related");
         link1.put("href", "https://rdap.registrar.com/rdap/domain/example.com");
-        links.put(link1);
+        links.add(link1);
         
         // Subdomain (no value property, only testing -23202)
-        JSONObject link2 = new JSONObject();
+        ObjectNode link2 = RdapJson.createObject();
         link2.put("rel", "related");
         link2.put("href", "http://rdap.example.net/rdap/domain/sub.example.com");
-        links.put(link2);
+        links.add(link2);
         
         // IDN domain (A-label, no value property, only testing -23202)
-        JSONObject link3 = new JSONObject();
+        ObjectNode link3 = RdapJson.createObject();
         link3.put("rel", "related");
         link3.put("href", "https://rdap.example.org/rdap/domain/xn--fo-5ja.example");
-        links.put(link3);
+        links.add(link3);
         
-        jsonObject.put("links", links);
+        jsonObject.set("links", links);
         validate(); // Should not generate any -23202 errors
     }
 
@@ -310,27 +313,27 @@ public class TigValidation3Dot2_2024Test extends ProfileJsonValidationTestBase {
             setUp();
             
             // Set up excluded registrar ID
-            JSONObject identifier = new JSONObject();
+            ObjectNode identifier = RdapJson.createObject();
             identifier.put("identifier", excludedId);
 
-            JSONArray publicIdArray = new JSONArray();
-            publicIdArray.put(identifier);
+            ArrayNode publicIdArray = RdapJson.createArray();
+            publicIdArray.add(identifier);
 
-            JSONObject publicIds = new JSONObject();
-            publicIds.put("publicIds", publicIdArray);
+            ObjectNode publicIds = RdapJson.createObject();
+            publicIds.set("publicIds", publicIdArray);
 
-            JSONArray entities = new JSONArray();
-            entities.put(publicIds);
-            jsonObject.put("entities", entities);
+            ArrayNode entities = RdapJson.createArray();
+            entities.add(publicIds);
+            jsonObject.set("entities", entities);
             
             // Add invalid href that would normally trigger -23202
-            JSONArray links = new JSONArray();
-            JSONObject invalidLink = new JSONObject();
+            ArrayNode links = RdapJson.createArray();
+            ObjectNode invalidLink = RdapJson.createObject();
             invalidLink.put("value", config.getUri().toString()); // Must match for -23201 to pass
             invalidLink.put("rel", "related");
             invalidLink.put("href", "https://rdap.example.com/rdap/nameserver/ns1.example.com");
-            links.put(invalidLink);
-            jsonObject.put("links", links);
+            links.add(invalidLink);
+            jsonObject.set("links", links);
             
             // Should not generate -23202 error due to excluded registrar ID
             validate();
@@ -348,12 +351,12 @@ public class TigValidation3Dot2_2024Test extends ProfileJsonValidationTestBase {
     @Test
     public void testIsExcludedRegistrarId_NullPublicIds_ReturnsFalse() {
         // Test case: entity exists but no publicIds field
-        JSONObject entityWithoutPublicIds = new JSONObject();
+        ObjectNode entityWithoutPublicIds = RdapJson.createObject();
         // No publicIds field added
         
-        JSONArray entities = new JSONArray();
-        entities.put(entityWithoutPublicIds);
-        jsonObject.put("entities", entities);
+        ArrayNode entities = RdapJson.createArray();
+        entities.add(entityWithoutPublicIds);
+        jsonObject.set("entities", entities);
         
         TigValidation3Dot2_2024 validation = new TigValidation3Dot2_2024(queryContext);
         assertThat(validation.isExcludedRegistrarId()).isFalse();
@@ -362,12 +365,12 @@ public class TigValidation3Dot2_2024Test extends ProfileJsonValidationTestBase {
     @Test
     public void testIsExcludedRegistrarId_EmptyPublicIds_ReturnsFalse() {
         // Test case: entity has publicIds but it's empty
-        JSONObject entity = new JSONObject();
-        entity.put("publicIds", new JSONArray()); // Empty array
+        ObjectNode entity = RdapJson.createObject();
+        entity.set("publicIds", RdapJson.createArray()); // Empty array
         
-        JSONArray entities = new JSONArray();
-        entities.put(entity);
-        jsonObject.put("entities", entities);
+        ArrayNode entities = RdapJson.createArray();
+        entities.add(entity);
+        jsonObject.set("entities", entities);
         
         TigValidation3Dot2_2024 validation = new TigValidation3Dot2_2024(queryContext);
         assertThat(validation.isExcludedRegistrarId()).isFalse();
@@ -376,18 +379,18 @@ public class TigValidation3Dot2_2024Test extends ProfileJsonValidationTestBase {
     @Test
     public void testIsExcludedRegistrarId_NonExcludedId_ReturnsFalse() {
         // Test case: publicId exists but not in excluded range
-        JSONObject identifier = new JSONObject();
+        ObjectNode identifier = RdapJson.createObject();
         identifier.put("identifier", "1234"); // Not in excluded range
 
-        JSONArray publicIdArray = new JSONArray();
-        publicIdArray.put(identifier);
+        ArrayNode publicIdArray = RdapJson.createArray();
+        publicIdArray.add(identifier);
 
-        JSONObject entity = new JSONObject();
-        entity.put("publicIds", publicIdArray);
+        ObjectNode entity = RdapJson.createObject();
+        entity.set("publicIds", publicIdArray);
 
-        JSONArray entities = new JSONArray();
-        entities.put(entity);
-        jsonObject.put("entities", entities);
+        ArrayNode entities = RdapJson.createArray();
+        entities.add(entity);
+        jsonObject.set("entities", entities);
         
         TigValidation3Dot2_2024 validation = new TigValidation3Dot2_2024(queryContext);
         assertThat(validation.isExcludedRegistrarId()).isFalse();
@@ -396,22 +399,22 @@ public class TigValidation3Dot2_2024Test extends ProfileJsonValidationTestBase {
     @Test
     public void testIsExcludedRegistrarId_MultipleEntitiesFirstWithoutPublicIds_ReturnsFalse() {
         // Test case: multiple entities, first without publicIds, second with non-excluded ID
-        JSONObject entityWithoutPublicIds = new JSONObject();
+        ObjectNode entityWithoutPublicIds = RdapJson.createObject();
         // No publicIds field
         
-        JSONObject identifier = new JSONObject();
+        ObjectNode identifier = RdapJson.createObject();
         identifier.put("identifier", "1234"); // Not excluded
 
-        JSONArray publicIdArray = new JSONArray();
-        publicIdArray.put(identifier);
+        ArrayNode publicIdArray = RdapJson.createArray();
+        publicIdArray.add(identifier);
 
-        JSONObject entityWithPublicIds = new JSONObject();
-        entityWithPublicIds.put("publicIds", publicIdArray);
+        ObjectNode entityWithPublicIds = RdapJson.createObject();
+        entityWithPublicIds.set("publicIds", publicIdArray);
 
-        JSONArray entities = new JSONArray();
-        entities.put(entityWithoutPublicIds); // First entity without publicIds
-        entities.put(entityWithPublicIds);    // Second entity with non-excluded ID
-        jsonObject.put("entities", entities);
+        ArrayNode entities = RdapJson.createArray();
+        entities.add(entityWithoutPublicIds); // First entity without publicIds
+        entities.add(entityWithPublicIds);    // Second entity with non-excluded ID
+        jsonObject.set("entities", entities);
         
         TigValidation3Dot2_2024 validation = new TigValidation3Dot2_2024(queryContext);
         assertThat(validation.isExcludedRegistrarId()).isFalse();
@@ -420,22 +423,22 @@ public class TigValidation3Dot2_2024Test extends ProfileJsonValidationTestBase {
     @Test  
     public void testIsExcludedRegistrarId_MultiplePublicIdsNoneExcluded_ReturnsFalse() {
         // Test case: multiple publicIds, none are excluded
-        JSONObject id1 = new JSONObject();
+        ObjectNode id1 = RdapJson.createObject();
         id1.put("identifier", "1234");
         
-        JSONObject id2 = new JSONObject();
+        ObjectNode id2 = RdapJson.createObject();
         id2.put("identifier", "5678");
 
-        JSONArray publicIdArray = new JSONArray();
-        publicIdArray.put(id1);
-        publicIdArray.put(id2);
+        ArrayNode publicIdArray = RdapJson.createArray();
+        publicIdArray.add(id1);
+        publicIdArray.add(id2);
 
-        JSONObject entity = new JSONObject();
-        entity.put("publicIds", publicIdArray);
+        ObjectNode entity = RdapJson.createObject();
+        entity.set("publicIds", publicIdArray);
 
-        JSONArray entities = new JSONArray();
-        entities.put(entity);
-        jsonObject.put("entities", entities);
+        ArrayNode entities = RdapJson.createArray();
+        entities.add(entity);
+        jsonObject.set("entities", entities);
         
         TigValidation3Dot2_2024 validation = new TigValidation3Dot2_2024(queryContext);
         assertThat(validation.isExcludedRegistrarId()).isFalse();

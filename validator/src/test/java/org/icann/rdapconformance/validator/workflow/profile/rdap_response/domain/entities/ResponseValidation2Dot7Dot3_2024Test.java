@@ -1,5 +1,9 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain.entities;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.icann.rdapconformance.validator.schemavalidator.SchemaValidatorTest.getResource;
 import static org.mockito.Mockito.doReturn;
@@ -12,8 +16,6 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.rdap_response.HandleValidationTest;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,28 +43,28 @@ public class ResponseValidation2Dot7Dot3_2024Test extends HandleValidationTest<R
 
     protected String givenInvalidHandle() {
         // Change the existing registrar entity to have "billing" role and invalid handle
-        replaceValue("$['entities'][0]['roles']", new JSONArray().put("billing"));
+        replaceValue("$['entities'][0]['roles']", RdapJson.createArray().add("billing"));
         replaceValue("$['entities'][0]['handle']", "ABCD");
         return "#/entities/0/handle:ABCD";
     }
 
     protected String getValidValueWithRoidExmp() {
         // Change the existing registrar entity to have "billing" role and valid handle  
-        replaceValue("$['entities'][0]['roles']", new JSONArray().put("billing"));
+        replaceValue("$['entities'][0]['roles']", RdapJson.createArray().add("billing"));
         replaceValue("$['entities'][0]['handle']", "2138514_DOMAIN_COM-EXMP");
         return "#/entities/0/handle:2138514_DOMAIN_COM-EXMP";
     }
 
     protected String givenNullHandle() {
         // Change the existing registrar entity to have "billing" role and null handle
-        replaceValue("$['entities'][0]['roles']", new JSONArray().put("billing"));
+        replaceValue("$['entities'][0]['roles']", RdapJson.createArray().add("billing"));
         replaceValue("$['entities'][0]['handle']", null);
         return "#/entities/0/handle:null";
     }
 
     protected String givenNullHandle2() {
         // Change the existing registrar entity to have "billing" role and remove handle field
-        replaceValue("$['entities'][0]['roles']", new JSONArray().put("billing"));
+        replaceValue("$['entities'][0]['roles']", RdapJson.createArray().add("billing"));
         removeKey("$['entities'][0]['handle']");
         return "#/entities/0/handle:null";
     }
@@ -95,7 +97,7 @@ public class ResponseValidation2Dot7Dot3_2024Test extends HandleValidationTest<R
     @Test
     public void testValidate_TopLevelRegistrarEntityExcluded_NoErrors() throws IOException {
         rdapContent = getResource("/validators/profile/rdap_response/domain/entities/hhgames_com_response.json");
-        jsonObject = new JSONObject(rdapContent);
+        jsonObject = RdapJson.parseObject(rdapContent);
         getProfileValidation();
         super.testValidate_ok();
     }
@@ -104,7 +106,7 @@ public class ResponseValidation2Dot7Dot3_2024Test extends HandleValidationTest<R
     public void testValidate_TopLevelResellerEntityExcluded_NoErrors() {
         // Change the existing registrar entity to have "reseller" role with invalid handle
         // This should NOT trigger -47600 because reseller entities are excluded
-        replaceValue("$['entities'][0]['roles']", new JSONArray().put("reseller"));
+        replaceValue("$['entities'][0]['roles']", RdapJson.createArray().add("reseller"));
         replaceValue("$['entities'][0]['handle']", "INVALID_HANDLE");
         getProfileValidation();
         super.testValidate_ok();
@@ -114,7 +116,7 @@ public class ResponseValidation2Dot7Dot3_2024Test extends HandleValidationTest<R
     public void testValidate_TopLevelRegistrantEntityExcluded_NoErrors() {
         // Change the existing registrar entity to have "registrant" role with invalid handle
         // This should NOT trigger -47600 because registrant entities are excluded
-        replaceValue("$['entities'][0]['roles']", new JSONArray().put("registrant"));
+        replaceValue("$['entities'][0]['roles']", RdapJson.createArray().add("registrant"));
         replaceValue("$['entities'][0]['handle']", "INVALID_HANDLE");
         getProfileValidation();
         super.testValidate_ok();
@@ -124,7 +126,7 @@ public class ResponseValidation2Dot7Dot3_2024Test extends HandleValidationTest<R
     public void testValidate_TopLevelTechnicalEntityExcluded_NoErrors() {
         // Change the existing registrar entity to have "technical" role with invalid handle
         // This should NOT trigger -47600 because technical entities are excluded
-        replaceValue("$['entities'][0]['roles']", new JSONArray().put("technical"));
+        replaceValue("$['entities'][0]['roles']", RdapJson.createArray().add("technical"));
         replaceValue("$['entities'][0]['handle']", "INVALID_HANDLE");
         getProfileValidation();
         super.testValidate_ok();
@@ -216,7 +218,7 @@ public class ResponseValidation2Dot7Dot3_2024Test extends HandleValidationTest<R
         doReturn(false).when(queryContext.getConfig()).isGtldRegistry();
         doReturn(true).when(queryContext.getConfig()).isGtldRegistrar();
 
-        replaceValue("$['entities'][0]['roles']", new JSONArray().put("billing"));
+        replaceValue("$['entities'][0]['roles']", RdapJson.createArray().add("billing"));
         replaceValue("$['entities'][0]['handle']", "INVALID_HANDLE");
         updateQueryContextJsonData();
 
@@ -247,7 +249,7 @@ public class ResponseValidation2Dot7Dot3_2024Test extends HandleValidationTest<R
         doReturn(false).when(queryContext.getConfig()).isGtldRegistry();
         doReturn(true).when(queryContext.getConfig()).isGtldRegistrar();
 
-        replaceValue("$['entities'][0]['roles']", new JSONArray().put("billing"));
+        replaceValue("$['entities'][0]['roles']", RdapJson.createArray().add("billing"));
         replaceValue("$['entities'][0]['handle']", "INVALID_HANDLE");
         updateQueryContextJsonData();
 
@@ -272,7 +274,7 @@ public class ResponseValidation2Dot7Dot3_2024Test extends HandleValidationTest<R
         doReturn(false).when(queryContext.getConfig()).isGtldRegistrar();
 
         // Set up entity with invalid handle
-        replaceValue("$['entities'][0]['roles']", new JSONArray().put("billing"));
+        replaceValue("$['entities'][0]['roles']", RdapJson.createArray().add("billing"));
         replaceValue("$['entities'][0]['handle']", "INVALID_HANDLE");
 
         getProfileValidation();
@@ -290,12 +292,12 @@ public class ResponseValidation2Dot7Dot3_2024Test extends HandleValidationTest<R
         doReturn(true).when(queryContext.getConfig()).isGtldRegistrar();
 
         // Remove domain name identifiers so getDomainName() returns null.
-        // Use JSONObject.remove (no-op if absent) to avoid Jayway PathNotFoundException.
+        // Use ObjectNode.remove (no-op if absent) to avoid Jayway PathNotFoundException.
         jsonObject.remove("ldhName");
         jsonObject.remove("unicodeName");
-        rdapContent = jsonObject.toString();
+        rdapContent = RdapJson.toLegacyString(jsonObject);
 
-        replaceValue("$['entities'][0]['roles']", new JSONArray().put("billing"));
+        replaceValue("$['entities'][0]['roles']", RdapJson.createArray().add("billing"));
         replaceValue("$['entities'][0]['handle']", "INVALID_HANDLE");
 
         getProfileValidation();
@@ -314,7 +316,7 @@ public class ResponseValidation2Dot7Dot3_2024Test extends HandleValidationTest<R
         // Set the first entity to have billing role (not excluded) and invalid handle
         // This will trigger validation and test the JSON pointer conversion:
         // #/entities/0/handle should convert to $.entities[0].handle (not $.entities.0.handle)
-        replaceValue("$['entities'][0]['roles']", new JSONArray().put("billing"));
+        replaceValue("$['entities'][0]['roles']", RdapJson.createArray().add("billing"));
         replaceValue("$['entities'][0]['handle']", "INVALID_HANDLE");
 
         getProfileValidation();
@@ -333,7 +335,7 @@ public class ResponseValidation2Dot7Dot3_2024Test extends HandleValidationTest<R
         // its handle was redacted (missing). See RCT-548 (-47600).
         rdapContent = getResource(
                 "/validators/profile/rdap_response/domain/entities/nomeo_multi_entity_response.json");
-        jsonObject = new JSONObject(rdapContent);
+        jsonObject = RdapJson.parseObject(rdapContent);
         getProfileValidation();
         super.testValidate_ok();
     }
@@ -342,7 +344,7 @@ public class ResponseValidation2Dot7Dot3_2024Test extends HandleValidationTest<R
     public void testGetEntityHandle_ResolvesJsonPointerCorrectly() throws Exception {
         // Regression: getEntityHandle used to convert the JSON Pointer
         // "#/entities/0/handle" to a JSONPath "$.entities[0].handle" and pass it
-        // to JSONObject.query(...), which is RFC 6901 JSONPointer-based. The
+        // to ObjectNode.query(...), which is RFC 6901 JSONPointer-based. The
         // JSONPath string does not start with '/' or '#', so JSONPointer threw
         // IllegalArgumentException, the catch swallowed it, and the method
         // always returned null — silently bypassing the thick-registry lookup

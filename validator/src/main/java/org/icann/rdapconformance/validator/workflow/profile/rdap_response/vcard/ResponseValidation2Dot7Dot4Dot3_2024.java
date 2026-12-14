@@ -249,7 +249,7 @@ public class ResponseValidation2Dot7Dot4Dot3_2024 extends ProfileJsonValidation 
     }
 
     /**
-     * {@code JSONArray#get(index)}: fails when the index is out of range.
+     * Element at {@code index}, failing with a {@link RdapJsonException} when the index is out of range.
      */
     private static JsonNode element(JsonNode array, int index) {
         JsonNode value = array.get(index);

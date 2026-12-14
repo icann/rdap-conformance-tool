@@ -1,8 +1,12 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
-import org.json.JSONArray;
 import org.junit.jupiter.api.Test;
 
 public class ResponseValidationVcardEmailFormatTest extends ProfileJsonValidationTestBase {
@@ -47,8 +51,7 @@ public class ResponseValidationVcardEmailFormatTest extends ProfileJsonValidatio
 
     @Test
     public void testValid_EntityWithoutVcard_ShouldPass() {
-        jsonObject.getJSONArray("entities")
-                .getJSONObject(0)
+        object(jsonObject, "entities", 0)
                 .remove("vcardArray");
         updateQueryContextJsonData();
 
@@ -66,17 +69,12 @@ public class ResponseValidationVcardEmailFormatTest extends ProfileJsonValidatio
     @Test
     public void test12320_InvalidEmail_InNestedEntity_ShouldFail() {
         // Nested entity: registrar (index 1) > abuse contact (index 0) has email
-        JSONArray nestedVcardProperties = jsonObject.getJSONArray("entities")
-                .getJSONObject(1)
-                .getJSONArray("entities")
-                .getJSONObject(0)
-                .getJSONArray("vcardArray")
-                .getJSONArray(1);
+        ArrayNode nestedVcardProperties = array(jsonObject, "entities", 1, "entities", 0, "vcardArray", 1);
 
-        for (int i = 0; i < nestedVcardProperties.length(); i++) {
-            JSONArray prop = nestedVcardProperties.getJSONArray(i);
-            if ("email".equals(prop.getString(0))) {
-                prop.put(3, "not-an-email");
+        for (int i = 0; i < nestedVcardProperties.size(); i++) {
+            ArrayNode prop = array(nestedVcardProperties, i);
+            if ("email".equals(prop.get(0).stringValue())) {
+                prop.set(3, "not-an-email");
                 break;
             }
         }
@@ -91,12 +89,12 @@ public class ResponseValidationVcardEmailFormatTest extends ProfileJsonValidatio
         // Topmost object IS the entity (entity lookup response)
         jsonObject.remove("entities");
         jsonObject.put("objectClassName", "entity");
-        jsonObject.put("vcardArray", new JSONArray()
-                .put("vcard")
-                .put(new JSONArray()
-                        .put(new JSONArray().put("version").put(new org.json.JSONObject()).put("text").put("4.0"))
-                        .put(new JSONArray().put("fn").put(new org.json.JSONObject()).put("text").put("Test Entity"))
-                        .put(new JSONArray().put("email").put(new org.json.JSONObject()).put("text").put("bad-email"))));
+        jsonObject.set("vcardArray", RdapJson.createArray()
+                .add("vcard")
+                .add(RdapJson.createArray()
+                        .add(RdapJson.createArray().add("version").add(RdapJson.createObject()).add("text").add("4.0"))
+                        .add(RdapJson.createArray().add("fn").add(RdapJson.createObject()).add("text").add("Test Entity"))
+                        .add(RdapJson.createArray().add("email").add(RdapJson.createObject()).add("text").add("bad-email"))));
         updateQueryContextJsonData();
 
         validate(-12320, "bad-email",
@@ -108,12 +106,12 @@ public class ResponseValidationVcardEmailFormatTest extends ProfileJsonValidatio
         // Topmost object IS the entity with a valid email
         jsonObject.remove("entities");
         jsonObject.put("objectClassName", "entity");
-        jsonObject.put("vcardArray", new JSONArray()
-                .put("vcard")
-                .put(new JSONArray()
-                        .put(new JSONArray().put("version").put(new org.json.JSONObject()).put("text").put("4.0"))
-                        .put(new JSONArray().put("fn").put(new org.json.JSONObject()).put("text").put("Test Entity"))
-                        .put(new JSONArray().put("email").put(new org.json.JSONObject()).put("text").put("valid@example.com"))));
+        jsonObject.set("vcardArray", RdapJson.createArray()
+                .add("vcard")
+                .add(RdapJson.createArray()
+                        .add(RdapJson.createArray().add("version").add(RdapJson.createObject()).add("text").add("4.0"))
+                        .add(RdapJson.createArray().add("fn").add(RdapJson.createObject()).add("text").add("Test Entity"))
+                        .add(RdapJson.createArray().add("email").add(RdapJson.createObject()).add("text").add("valid@example.com"))));
         updateQueryContextJsonData();
 
         validateOk(results);
@@ -145,14 +143,11 @@ public class ResponseValidationVcardEmailFormatTest extends ProfileJsonValidatio
     }
 
     private void replaceRegistrantEmail(String emailValue) {
-        JSONArray vcardProperties = jsonObject.getJSONArray("entities")
-                .getJSONObject(0)
-                .getJSONArray("vcardArray")
-                .getJSONArray(1);
-        for (int i = 0; i < vcardProperties.length(); i++) {
-            JSONArray prop = vcardProperties.getJSONArray(i);
-            if ("email".equals(prop.getString(0))) {
-                prop.put(3, emailValue);
+        ArrayNode vcardProperties = array(jsonObject, "entities", 0, "vcardArray", 1);
+        for (int i = 0; i < vcardProperties.size(); i++) {
+            ArrayNode prop = array(vcardProperties, i);
+            if ("email".equals(prop.get(0).stringValue())) {
+                prop.set(3, emailValue);
                 break;
             }
         }
