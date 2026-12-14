@@ -2,10 +2,6 @@ package org.icann.rdapconformance.validator.jsonschema;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import org.icann.rdapconformance.validator.json.RdapJson;
 import tools.jackson.databind.JsonNode;
 
