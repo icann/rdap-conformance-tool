@@ -29,8 +29,7 @@ public class TigValidation4Dot1 extends RDAPProfileVcardArrayValidation {
       String jsonExceptionPointer, JcardCategoriesSchemas jcardCategoriesSchemas) {
     if (category.equals("adr")) {
       try {
-        jcardCategoriesSchemas.getCategory(category).validate(org.icann.rdapconformance.validator.json.RdapJson.parse(
-            org.json.JSONObject.valueToString(categoryJsonArray)));
+        jcardCategoriesSchemas.getCategory(category).validate(categoryJsonArray);
       } catch (ValidationException e) {
         RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
             .code(-20800)

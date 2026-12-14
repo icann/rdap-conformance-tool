@@ -29,8 +29,7 @@ public class VcardArrayGeneralValidation extends RDAPProfileVcardArrayValidation
       String jsonExceptionPointer, JcardCategoriesSchemas jcardCategoriesSchemas) {
     if (jcardCategoriesSchemas.hasCategory(category)) {
       try {
-        jcardCategoriesSchemas.getCategory(category).validate(org.icann.rdapconformance.validator.json.RdapJson.parse(
-            org.json.JSONObject.valueToString(categoryJsonArray)));
+        jcardCategoriesSchemas.getCategory(category).validate(categoryJsonArray);
       } catch (ValidationException e) {
         RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
             .code(-12305)

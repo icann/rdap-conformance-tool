@@ -28,6 +28,8 @@ final class JsonValues {
   static Object toJava(JsonNode node) {
     return RdapJson.toJava(node);
   }
+
+
   /**
    * Simple class name of the legacy Java representation of the node.
    */
