@@ -1,9 +1,11 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
+import tools.jackson.databind.node.ObjectNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import com.jayway.jsonpath.JsonPath;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
 public class ResponseValidation2024_1_4Test extends ProfileJsonValidationTestBase {
@@ -19,8 +21,8 @@ public class ResponseValidation2024_1_4Test extends ProfileJsonValidationTestBas
 
     @Test
     public void testValidate_NonEmptyCountry_AddResults62100() {
-        jsonObject = new JSONObject(JsonPath
-                .parse(jsonObject.toString())
+        jsonObject = RdapJson.parseObject(JsonPath
+                .parse(RdapJson.toLegacyString(jsonObject))
                 .set("$['entities'][0]['entities'][0]['vcardArray'][1][4][3][6]", "Canada")
                 .jsonString());
         validate(-62100,
@@ -34,8 +36,8 @@ public class ResponseValidation2024_1_4Test extends ProfileJsonValidationTestBas
     public void testValidate_AdrArrayTooShort_AddResults62100() {
         // Remove country element (index 6) from the adr array to simulate a short adr array
         // This guards against IndexOutOfBoundsException being caught as -12305 instead of -62100
-        jsonObject = new JSONObject(JsonPath
-                .parse(jsonObject.toString())
+        jsonObject = RdapJson.parseObject(JsonPath
+                .parse(RdapJson.toLegacyString(jsonObject))
                 .delete("$['entities'][0]['entities'][0]['vcardArray'][1][4][3][6]")
                 .jsonString());
         validate(-62100,

@@ -3,8 +3,8 @@ package org.icann.rdapconformance.validator.workflow.profile.rdap_response.gener
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Validates that every object in the "redacted" array has a "name" member,
@@ -32,31 +32,31 @@ public class ResponseValidation1Dot2_5_2024 extends ProfileJsonValidation {
     @Override
     protected boolean doValidate() {
         // Only validate if "redacted" is present in the topmost object
-        if (!jsonObject.has("redacted")) {
+        if (!json.has("redacted")) {
             return true;
         }
 
-        Object redactedObj = jsonObject.get("redacted");
+        JsonNode redactedArray = json.get("redacted");
 
         // If "redacted" is not a JSONArray, skip — handled by -62002
-        if (!(redactedObj instanceof JSONArray redactedArray)) {
+        if (!redactedArray.isArray()) {
             return true;
         }
 
         boolean isValid = true;
 
-        for (int i = 0; i < redactedArray.length(); i++) {
-            Object element = redactedArray.get(i);
+        for (int i = 0; i < redactedArray.size(); i++) {
+            JsonNode redactedItem = redactedArray.get(i);
 
             // If element is not a JSONObject, skip — handled by -62002
-            if (!(element instanceof JSONObject redactedItem)) {
+            if (!redactedItem.isObject()) {
                 continue;
             }
 
             if (!isValidNameMember(redactedItem)) {
                 results.add(RDAPValidationResult.builder()
                         .code(CODE)
-                        .value(redactedItem.toString())
+                        .value(RdapJson.toLegacyString(redactedItem))
                         .message(MESSAGE)
                         .build(queryContext));
                 isValid = false;
@@ -66,16 +66,16 @@ public class ResponseValidation1Dot2_5_2024 extends ProfileJsonValidation {
         return isValid;
     }
 
-    private boolean isValidNameMember(JSONObject redactedItem) {
+    private boolean isValidNameMember(JsonNode redactedItem) {
         // "name" must be present
         if (!redactedItem.has("name")) {
             return false;
         }
 
-        Object nameObj = redactedItem.get("name");
+        JsonNode name = redactedItem.get("name");
 
         // "name" must be a JSONObject
-        if (!(nameObj instanceof JSONObject name)) {
+        if (!name.isObject()) {
             return false;
         }
 
@@ -89,9 +89,9 @@ public class ResponseValidation1Dot2_5_2024 extends ProfileJsonValidation {
 
         // The present member's value must be a JSON string
         if (hasType) {
-            return name.get("type") instanceof String;
+            return name.get("type").isString();
         } else {
-            return name.get("description") instanceof String;
+            return name.get("description").isString();
         }
     }
 }

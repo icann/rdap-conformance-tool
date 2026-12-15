@@ -581,9 +581,9 @@ public class DomainCaseFoldingValidationTest extends HttpTestingUtils implements
       + "\"notices\":[{\"title\":\"T\",\"links\":[{\"value\":\"%s\",\"rel\":\"%s\",\"href\":\"%s\",\"type\":\"%s\"}]}],"
       + "\"links\":[{\"value\":\"%s\",\"rel\":\"%s\",\"href\":\"%s\",\"type\":\"%s\"}]}";
 
-  private static com.fasterxml.jackson.databind.JsonNode linkJson(String value, String rel, String href, String type)
+  private static tools.jackson.databind.JsonNode linkJson(String value, String rel, String href, String type)
       throws Exception {
-    return new com.fasterxml.jackson.databind.ObjectMapper().readTree(String.format(LINK_TEMPLATE,
+    return new tools.jackson.databind.ObjectMapper().readTree(String.format(LINK_TEMPLATE,
         value, rel, href, type, value, rel, href, type));
   }
 
@@ -797,8 +797,8 @@ public class DomainCaseFoldingValidationTest extends HttpTestingUtils implements
   // Coverage: CaseFoldingJsonComparator edge cases
   // ---------------------------------------------------------------------------
 
-  private static com.fasterxml.jackson.databind.JsonNode json(String s) throws Exception {
-    return new com.fasterxml.jackson.databind.ObjectMapper().readTree(s);
+  private static tools.jackson.databind.JsonNode json(String s) throws Exception {
+    return new tools.jackson.databind.ObjectMapper().readTree(s);
   }
 
   private static int cmp(String a, String b) throws Exception {

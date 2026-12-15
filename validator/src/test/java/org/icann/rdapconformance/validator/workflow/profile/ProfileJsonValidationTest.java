@@ -1,6 +1,8 @@
 package org.icann.rdapconformance.validator.workflow.profile;
 
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,8 +51,8 @@ public class ProfileJsonValidationTest {
         TestProfileJsonValidation validation = new TestProfileJsonValidation(validJsonResponse, mockResults);
         
         assertThat(validation).isNotNull();
-        assertThat(validation.jsonObject).isNotNull();
-        assertThat(validation.jsonObject.getString("objectClassName")).isEqualTo("domain");
+        assertThat(validation.json).isNotNull();
+        assertThat(RdapJson.getString(validation.json, "objectClassName")).isEqualTo("domain");
     }
 
     @Test
@@ -62,13 +64,13 @@ public class ProfileJsonValidationTest {
     @Test
     public void testConstructor_NullJsonResponse() {
         assertThatThrownBy(() -> new TestProfileJsonValidation(null, mockResults))
-            .isInstanceOf(org.json.JSONException.class);
+            .isInstanceOf(RdapJsonException.class);
     }
 
     @Test
     public void testConstructor_EmptyJsonResponse() {
         assertThatThrownBy(() -> new TestProfileJsonValidation("", mockResults))
-            .isInstanceOf(org.json.JSONException.class);
+            .isInstanceOf(RdapJsonException.class);
     }
 
     @Test
@@ -140,7 +142,7 @@ public class ProfileJsonValidationTest {
     public void testGetPointerFromJPath_WithSpecificJsonObject() {
         TestProfileJsonValidation validation = new TestProfileJsonValidation(validJsonResponse, mockResults);
         
-        Set<String> pointers = validation.getPointerFromJPath(validation.jsonObject, "$.ldhName");
+        Set<String> pointers = validation.getPointerFromJPath(validation.json, "$.ldhName");
         
         assertThat(pointers).isNotEmpty();
         assertThat(pointers).contains("#/ldhName");
@@ -237,9 +239,9 @@ public class ProfileJsonValidationTest {
         TestProfileJsonValidation validation = new TestProfileJsonValidation(validJsonResponse, mockResults);
         
         // Verify that the jsonObject field is accessible and properly initialized
-        assertThat(validation.jsonObject).isNotNull();
-        assertThat(validation.jsonObject.has("objectClassName")).isTrue();
-        assertThat(validation.jsonObject.getString("objectClassName")).isEqualTo("domain");
+        assertThat(validation.json).isNotNull();
+        assertThat(validation.json.has("objectClassName")).isTrue();
+        assertThat(RdapJson.getString(validation.json, "objectClassName")).isEqualTo("domain");
     }
 
     // Test implementation of ProfileJsonValidation for testing purposes

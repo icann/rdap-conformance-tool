@@ -11,6 +11,8 @@ import static org.icann.rdapconformance.validator.CommonUtils.getUriHost;
 import java.net.URI;
 import java.util.Set;
 import org.icann.rdapconformance.validator.QueryContext;
+import tools.jackson.databind.JsonNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPDatasetService;
@@ -79,17 +81,17 @@ public final class ResponseValidation2Dot4Dot6_2024 extends ProfileJsonValidatio
         String href = null;
         String handle = null;
 
-        Object obj = jsonObject.query(valuePointer);
+        JsonNode obj = RdapJson.query(json, valuePointer);
         if (obj != null) {
-            value = obj.toString();
+            value = RdapJson.valueToString(obj);
         }
-        obj = jsonObject.query(hrefPointer);
+        obj = RdapJson.query(json, hrefPointer);
         if (obj != null) {
-            href = obj.toString();
+            href = RdapJson.valueToString(obj);
         }
-        obj = jsonObject.query(handlePointer);
+        obj = RdapJson.query(json, handlePointer);
         if (obj != null) {
-            handle = obj.toString();
+            handle = RdapJson.valueToString(obj);
         }
 
         boolean allValidationsPassed = true;

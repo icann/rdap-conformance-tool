@@ -8,11 +8,13 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Objects;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import org.json.JSONTokener;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 public class JcardCategoriesSchemasTest {
 
@@ -21,34 +23,32 @@ public class JcardCategoriesSchemasTest {
   @Disabled
   @Test
   public void writeCategories() throws IOException {
-    JSONArray jsonSchema = new JSONObject(
-        new JSONTokener(
+    ArrayNode jsonSchema = RdapJson.getArray(RdapJson.MAPPER.readTree(
             Objects.requireNonNull(
-                getClass().getClassLoader().getResourceAsStream("categories.json"))))
-        .getJSONArray("categories");
+                getClass().getClassLoader().getResourceAsStream("categories.json"))),
+        "categories");
 
-    JSONObject newSchema = new JSONObject();
+    ObjectNode newSchema = RdapJson.createObject();
     String testCodes = "";
-    for (Object element : jsonSchema) {
+    for (JsonNode element : jsonSchema) {
       String category = null;
-      JSONObject firstSubElement =
-          ((JSONObject) element).getJSONArray("items").getJSONObject(0);
+      ObjectNode firstSubElement = TestJson.object(element, "items", 0);
       if (firstSubElement.has("const")) {
-        category = firstSubElement.getString("const");
+        category = RdapJson.getString(firstSubElement, "const");
       } else if (firstSubElement.has("pattern")) {
-        category = firstSubElement.getString("pattern");
+        category = RdapJson.getString(firstSubElement, "pattern");
       }
 
       if (newSchema.has(category)) {
-        if (newSchema.getJSONObject(category).has("oneOf")) {
-          newSchema.getJSONObject(category).getJSONArray("oneOf").put(element);
+        if (RdapJson.getObject(newSchema, category).has("oneOf")) {
+          RdapJson.getArray(RdapJson.getObject(newSchema, category), "oneOf").add(element);
         } else {
-          JSONObject oneOf = new JSONObject();
-          oneOf.put("oneOf", List.of(newSchema.get(category), element));
-          newSchema.put(category, oneOf);
+          ObjectNode oneOf = RdapJson.createObject();
+          oneOf.set("oneOf", TestJson.wrap(List.of(RdapJson.get(newSchema, category), element)));
+          newSchema.set(category, oneOf);
         }
       } else {
-        newSchema.put(category, element);
+        newSchema.set(category, element);
       }
 
 
@@ -62,7 +62,7 @@ public class JcardCategoriesSchemasTest {
 
     File file = new File("/tmp/jcard_categories.json");
     Files.write(Paths.get(file.getAbsolutePath()),
-        newSchema.toString(1).getBytes());
+        RdapJson.toLegacyString(newSchema, 1).getBytes());
 
     File fileCode = new File("/tmp/tests.java");
     Files.write(Paths.get(fileCode.getAbsolutePath()),

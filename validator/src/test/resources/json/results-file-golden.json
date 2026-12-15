@@ -1,0 +1,62 @@
+{
+    "testedDate": "2026-12-14T12:00:00.123456Z",
+    "groupOK": [
+        "stdRdapDomainLookupValidation",
+        "tigSection_1_8_Validation"
+    ],
+    "gtldRegistry": false,
+    "buildDate": "2026-12-14",
+    "groupErrorWarning": [],
+    "testedURI": "https://example.com/domain/test.example",
+    "rdapProfileFebruary2024": true,
+    "noIpv4": false,
+    "thinRegistry": false,
+    "gtldRegistrar": true,
+    "definitionIdentifier": "gTLD Profile Version 1.0",
+    "noIpv6": true,
+    "results": {
+        "warning": [],
+        "ignore": [
+            -2323,
+            -2345,
+            -2346
+        ],
+        "notes": [
+            "Developed by ICANN.",
+            "Line with \t tab"
+        ],
+        "error": [
+            {
+                "acceptMediaType": "application/rdap+json",
+                "code": -12300,
+                "serverIpAddress": "2001:db8::1",
+                "message": "The value for the JSON name value is not a syntactically valid vcardArray.",
+                "queriedURI": "https://example.com/domain/test.example?x=1&y=/",
+                "httpMethod": "GET",
+                "value": "#/entities/0/vcardArray:[\"vcard\",[[\"fn\",{},\"text\",\"é <\/x> \\\" \u2028\"]]]",
+                "receivedHttpStatusCode": null
+            },
+            {
+                "acceptMediaType": "application/rdap+json",
+                "code": -12301,
+                "serverIpAddress": "2001:db8::1",
+                "message": "The value for the JSON name value is not a syntactically valid vcardArray.",
+                "queriedURI": null,
+                "httpMethod": "GET",
+                "value": "#/entities/1/vcardArray:[\"vcard\",[[\"fn\",{},\"text\",\"é <\/x> \\\" \u2028\"]]]",
+                "receivedHttpStatusCode": 201
+            },
+            {
+                "acceptMediaType": "application/rdap+json",
+                "code": -12302,
+                "serverIpAddress": null,
+                "message": "The value for the JSON name value is not a syntactically valid vcardArray.",
+                "queriedURI": "https://example.com/domain/test.example?x=1&y=/",
+                "httpMethod": "GET",
+                "value": "#/entities/2/vcardArray:[\"vcard\",[[\"fn\",{},\"text\",\"é <\/x> \\\" \u2028\"]]]",
+                "receivedHttpStatusCode": 202
+            }
+        ]
+    },
+    "additionalConformanceQueries": false
+}

@@ -5,7 +5,6 @@ WORKDIR /build
 
 # Copy all source code and build
 COPY pom.xml .
-COPY jitpack/ jitpack/
 COPY validator/ validator/
 COPY tool/ tool/
 

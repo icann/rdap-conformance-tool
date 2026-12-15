@@ -5,8 +5,11 @@ import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfigurat
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 public class ResponseValidation2Dot7Dot5Dot3 extends EntitiesWithinDomainProfileJsonValidation {
 
@@ -23,7 +26,7 @@ public class ResponseValidation2Dot7Dot5Dot3 extends EntitiesWithinDomainProfile
   }
 
   @Override
-  protected boolean doValidateEntity(String jsonPointer, JSONObject entity) {
+  protected boolean doValidateEntity(String jsonPointer, ObjectNode entity) {
     boolean emailOmitted = isEmailOmitted(entity);
     if (emailOmitted && getPointerFromJPath(entity,
         "$.remarks[?(@.title == 'EMAIL REDACTED FOR PRIVACY' && "
@@ -41,14 +44,14 @@ public class ResponseValidation2Dot7Dot5Dot3 extends EntitiesWithinDomainProfile
     return true;
   }
 
-  private boolean isEmailOmitted(JSONObject entity) {
-    JSONArray vcardArray = entity.getJSONArray("vcardArray");
-    for (Object vcardElement : vcardArray) {
-      if (vcardElement instanceof JSONArray) {
-        JSONArray vcardElementArray = (JSONArray) vcardElement;
-        for (Object categoryArray : vcardElementArray) {
-          JSONArray categoryJsonArray = ((JSONArray) categoryArray);
-          String category = categoryJsonArray.getString(0);
+  private boolean isEmailOmitted(ObjectNode entity) {
+    ArrayNode vcardArray = RdapJson.getArray(entity, "vcardArray");
+    for (JsonNode vcardElement : vcardArray) {
+      if (vcardElement.isArray()) {
+        ArrayNode vcardElementArray = (ArrayNode) vcardElement;
+        for (JsonNode categoryArray : vcardElementArray) {
+          ArrayNode categoryJsonArray = ((ArrayNode) categoryArray);
+          String category = getString(categoryJsonArray, 0);
           if (category.equals("email")) {
             return false;
           }
@@ -61,5 +64,27 @@ public class ResponseValidation2Dot7Dot5Dot3 extends EntitiesWithinDomainProfile
   @Override
   public boolean doLaunch() {
     return queryType.equals(RDAPQueryType.DOMAIN) && !config.isThin() && config.isGtldRegistry();
+  }
+
+  /**
+   * {@code JSONArray#getString(index)}: fails unless the element exists and is a string.
+   */
+  private static String getString(JsonNode array, int index) {
+    JsonNode value = element(array, index);
+    if (!value.isString()) {
+      throw new RdapJsonException("JSONArray[" + index + "] is not a String.");
+    }
+    return value.asString();
+  }
+
+  /**
+   * {@code JSONArray#get(index)}: fails when the index is out of range.
+   */
+  private static JsonNode element(JsonNode array, int index) {
+    JsonNode value = array.get(index);
+    if (value == null) {
+      throw new RdapJsonException("JSONArray[" + index + "] not found.");
+    }
+    return value;
   }
 }

@@ -1,7 +1,8 @@
 package org.icann.rdapconformance.validator.workflow.rdap.http;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import inet.ipaddr.IPAddressString;
 
 import java.net.InetAddress;
@@ -68,6 +69,7 @@ import static org.icann.rdapconformance.validator.CommonUtils.*;
 public class RDAPHttpQuery implements RDAPQuery {
 
     private static final String APPLICATION_RDAP_JSON = "application/rdap+JSON";
+    private static final ObjectMapper ERROR_RESPONSE_MAPPER = JsonMapper.builderWithJackson2Defaults().build();
     public static final String OBJECT_CLASS_NAME = "objectClassName";
     public static final String ENTITIES = "entities";
     public static final String NAMESERVERS = "nameservers";
@@ -783,7 +785,7 @@ public class RDAPHttpQuery implements RDAPQuery {
             return false;
         }
         try {
-            ObjectMapper mapper = new ObjectMapper();
+            ObjectMapper mapper = ERROR_RESPONSE_MAPPER;
             Map<String, Object> responseMap = mapper.readValue(rdapResponse, new TypeReference<Map<String, Object>>() {
             });
             return responseMap.containsKey(RDAP_CONFORMANCE)
@@ -817,7 +819,7 @@ public class RDAPHttpQuery implements RDAPQuery {
         }
 
         try {
-            ObjectMapper mapper = new ObjectMapper();
+            ObjectMapper mapper = ERROR_RESPONSE_MAPPER;
             Map<String, Object> responseMap = mapper.readValue(rdapResponse, new TypeReference<Map<String, Object>>() {
             });
             

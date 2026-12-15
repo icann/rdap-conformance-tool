@@ -1,9 +1,11 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
+import tools.jackson.databind.node.ObjectNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import com.jayway.jsonpath.JsonPath;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
 public class ResponseValidation1Dot4Test extends ProfileJsonValidationTestBase {
@@ -19,8 +21,8 @@ public class ResponseValidation1Dot4Test extends ProfileJsonValidationTestBase {
 
   @Test
   public void testValidate_CountryInVcardAddress_AddResults40400() {
-    jsonObject = new JSONObject(JsonPath
-        .parse(jsonObject.toString())
+    jsonObject = RdapJson.parseObject(JsonPath
+        .parse(RdapJson.toLegacyString(jsonObject))
         .set("$['entities'][0]['entities'][0]['vcardArray'][1][4][3][6]", "Canada")
         .jsonString());
     validate(-40400,

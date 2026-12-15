@@ -7,14 +7,12 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.everit.json.schema.Schema;
-import org.everit.json.schema.ValidationException;
-import org.everit.json.schema.loader.SchemaClient;
-import org.everit.json.schema.loader.SchemaLoader;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-import org.json.JSONTokener;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.ValidationException;
+import org.icann.rdapconformance.validator.jsonschema.SchemaLoader;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.workflow.JsonCacheUtil;
+import tools.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,11 +47,11 @@ import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.VariantRe
 public class SchemaValidator {
 
   private static final Logger logger = LoggerFactory.getLogger(SchemaValidator.class);
-  private static final Pattern duplicateKeys = Pattern.compile("Duplicate key \"(.+)\" at");
+  private static final Pattern duplicateKeys = Pattern.compile("Duplicate (?:key|Object property) \"(.+)\"\\s+at");
   // Cache for compiled patterns to avoid repeated compilation of the same key patterns
   private static final java.util.concurrent.ConcurrentHashMap<String, Pattern> keyPatternCache = new java.util.concurrent.ConcurrentHashMap<>();
   private final JpathUtil jpathUtil;
-  private JSONObject schemaObject;
+  private JsonNode schemaObject;
   private Schema schema;
   private RDAPValidatorResults results;
   private SchemaNode schemaRootNode;
@@ -86,7 +84,7 @@ public class SchemaValidator {
   private void init(Schema schema, RDAPValidatorResults results, QueryContext queryContext) {
     this.schema = schema;
     this.schemaRootNode = SchemaNode.create(null, this.schema);
-    this.schemaObject = new JSONObject(schema.toString());
+    this.schemaObject = RdapJson.parse(schema.toString());
     this.results = results;
     this.queryContext = queryContext;
   }
@@ -103,12 +101,15 @@ public class SchemaValidator {
 
     RdapExtensionsFormatValidator rdapExtensionsFormatValidator =
         new RdapExtensionsFormatValidator(ds.get(RDAPExtensions.class));
-    JSONObject jsonSchema = new JSONObject(
-        new JSONTokener(
-            Objects.requireNonNull(
-                classLoader.getResourceAsStream(scope + name))));
-    SchemaLoader schemaLoader = SchemaLoader.builder()
-        .schemaClient(SchemaClient.classPathAwareClient())
+    JsonNode jsonSchema;
+    try (java.io.InputStream in = Objects.requireNonNull(
+        classLoader.getResourceAsStream(scope + name))) {
+      jsonSchema = RdapJson.MAPPER.readTree(in);
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    }
+    SchemaLoader.Builder schemaLoader = SchemaLoader.builder()
+        .classLoader(classLoader)
         .schemaJson(jsonSchema)
         .resolutionScope("classpath://" + scope)
         .addFormatValidator(new IdnHostNameFormatValidator())
@@ -135,9 +136,9 @@ public class SchemaValidator {
             new DatasetValidator(ds.get(VariantRelationJsonValues.class), "variantRelation"))
         .addFormatValidator(
             new DatasetValidator(ds.get(RoleJsonValues.class), "role"))
-        .draftV7Support().build();
+        ;
 
-    return schemaLoader.load().build();
+    return schemaLoader.build().load();
   }
 
   public Schema getSchema() {
@@ -148,12 +149,15 @@ public class SchemaValidator {
     int startingCount = results.getResultCount();
     results.addGroups(schemaRootNode.findAllValuesOf("validationName"));
 
-    JSONObject jsonObject;
+    JsonNode jsonObject;
     try {
       // Use cached JSON parsing to avoid repeated parsing of the same content
-      jsonObject = org.icann.rdapconformance.validator.workflow.JsonCacheUtil.getCachedJsonObject(content);
+      jsonObject = JsonCacheUtil.getCachedJsonNode(content);
+      if (!jsonObject.isObject()) {
+        throw new IllegalArgumentException("A JSONObject text must begin with '{'");
+      }
     } catch (Exception e) {
-      RDAPValidationResult result = parseJsonException(new org.json.JSONException(e.getMessage()), content);
+      RDAPValidationResult result = parseJsonException(String.valueOf(e.getMessage()), content);
       results.add(result);
       return false;
     }
@@ -170,12 +174,12 @@ public class SchemaValidator {
 
       if (content.contains("\"vcardArray\"")) {
         logger.info("Validating: vcardArrayGeneralValidation");
-        new VcardArrayGeneralValidation(jsonObject.toString(), results, queryContext).validate();
+        new VcardArrayGeneralValidation(RdapJson.toLegacyString(jsonObject), results, queryContext).validate();
       }
 
       if (content.contains("\"notices\"")) {
         logger.info("Validating: noticesTopMostValidation");
-        new NoticesTopMostValidation(jsonObject.toString(), results, schemaRootNode, queryContext).validate();
+        new NoticesTopMostValidation(RdapJson.toLegacyString(jsonObject), results, schemaRootNode, queryContext).validate();
       }
     } catch (Exception e) {
       logger.debug("Exception during schema validation. This is likely caused by a schema deeply "
@@ -189,17 +193,20 @@ public class SchemaValidator {
   }
 
 
-  private void verifyUnicityOfEventAction(String schemaId, int errorCode, JSONObject jsonObject) {
+  private void verifyUnicityOfEventAction(String schemaId, int errorCode, JsonNode jsonObject) {
     Set<String> eventsJsonPointers = jpathUtil.getPointerFromJPath(jsonObject,
         "$.." + schemaId);
 
     for (String jsonPointer : eventsJsonPointers) {
       try {
-        JSONArray events = (JSONArray) jsonObject.query(jsonPointer);
+        JsonNode events = RdapJson.query(jsonObject, jsonPointer);
+        if (events == null || !events.isArray()) {
+          throw new ClassCastException("not an array: " + jsonPointer);
+        }
         Set<String> eventActions = new HashSet<>();
         int i = 0;
-        for (Object event : events) {
-          String eventAction = ((JSONObject) event).getString("eventAction");
+        for (JsonNode event : events) {
+          String eventAction = requireString(event, "eventAction");
           if (!eventActions.add(eventAction)) {
             results.add(RDAPValidationResult.builder()
                 .code(errorCode)
@@ -215,13 +222,24 @@ public class SchemaValidator {
         }
       } catch (Exception e) {
         logger.debug("Exception during evaluation of eventAction String: {} \n\n details: {}",
-            jsonObject.query(jsonPointer), e);
+            RdapJson.valueToString(RdapJson.query(jsonObject, jsonPointer)), e);
       }
     }
   }
 
-  private RDAPValidationResult parseJsonException(JSONException e, String content) {
-    Matcher duplicateKeysMatcher = duplicateKeys.matcher(e.getMessage());
+  private static String requireString(JsonNode object, String key) {
+    if (object == null || !object.isObject()) {
+      throw new ClassCastException("not an object");
+    }
+    JsonNode value = object.get(key);
+    if (value == null || !value.isString()) {
+      throw new IllegalStateException("JSONObject[\"" + key + "\"] is not a string.");
+    }
+    return value.asString();
+  }
+
+  private RDAPValidationResult parseJsonException(String errorMessage, String content) {
+    Matcher duplicateKeysMatcher = duplicateKeys.matcher(errorMessage);
     if (duplicateKeysMatcher.find()) {
       String key = duplicateKeysMatcher.group(1);
       // Use cached pattern compilation for better performance
@@ -250,7 +268,7 @@ public class SchemaValidator {
         .build(queryContext);
   }
 
-  private void parseException(ValidationException e, JSONObject jsonObject) {
+  private void parseException(ValidationException e, JsonNode jsonObject) {
     List<ExceptionParser> exceptionParsers = ExceptionParser.createParsers(e, schema, jsonObject,
         results, queryContext);
     for (ExceptionParser exceptionParser : exceptionParsers) {
@@ -269,7 +287,7 @@ public class SchemaValidator {
   }
 
   private int getErrorCode(String validationName) {
-    return (int) schemaObject.get(validationName);
+    return schemaObject.get(validationName).intValue();
   }
 
   public SchemaNode getSchemaRootNode() {

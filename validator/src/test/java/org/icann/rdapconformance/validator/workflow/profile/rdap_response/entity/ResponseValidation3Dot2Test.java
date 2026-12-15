@@ -1,5 +1,10 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.entity;
 
+import org.icann.rdapconformance.validator.util.TestJson;
+
+import tools.jackson.databind.node.ObjectNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -11,7 +16,6 @@ import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfigurat
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -59,14 +63,14 @@ public class ResponseValidation3Dot2Test extends ProfileJsonValidationTestBase {
   @ParameterizedTest(name = "{0}")
   @MethodSource("roleVcardIndex")
   public void testValidate_vcardDoesNotContainMember_AddResults60101(String role, int index) {
-    JSONObject entity = new JSONObject(JsonPath
-        .parse(new JSONObject((Map) getValue("$['entities'][0]")).toString())
+    ObjectNode entity = RdapJson.parseObject(JsonPath
+        .parse(RdapJson.toLegacyString(TestJson.objectFromMap((Map) getValue("$['entities'][0]"))))
         .delete(String.format("$['vcardArray'][1][%d]", index))
         .set("$['roles'][0]", role)
         .jsonString());  // json object to get the same order as the validation
     replaceValue("$['entities'][0]['roles'][0]", role);
     removeKey(String.format("$['entities'][0]['vcardArray'][1][%d]", index));
-    validate(-60200, "#/entities/0:" + entity,
+    validate(-60200, "#/entities/0:" + RdapJson.toLegacyString(entity),
         "The required members for entities with the administrative and technical roles "
             + "were not found. See section 3.2 of the RDAP_Response_Profile_2_1.");
   }

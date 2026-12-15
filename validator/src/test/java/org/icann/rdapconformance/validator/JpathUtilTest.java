@@ -1,6 +1,8 @@
 package org.icann.rdapconformance.validator;
 
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
+import tools.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -11,22 +13,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class JpathUtilTest {
 
     private JpathUtil jpathUtil;
-    private JSONObject testJsonObject;
+    private ObjectNode testJsonObject;
     private String testJsonString;
 
     @BeforeEach
     public void setUp() {
         jpathUtil = new JpathUtil();
         
-        testJsonObject = new JSONObject();
+        testJsonObject = RdapJson.createObject();
         testJsonObject.put("name", "example.com");
-        testJsonObject.put("status", new String[]{"active", "ok"});
+        testJsonObject.set("status", TestJson.wrap(new String[]{"active", "ok"}));
         
-        JSONObject contact = new JSONObject();
+        ObjectNode contact = RdapJson.createObject();
         contact.put("email", "admin@example.com");
-        testJsonObject.put("contact", contact);
+        testJsonObject.set("contact", contact);
         
-        testJsonString = testJsonObject.toString();
+        testJsonString = RdapJson.toLegacyString(testJsonObject);
     }
     
     @Test
@@ -37,15 +39,40 @@ public class JpathUtilTest {
     }
     
     @Test
+    public void testOutOfRangeArrayIndex_DoesNotMatch() {
+        String json = "{\"a\":[1,2],\"e\":[{\"roles\":[\"registrant\"],\"v\":[],\"handle\":\"h\"}]}";
+
+        assertThat(jpathUtil.getPointerFromJPath(json, "$.a[5]")).isEmpty();
+        assertThat(jpathUtil.getPointerFromJPath(json, "$.a[-5]")).isEmpty();
+        // Intentionally preserved: the original json-smart provider also returns "#/a/-1"
+        // (RFC 6901 has no negative indexes); changing it would alter RDAP result values.
+        assertThat(jpathUtil.getPointerFromJPath(json, "$.a[-1]")).containsExactly("#/a/-1");
+        assertThat(jpathUtil.getPointerFromJPath(json, "$.e[?(@.roles[99999])].handle")).isEmpty();
+        assertThat(jpathUtil.getPointerFromJPath(json, "$.e[?(@.roles contains 'registrant')].v[1]"))
+            .isEmpty();
+    }
+
+    @Test
+    public void testJsonNodeOverloads() {
+        tools.jackson.databind.JsonNode node = org.icann.rdapconformance.validator.json.RdapJson.parse(
+            "{\"a\":[{\"b\":1},{\"b\":2}]}");
+
+        assertThat(jpathUtil.getPointerFromJPath(node, "$.a[*].b"))
+            .containsExactlyInAnyOrder("#/a/0/b", "#/a/1/b");
+        assertThat(jpathUtil.exists(node, "$.a[1]")).isTrue();
+        assertThat(jpathUtil.exists(node, "$.a[2]")).isFalse();
+    }
+
+    @Test
     public void testExists_JSONObject_ExistingPath() {
-        boolean exists = jpathUtil.exists(testJsonObject, "$.name");
+        boolean exists = jpathUtil.exists(RdapJson.parse(testJsonString), "$.name");
         
         assertThat(exists).isTrue();
     }
     
     @Test
     public void testExists_JSONObject_NonExistingPath() {
-        boolean exists = jpathUtil.exists(testJsonObject, "$.nonexistent");
+        boolean exists = jpathUtil.exists(RdapJson.parse(testJsonString), "$.nonexistent");
         
         assertThat(exists).isFalse();
     }
@@ -66,21 +93,21 @@ public class JpathUtilTest {
     
     @Test
     public void testExists_NestedPath() {
-        boolean exists = jpathUtil.exists(testJsonObject, "$.contact.email");
+        boolean exists = jpathUtil.exists(RdapJson.parse(testJsonString), "$.contact.email");
         
         assertThat(exists).isTrue();
     }
     
     @Test
     public void testExists_ArrayPath() {
-        boolean exists = jpathUtil.exists(testJsonObject, "$.status[0]");
+        boolean exists = jpathUtil.exists(RdapJson.parse(testJsonString), "$.status[0]");
         
         assertThat(exists).isTrue();
     }
     
     @Test
     public void testGetPointerFromJPath_JSONObject() {
-        Set<String> pointers = jpathUtil.getPointerFromJPath(testJsonObject, "$.name");
+        Set<String> pointers = jpathUtil.getPointerFromJPath(RdapJson.parse(testJsonString), "$.name");
         
         assertThat(pointers).isNotEmpty();
         assertThat(pointers).contains("#/name");
@@ -96,7 +123,7 @@ public class JpathUtilTest {
     
     @Test
     public void testGetPointerFromJPath_NestedPath() {
-        Set<String> pointers = jpathUtil.getPointerFromJPath(testJsonObject, "$.contact.email");
+        Set<String> pointers = jpathUtil.getPointerFromJPath(RdapJson.parse(testJsonString), "$.contact.email");
         
         assertThat(pointers).isNotEmpty();
         assertThat(pointers).contains("#/contact/email");
@@ -104,7 +131,7 @@ public class JpathUtilTest {
     
     @Test
     public void testGetPointerFromJPath_ArrayPath() {
-        Set<String> pointers = jpathUtil.getPointerFromJPath(testJsonObject, "$.status[*]");
+        Set<String> pointers = jpathUtil.getPointerFromJPath(RdapJson.parse(testJsonString), "$.status[*]");
         
         assertThat(pointers).isNotEmpty();
         assertThat(pointers).contains("#/status/0");
@@ -113,7 +140,7 @@ public class JpathUtilTest {
     
     @Test
     public void testGetPointerFromJPath_NonExistingPath() {
-        Set<String> pointers = jpathUtil.getPointerFromJPath(testJsonObject, "$.nonexistent");
+        Set<String> pointers = jpathUtil.getPointerFromJPath(RdapJson.parse(testJsonString), "$.nonexistent");
         
         assertThat(pointers).isEmpty();
     }
@@ -171,13 +198,13 @@ public class JpathUtilTest {
     
     @Test
     public void testExists_ComplexJsonPath() {
-        JSONObject complexJson = new JSONObject();
-        complexJson.put("items", new JSONObject[]{
-            new JSONObject().put("name", "item1"),
-            new JSONObject().put("name", "item2")
-        });
+        ObjectNode complexJson = RdapJson.createObject();
+        complexJson.set("items", TestJson.wrap(new ObjectNode[]{
+            RdapJson.createObject().put("name", "item1"),
+            RdapJson.createObject().put("name", "item2")
+        }));
         
-        boolean exists = jpathUtil.exists(complexJson, "$.items[?(@.name == 'item1')]");
+        boolean exists = jpathUtil.exists(RdapJson.parse(RdapJson.toLegacyString(complexJson)), "$.items[?(@.name == 'item1')]");
         
         assertThat(exists).isTrue();
     }

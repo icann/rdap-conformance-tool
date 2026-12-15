@@ -7,8 +7,9 @@ import org.icann.rdapconformance.validator.jcard.JcardCategoriesSchemas;
 import org.icann.rdapconformance.validator.workflow.profile.RDAPProfileVcardArrayValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 
 public final class TigValidation7Dot1And7Dot2 extends RDAPProfileVcardArrayValidation {
 
@@ -30,23 +31,23 @@ public final class TigValidation7Dot1And7Dot2 extends RDAPProfileVcardArrayValid
   }
 
   @Override
-  public boolean validateVcardArray(String category, JSONArray categoryJsonArray,
+  public boolean validateVcardArray(String category, ArrayNode categoryJsonArray,
       String jsonExceptionPointer, JcardCategoriesSchemas jcardCategoriesSchemas) {
     if (category.equals(TEL_CATEGORY)) {
-      Object phoneType = categoryJsonArray.get(CommonUtils.ONE);
-      if (!(phoneType instanceof JSONObject)) {
+      JsonNode phoneType = get(categoryJsonArray, CommonUtils.ONE);
+      if (!phoneType.isObject()) {
         logError(jsonExceptionPointer, phoneType);
         return false;
       }
 
-      Object type = ((JSONObject) phoneType).get("type");
+      JsonNode type = RdapJson.get(phoneType, "type");
       boolean hasValidType = false;
       
-      if (type instanceof JSONArray) {
-        JSONArray typeArray = (JSONArray) type;
-        for (int i = CommonUtils.ZERO; i < typeArray.length(); i++) {
+      if (type.isArray()) {
+        ArrayNode typeArray = (ArrayNode) type;
+        for (int i = CommonUtils.ZERO; i < typeArray.size(); i++) {
           try {
-            String typeValue = typeArray.getString(i);
+            String typeValue = getString(typeArray, i);
             if (AUTHORIZED_PHONE_TYPE.contains(typeValue)) {
               hasValidType = true;
               break;
@@ -57,7 +58,7 @@ public final class TigValidation7Dot1And7Dot2 extends RDAPProfileVcardArrayValid
             continue;
           }
         }
-      } else if (type != null && AUTHORIZED_PHONE_TYPE.contains(type.toString())) {
+      } else if (type != null && AUTHORIZED_PHONE_TYPE.contains(RdapJson.valueToString(type))) {
         hasValidType = true;
       }
 
@@ -69,10 +70,10 @@ public final class TigValidation7Dot1And7Dot2 extends RDAPProfileVcardArrayValid
     return true;
   }
 
-  private void logError(String jsonExceptionPointer, Object value) {
+  private void logError(String jsonExceptionPointer, JsonNode value) {
     RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
         .code(-20900)
-        .value(jsonExceptionPointer + ":" + value.toString())
+        .value(jsonExceptionPointer + ":" + RdapJson.valueToString(value))
         .message("An entity with a tel property without a voice or fax type was found. "
             + "See section 7.1 and 7.2 of the TIG.");
     results.add(builder.build(queryContext));

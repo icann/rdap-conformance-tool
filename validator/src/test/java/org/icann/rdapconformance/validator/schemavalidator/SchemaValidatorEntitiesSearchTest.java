@@ -2,6 +2,7 @@ package org.icann.rdapconformance.validator.schemavalidator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.icann.rdapconformance.validator.json.RdapJson;
 import org.junit.jupiter.api.Test;
 
 public class SchemaValidatorEntitiesSearchTest extends SchemaValidatorTest {
@@ -20,6 +21,6 @@ public class SchemaValidatorEntitiesSearchTest extends SchemaValidatorTest {
   @Test
   public void testValidate_MissingEntitySearchResults_StillStructurallyValid() {
     jsonObject.remove("entitySearchResults");
-    assertThat(schemaValidator.validate(jsonObject.toString())).isTrue();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isTrue();
   }
 }

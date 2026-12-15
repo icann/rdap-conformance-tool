@@ -4,7 +4,9 @@ import org.icann.rdapconformance.validator.jcard.JcardCategoriesSchemas;
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.RDAPProfileVcardArrayValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 
 public class ResponseValidation2024_1_4 extends RDAPProfileVcardArrayValidation {
 
@@ -22,25 +24,26 @@ public class ResponseValidation2024_1_4 extends RDAPProfileVcardArrayValidation 
     }
 
     @Override
-    protected boolean validateVcardArray(String category, JSONArray categoryJsonArray,
+    protected boolean validateVcardArray(String category, ArrayNode categoryJsonArray,
                                          String jsonExceptionPointer, JcardCategoriesSchemas jcardCategoriesSchemas) {
         if (category.equals(ADDRESS_CATEGORY)) {
-            Object address = categoryJsonArray.length() > 3 ? categoryJsonArray.get(3) : null;
-            if (address instanceof JSONArray addressArray) {
-                if (addressArray.length() <= 6) {
+            JsonNode address = categoryJsonArray.size() > 3 ? categoryJsonArray.get(3) : null;
+            if (address != null && address.isArray()) {
+                ArrayNode addressArray = (ArrayNode) address;
+                if (addressArray.size() <= 6) {
                     // adr array too short — country name is missing → fail with -62100
                     results.add(RDAPValidationResult.builder()
                             .code(-62100)
-                            .value(jsonExceptionPointer + ":" + categoryJsonArray)
+                            .value(jsonExceptionPointer + ":" + RdapJson.toLegacyString(categoryJsonArray))
                             .message("All country names MUST be an empty string.")
                             .build(queryContext));
                     return false;
                 }
-                Object countryObj = addressArray.get(6);
-                if (!(countryObj instanceof String) || !((String) countryObj).isEmpty()) {
+                JsonNode countryObj = addressArray.get(6);
+                if (!countryObj.isString() || !countryObj.asString().isEmpty()) {
                     results.add(RDAPValidationResult.builder()
                             .code(-62100)
-                            .value(jsonExceptionPointer + ":" + categoryJsonArray)
+                            .value(jsonExceptionPointer + ":" + RdapJson.toLegacyString(categoryJsonArray))
                             .message("All country names MUST be an empty string.")
                             .build(queryContext));
                     return false;

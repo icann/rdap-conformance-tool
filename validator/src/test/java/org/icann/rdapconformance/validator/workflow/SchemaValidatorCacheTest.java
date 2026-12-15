@@ -294,16 +294,16 @@ public class SchemaValidatorCacheTest {
   }
 
   @SuppressWarnings("unchecked")
-  private static java.util.Map<String, org.everit.json.schema.Schema> internalCache() throws Exception {
+  private static java.util.Map<String, org.icann.rdapconformance.validator.jsonschema.Schema> internalCache() throws Exception {
     java.lang.reflect.Field f = SchemaValidatorCache.class.getDeclaredField("schemaCache");
     f.setAccessible(true);
-    return (java.util.Map<String, org.everit.json.schema.Schema>) f.get(null);
+    return (java.util.Map<String, org.icann.rdapconformance.validator.jsonschema.Schema>) f.get(null);
   }
 
   @Test
   public void testEvictionWhenMaxSizeReached() throws Exception {
-    java.util.Map<String, org.everit.json.schema.Schema> cache = internalCache();
-    org.everit.json.schema.Schema dummy = mock(org.everit.json.schema.Schema.class);
+    java.util.Map<String, org.icann.rdapconformance.validator.jsonschema.Schema> cache = internalCache();
+    org.icann.rdapconformance.validator.jsonschema.Schema dummy = mock(org.icann.rdapconformance.validator.jsonschema.Schema.class);
     for (int i = 0; i < 50; i++) {
       cache.put("dummy_" + i, dummy);
     }
@@ -327,9 +327,9 @@ public class SchemaValidatorCacheTest {
 
   @Test
   public void testEvictEntriesRemovesAtLeastOne() throws Exception {
-    java.util.Map<String, org.everit.json.schema.Schema> cache = internalCache();
-    cache.put("a", mock(org.everit.json.schema.Schema.class));
-    cache.put("b", mock(org.everit.json.schema.Schema.class));
+    java.util.Map<String, org.icann.rdapconformance.validator.jsonschema.Schema> cache = internalCache();
+    cache.put("a", mock(org.icann.rdapconformance.validator.jsonschema.Schema.class));
+    cache.put("b", mock(org.icann.rdapconformance.validator.jsonschema.Schema.class));
     java.lang.reflect.Method m = SchemaValidatorCache.class.getDeclaredMethod("evictEntries");
     m.setAccessible(true);
     m.invoke(null);

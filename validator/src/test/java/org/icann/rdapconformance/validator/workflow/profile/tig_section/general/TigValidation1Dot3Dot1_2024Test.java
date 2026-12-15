@@ -1,5 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.profile.tig_section.general;
 
+import org.icann.rdapconformance.validator.util.TestJson;
+
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.junit.jupiter.api.Test;
@@ -25,11 +27,11 @@ public class TigValidation1Dot3Dot1_2024Test extends ProfileJsonValidationTestBa
     @Test
     @Override
     public void testValidate_ok() {
-        jsonObject.put("rdapConformance", List.of(
+        jsonObject.set("rdapConformance", TestJson.wrap(List.of(
                 "rdap_level_0",
                 "icann_rdap_technical_implementation_guide_1",
                 "icann_rdap_response_profile_0"
-        ));
+        )));
         validate();
     }
 
@@ -49,11 +51,11 @@ public class TigValidation1Dot3Dot1_2024Test extends ProfileJsonValidationTestBa
      */
     @Test
     public void testConformanceWithoutForbiddenValue_passes() {
-        jsonObject.put("rdapConformance", List.of(
+        jsonObject.set("rdapConformance", TestJson.wrap(List.of(
                 "rdap_level_0",
                 "icann_rdap_technical_implementation_guide_1",
                 "icann_rdap_response_profile_0"
-        ));
+        )));
         validate();
     }
 }

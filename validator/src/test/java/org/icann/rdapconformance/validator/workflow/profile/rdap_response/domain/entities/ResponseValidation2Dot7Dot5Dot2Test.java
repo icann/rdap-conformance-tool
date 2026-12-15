@@ -1,5 +1,8 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain.entities;
 
+import tools.jackson.databind.node.ObjectNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -10,7 +13,6 @@ import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfigurat
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.profile.rdap_response.domain.ResponseDomainValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -79,7 +81,7 @@ public class ResponseValidation2Dot7Dot5Dot2Test extends ResponseDomainValidatio
   public void testValidate_EntityDoesNotContainEmailButContactUriHttp_ok(String role) {
     replaceValue("$['entities'][0]['roles'][0]", role);
     addValue("$['entities'][0]['vcardArray'][1]",
-        List.of("contact-uri", new JSONObject(), "uri", "http://test.example"));
+        List.of("contact-uri", RdapJson.createObject(), "uri", "http://test.example"));
     super.testValidate_ok();
   }
 
@@ -88,7 +90,7 @@ public class ResponseValidation2Dot7Dot5Dot2Test extends ResponseDomainValidatio
   public void testValidate_EntityDoesNotContainEmailButContactUriHttps_ok(String role) {
     replaceValue("$['entities'][0]['roles'][0]", role);
     addValue("$['entities'][0]['vcardArray'][1]",
-        List.of("contact-uri", new JSONObject(), "uri", "https://test.example"));
+        List.of("contact-uri", RdapJson.createObject(), "uri", "https://test.example"));
     super.testValidate_ok();
   }
 
@@ -97,7 +99,7 @@ public class ResponseValidation2Dot7Dot5Dot2Test extends ResponseDomainValidatio
   public void testValidate_EntityDoesNotContainEmailButContactUriEmail_ok(String role) {
     replaceValue("$['entities'][0]['roles'][0]", role);
     addValue("$['entities'][0]['vcardArray'][1]",
-        List.of("contact-uri", new JSONObject(), "uri", "test@example"));
+        List.of("contact-uri", RdapJson.createObject(), "uri", "test@example"));
     super.testValidate_ok();
   }
 
@@ -116,7 +118,7 @@ public class ResponseValidation2Dot7Dot5Dot2Test extends ResponseDomainValidatio
       String role) {
     replaceValue("$['entities'][0]['roles'][0]", role);
     addValue("$['entities'][0]['vcardArray'][1]",
-        List.of("contact-uri", new JSONObject(), "uri", "abcd"));
+        List.of("contact-uri", RdapJson.createObject(), "uri", "abcd"));
     validate(-58001, String.format(entities, ",[\"contact-uri\",{},\"uri\",\"abcd\"]", role),
         "The content of the CONTACT-URI member of an entity with the administrative, "
             + "technical, or billing role does not contain an email or http/https link. "

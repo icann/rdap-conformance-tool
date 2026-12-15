@@ -29,7 +29,7 @@ updating this document and the diagrams in the same pull request.**
 
 ## 1. Overview
 
-`rdapct` is a stand-alone Java 21 / Maven multi-module application (`pom.xml:13-15`) owned by
+`rdapct` is a stand-alone Java 21 / Maven multi-module application (`pom.xml:13-14`) owned by
 ICANN Technical Services. It acts as a test suite: given an RDAP URI and a *definition file*,
 it issues HTTPS queries over IPv4 and IPv6 with both `application/json` and
 `application/rdap+json`, validates every response against RDAP JSON schemas (RFC 7480-7484) and
@@ -45,7 +45,6 @@ the ICANN gTLD RDAP Profile (February 2024), and writes a JSON results file.
 
 | Module | Artifact | Packaging | Role |
 |---|---|---|---|
-| `jitpack` | `org.icann.rdap-conformance:jitpack` | pom | Declares `jitpack.io` repository and the `org.everit.json.schema` 1.12.2 dependency (`jitpack/pom.xml`) |
 | `validator` | `org.icann.rdap-conformance:validator` | jar | Validation engine library. Depends on SLF4J API only (`validator/pom.xml:46`); `slf4j-simple` is test scope |
 | `tool` | `org.icann.rdap-conformance:tool` -> shaded **`rdapct-<version>.jar`** | jar | CLI (picocli 4.6.1) + logback-classic 1.5.13 binding (`tool/pom.xml:42-48`). `Main` is the entry point |
 
@@ -81,10 +80,12 @@ Root packages: `org.icann.rdapconformance.tool` and `org.icann.rdapconformance.v
 | `workflow.rdap.file` | `RDAPFileQuery`, `RDAPFileValidator` - validate a local response file |
 | `workflow.rdap.dataset` | `RDAPDataset` base + 13 IANA dataset classes and `model/` parsers |
 | `workflow.profile` | ICANN gTLD profile validations: `tig_section/{general,registry,registrar}`, `rdap_response/{domain,entity,nameserver,general,vcard,miscellaneous}` |
-| `schema` | `SchemaValidator` + everit custom formats / keywords |
+| `schema` | `SchemaValidator` + RDAP custom formats / keywords |
+| `jsonschema` | JSON Schema engine: networknt json-schema-validator (draft-07) fast path + `SchemaWalker`, which rebuilds the Everit-compatible `ValidationException` tree used by the parsers |
+| `json` | `RdapJson`: Jackson 3 mapper, JSON pointer queries and legacy (org.json-compatible) value serialization that result values depend on |
 | `customvalidator` | Custom format validators (IPv4/IPv6, IDN, hostnames, ...) using `ipaddress`, `icu4j`, `dnsjava` |
 | `jcard` | vCard/jCard checks |
-| `exception`, `exception/parser` | Maps everit `ValidationException` trees to test codes (`ValidationExceptionNode`) |
+| `exception`, `exception/parser` | Maps `jsonschema.ValidationException` trees to test codes (`ValidationExceptionNode`) |
 | `DNSCacheResolver`, `NetworkInfo`, `NetworkProtocol` | DNS resolution (dnsjava), protocol selection, custom resolver |
 | `ConnectionTracker`, `ConnectionStatus` | Records each HTTP attempt and its outcome per query |
 | `ToolResult` | Exit codes (§5) |
@@ -176,8 +177,8 @@ Source of truth: `validator/src/main/java/org/icann/rdapconformance/validator/To
   Precedence: allowlist > blocked hostnames > configured CIDRs > built-in ranges. Any block is
   reported as `-13007` with HTTP status 0; a WARN log names the blocked host and the DEBUG log
   says which rule fired. Malformed/missing files fail closed. No hostnames are blocked by default.
-- **Dependencies of note:** httpclient5 5.6.3, dnsjava, everit json-schema 1.12.2 (via jitpack),
-  jackson 2.22.2 BOM, json-path, icu4j, ipaddress, owasp-java-html-sanitizer, commons-text.
+- **Dependencies of note:** httpclient5 5.6.3, dnsjava, Jackson 3.3.0 (`tools.jackson`, only JSON stack),
+  networknt json-schema-validator 3.0.9, json-path 3.0.0 (Jackson provider), icu4j, ipaddress, owasp-java-html-sanitizer, commons-text.
 
 ## 8. Deployment infrastructure
 
@@ -193,7 +194,7 @@ authoritative pipeline for internal artefacts; GitHub Actions handles the public
 | Jenkins shared library `ICANN_LIB` (`icann.Utilities`) | `utils.mvn(...)`, `utils.notifyBuild(...)`, `utils.getGitParentCommit()`, `utils.buildC4Diagram(...)` | `Jenkinsfile:1,27` |
 | `docker` agent, JDK 21 | Build executor (`jdkVersion: 'jdk21'`) | `Jenkinsfile:25,39-41` |
 | Maven | `clean verify` (branches) / `clean deploy` (`master`) | `Jenkinsfile:37-43` |
-| Artifactory `ICANN-repository` | Maven artefact registry for `org.icann.rdap-conformance:{jitpack,validator,tool}` | `pom.xml:18-24` |
+| Artifactory `ICANN-repository` | Maven artefact registry for `org.icann.rdap-conformance:{validator,tool}` | `pom.xml:18-24` |
 | SonarQube `ICANN` | Static analysis + JaCoCo coverage (advisory, no quality-gate wait) | `Jenkinsfile:45-49`, `pom.xml:53-58` |
 | JIRA (`jiraSendDeploymentInfo`) | Marks linked issues as deployed to environment `qa`. **No branch guard** - runs on every branch build, not only `master` | `Jenkinsfile:59-61` |
 | Slack | `jenkinsjobs` (start), `ts-eng-builds` (result) | `Jenkinsfile:31,68` |

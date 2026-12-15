@@ -6,8 +6,10 @@ import static org.mockito.Mockito.doReturn;
 import java.util.List;
 import org.assertj.core.api.Assertions;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.EventActionJsonValues;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
+import tools.jackson.databind.node.ObjectNode;
 
 public class SchemaValidatorEventsTest extends SchemaValidatorForArrayTest {
 
@@ -105,7 +107,7 @@ public class SchemaValidatorEventsTest extends SchemaValidatorForArrayTest {
   @Test
   public void linksWithNoEventActor() {
     replaceArrayProperty("links", 0);
-    Assertions.assertThat(schemaValidator.validate(jsonObject.toString())).isFalse();
+    Assertions.assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isFalse();
     assertThat(results.getAll()).filteredOn(r -> r.getCode() == -10910)
         .hasSize(1)
         .first()
@@ -127,8 +129,8 @@ public class SchemaValidatorEventsTest extends SchemaValidatorForArrayTest {
    */
   @Test
   public void eventActionShallAppearsOnce() {
-    JSONObject firstEventWithEventAction = jsonObject.getJSONArray("events").getJSONObject(0);
-    jsonObject.getJSONArray("events").put(firstEventWithEventAction);
+    ObjectNode firstEventWithEventAction = TestJson.object(jsonObject, "events", 0);
+    RdapJson.getArray(jsonObject, "events").add(firstEventWithEventAction);
     validate(-10912, "#/events/1/eventAction:registration", "An eventAction value exists more than once within the events array.");
   }
 
@@ -137,8 +139,8 @@ public class SchemaValidatorEventsTest extends SchemaValidatorForArrayTest {
    */
   @Test
   public void eventActionCanAppearTwiceInTwoDistinctEvents() {
-    jsonObject.put("someOtherObject", new JSONObject(jsonObject.toString()));
-    assertThat(schemaValidator.validate(jsonObject.toString())).isTrue();
+    jsonObject.set("someOtherObject", RdapJson.parseObject(RdapJson.toLegacyString(jsonObject)));
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isTrue();
     assertThat(results.getGroupOk()).contains(validationName);
   }
 }

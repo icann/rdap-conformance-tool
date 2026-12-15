@@ -1,5 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response;
 
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -69,7 +71,7 @@ public abstract class QueryValidationTest extends
     doReturn(URI.create(baseUri + "/test.xn--viagnie-eya.example")).when(queryContext.getConfig()).getUri();
     removeKey("ldhName");
     QueryValidation validation = getQueryValidation();
-    validate(validation.code, jsonObject.toString(),
+    validate(validation.code, RdapJson.toLegacyString(jsonObject),
         String.format("The RDAP Query URI contains only A-label or NR-LDH labels, the topmost %s "
                 + "object does not contain a ldhName member. "
                 + "See section %s of the RDAP_Response_Profile_2_1.",
@@ -80,7 +82,7 @@ public abstract class QueryValidationTest extends
   public void testValidate_UriContainsULabelButNoUnicodeName_AddResults46101() {
     doReturn(URI.create(baseUri + "/test.viagénie.example")).when(queryContext.getConfig()).getUri();
     QueryValidation validation = getQueryValidation();
-    validate(validation.code - 1, jsonObject.toString(),
+    validate(validation.code - 1, RdapJson.toLegacyString(jsonObject),
         String.format("The RDAP Query URI contains one or more U-label, the topmost %s object does "
                 + "not contain a unicodeName member. "
                 + "See section %s of the RDAP_Response_Profile_2_1.",

@@ -7,9 +7,9 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JsonNode;
 
 /**
  * gTLD Profile v3 conformance: when the query is an entity search
@@ -49,13 +49,14 @@ public final class ResponseValidationGtldProfile3EntitySearch extends ProfileJso
             return true;
         }
 
-        if (jsonObject.opt(ENTITY_SEARCH_RESULTS) instanceof JSONArray) {
+        if (json.get(ENTITY_SEARCH_RESULTS) instanceof JsonNode entitySearchResults
+            && entitySearchResults.isArray()) {
             return true;
         }
 
         results.add(RDAPValidationResult.builder()
             .code(-66004)
-            .value(jsonObject.has(ENTITY_SEARCH_RESULTS)
+            .value(json.has(ENTITY_SEARCH_RESULTS)
                 ? getResultValue(JSON_POINTER)
                 : JSON_POINTER + ":null")
             .message("Expected an entitySearchResults array.")

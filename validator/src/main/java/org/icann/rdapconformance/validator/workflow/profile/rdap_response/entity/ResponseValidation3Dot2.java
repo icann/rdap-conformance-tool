@@ -8,8 +8,11 @@ import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidatio
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 public final class ResponseValidation3Dot2 extends ProfileJsonValidation {
 
@@ -37,7 +40,7 @@ public final class ResponseValidation3Dot2 extends ProfileJsonValidation {
         "$.entities[?(@.roles contains 'administrative' || @.roles contains 'technical')]");
 
     for (String entityJsonPointer : entitiesJsonPointers) {
-      JSONObject entity = (JSONObject) jsonObject.query(entityJsonPointer);
+      ObjectNode entity = (ObjectNode) RdapJson.query(json, entityJsonPointer);
       Set<String> vcardJsonPointers = getPointerFromJPath(entity, "$.vcardArray");
 
       for (String jsonPointer : vcardJsonPointers) {
@@ -60,13 +63,13 @@ public final class ResponseValidation3Dot2 extends ProfileJsonValidation {
 
   private boolean checkVcard(String vcardJsonPointer) {
     Set<String> requiredMembers = new HashSet<>(Set.of("fn", "tel", "email"));
-    JSONArray vcardArray = (JSONArray) jsonObject.query(vcardJsonPointer);
-    for (Object vcardElement : vcardArray) {
-      if (vcardElement instanceof JSONArray) {
-        JSONArray vcardElementArray = (JSONArray) vcardElement;
-        for (Object categoryArray : vcardElementArray) {
-          JSONArray categoryJsonArray = ((JSONArray) categoryArray);
-          String category = categoryJsonArray.getString(0);
+    ArrayNode vcardArray = (ArrayNode) RdapJson.query(json, vcardJsonPointer);
+    for (JsonNode vcardElement : vcardArray) {
+      if (vcardElement.isArray()) {
+        ArrayNode vcardElementArray = (ArrayNode) vcardElement;
+        for (JsonNode categoryArray : vcardElementArray) {
+          ArrayNode categoryJsonArray = ((ArrayNode) categoryArray);
+          String category = getString(categoryJsonArray, 0);
           requiredMembers.remove(category);
         }
       }
@@ -78,5 +81,27 @@ public final class ResponseValidation3Dot2 extends ProfileJsonValidation {
   @Override
   public boolean doLaunch() {
     return queryType.equals(RDAPQueryType.ENTITY) && config.isGtldRegistry();
+  }
+
+  /**
+   * {@code JSONArray#getString(index)}: fails unless the element exists and is a string.
+   */
+  private static String getString(JsonNode array, int index) {
+    JsonNode value = element(array, index);
+    if (!value.isString()) {
+      throw new RdapJsonException("JSONArray[" + index + "] is not a String.");
+    }
+    return value.asString();
+  }
+
+  /**
+   * {@code JSONArray#get(index)}: fails when the index is out of range.
+   */
+  private static JsonNode element(JsonNode array, int index) {
+    JsonNode value = array.get(index);
+    if (value == null) {
+      throw new RdapJsonException("JSONArray[" + index + "] not found.");
+    }
+    return value;
   }
 }

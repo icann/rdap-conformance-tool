@@ -22,7 +22,7 @@ Container_Boundary(validator, "validator") {
     Component(httpq, "RDAPHttpQuery / HttpClientManager", "workflow.rdap.http", "HTTPS GET with redirects, timeouts, SSRF allow-list, TLS checks; ConnectionTracker")
     Component(fileq, "RDAPFileQuery", "workflow.rdap.file", "Validates a local JSON response instead of a live server")
     Component(qtype, "RDAPQueryTypeProcessor", "", "Resolves query type: domain, nameserver, entity, help, nameservers, autnum, ip")
-    Component(schema, "SchemaValidator / SchemaValidatorCache", "everit json-schema", "Structural validation against RDAP JSON schemas; custom formats")
+    Component(schema, "SchemaValidator / SchemaValidatorCache", "networknt json-schema-validator (Jackson 3)", "Structural validation against RDAP JSON schemas; custom formats")
     Component(profile, "workflow.profile", "RDAPProfile, tig_section, rdap_response", "ICANN gTLD RDAP Profile Feb-2024 checks (registry/registrar, thin)")
     Component(jcard, "jcard", "", "vCard/jCard validation")
     Component(results, "RDAPValidatorResults / RDAPValidationResultFile", "", "Aggregates results, applies definition file (error/warning/ignore), writes results JSON")

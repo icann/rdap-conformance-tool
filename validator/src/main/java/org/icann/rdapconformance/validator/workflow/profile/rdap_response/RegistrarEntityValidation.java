@@ -7,7 +7,8 @@ import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.RegistrarId;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.node.ObjectNode;
 
 public abstract class RegistrarEntityValidation extends
     RegistrarEntityPublicIdsValidation {
@@ -30,8 +31,8 @@ public abstract class RegistrarEntityValidation extends
   }
 
   private boolean checkHandle(String entityJsonPointer) {
-    JSONObject entity = (JSONObject) jsonObject.query(entityJsonPointer);
-    String handle = entity.optString("handle", "");
+    ObjectNode entity = (ObjectNode) RdapJson.query(json, entityJsonPointer);
+    String handle = RdapJson.optString(entity, "handle", "");
     if (!isPositiveInteger(handle)) {
       RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
           .code(code - 2)
@@ -56,19 +57,19 @@ public abstract class RegistrarEntityValidation extends
   }
 
   @Override
-  protected boolean checkPublicId(JSONObject entity, String publicIdJsonPointer) {
+  protected boolean checkPublicId(ObjectNode entity, String publicIdJsonPointer) {
     if (!super.checkPublicId(entity, publicIdJsonPointer)) {
       return false;
     }
-    JSONObject publicId = (JSONObject) jsonObject.query(publicIdJsonPointer);
-    String handle = entity.optString("handle", "");
+    ObjectNode publicId = (ObjectNode) RdapJson.query(json, publicIdJsonPointer);
+    String handle = RdapJson.optString(entity, "handle", "");
     if (isPositiveInteger(handle)) {
       // we would have another error if handle is not a positive integer
-      String identifier = publicId.optString("identifier", "");
+      String identifier = RdapJson.optString(publicId, "identifier", "");
       if (!handle.equals(identifier)) {
         RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
             .code(code -3)
-            .value(entity.toString())
+            .value(RdapJson.toLegacyString(entity))
             .message(
                 "The identifier of the publicIds member of the entity with the registrar role "
                     + "is not equal to the handle member.");

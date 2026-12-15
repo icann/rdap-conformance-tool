@@ -1,12 +1,14 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
+import tools.jackson.databind.node.ObjectNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
 import org.icann.rdapconformance.validator.schemavalidator.RDAPDatasetServiceMock;
-import org.json.JSONObject;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +22,7 @@ import static org.mockito.Mockito.*;
 
 public class ResponseValidationStatusDuplication_2024Test {
 
-    private JSONObject jsonObject;
+    private ObjectNode jsonObject;
     private RDAPValidatorResults results;
     private QueryContext queryContext;
 
@@ -35,7 +37,7 @@ public class ResponseValidationStatusDuplication_2024Test {
     private void loadJson(String filePath) {
         try {
             String content = new String(Files.readAllBytes(Paths.get(filePath)));
-            jsonObject = new JSONObject(content);
+            jsonObject = RdapJson.parseObject(content);
             queryContext.setRdapResponseData(content);
         } catch (java.io.IOException e) {
             throw new RuntimeException("Failed to load JSON file: " + filePath, e);

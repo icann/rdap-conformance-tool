@@ -9,9 +9,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import java.net.URI;
@@ -100,7 +100,7 @@ public class TigValidation1Dot2Test extends HttpTestingUtils implements Validati
 
   @Test
   public void testRDAPJsonComparator_WithUnorderedListExceptVCardAndDifferentLastUpdate_IsEqual()
-      throws JsonProcessingException {
+      throws JacksonException {
     String rdap1 = "{\n"
         + "  \"notices\": [\n"
         + "    {\n"
@@ -263,7 +263,7 @@ public class TigValidation1Dot2Test extends HttpTestingUtils implements Validati
   }
 
   @Test
-  public void testRDAPJsonComparator_WithDifference_IsNotOk() throws JsonProcessingException {
+  public void testRDAPJsonComparator_WithDifference_IsNotOk() throws JacksonException {
     String rdap1 = "{\n"
         + "  \"nameservers\": [\n"
         + "    {\n"
@@ -329,7 +329,7 @@ public class TigValidation1Dot2Test extends HttpTestingUtils implements Validati
 
   @Test
   public void testRDAPJsonComparator_WithUnorderedVCardArray_IsNotEqual()
-      throws JsonProcessingException {
+      throws JacksonException {
     String rdap1 = "{\n"
         + "  \"entities\": [\n"
         + "    {\n"

@@ -1,5 +1,11 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.entity;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import static org.icann.rdapconformance.validator.schemavalidator.SchemaValidatorTest.getResource;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -13,8 +19,6 @@ import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.EPPRoid;
 import org.icann.rdapconformance.validator.schemavalidator.RDAPDatasetServiceTestMock;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -51,8 +55,8 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
 
     @Test
     public void ResponseValidationRegistrationHandle_2024_63100() {
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        jsonObject.getJSONArray("redacted").remove(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        array(jsonObject, "redacted").remove(0);
 
         registrantEntity.put("handle", "2138514test");
         validate(-63100, handlePointer, "The handle of the registrant does not comply with the format (\\w|_){1,80}-\\w{1,8} specified in RFC5730.");
@@ -60,11 +64,11 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
 
     @Test
     public void ResponseValidationRegistrationHandle_2024_63102() {
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         registrantEntity.remove("handle");
-        redactedObject.getJSONObject("name").put("type", "test");
+        object(redactedObject, "name").put("type", "test");
         validate(-63102, namePointer, "a redaction of type Registry Registrant ID is required.");
     }
 
@@ -80,8 +84,8 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
                 "        \"description\": \"Server policy\"\n" +
                 "      }\n" +
                 "      }";
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        jsonObject.getJSONArray("redacted").put(0, new JSONObject(redactedValue));
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        array(jsonObject, "redacted").set(0, RdapJson.parseObject(redactedValue));
 
         registrantEntity.remove("handle");
         validate(-63103, pathLangBadPointer, "jsonpath is invalid for Registry Registrant ID.");
@@ -95,7 +99,7 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
 
         // Load real-world data from icann.org RDAP response
         String realWorldContent = getResource("/validators/profile/response_validations/entity/icann_org_registrant_id_real_world.json");
-        jsonObject = new JSONObject(realWorldContent);
+        jsonObject = RdapJson.parseObject(realWorldContent);
 
         // The real data has:
         // 1. registrant entity with NO handle property
@@ -116,9 +120,9 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void testHandlePresent_ShouldNotTriggerValidations() {
         // Test that when handle property exists, no redaction validations are triggered
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.put("handle", "REG123-IANA");
-        jsonObject.getJSONArray("redacted").remove(0);
+        array(jsonObject, "redacted").remove(0);
 
         // Expected: Since handle is present, no redaction validations should trigger
         // Test should pass without any validation errors
@@ -129,8 +133,8 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void testNoRegistrantEntity_ShouldNotTriggerValidations() {
         // Test that when there's no registrant entity, no validations are triggered
 
-        JSONArray roles = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("roles");
-        roles.put(0, "registrar");
+        ArrayNode roles = array(jsonObject, "entities", 0, "roles");
+        roles.set(0, "registrar");
 
         // Expected: Since there's no registrant entity, no handle validations should trigger
         // Test should pass without any validation errors
@@ -141,11 +145,11 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void testEmptyRedactedArray_ShouldTrigger63102() {
         // Test edge case where redacted array exists but is empty
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.remove("handle"); // Remove handle to trigger validation
 
         // Clear the redacted array 
-        jsonObject.put("redacted", new JSONArray());
+        jsonObject.set("redacted", RdapJson.createArray());
 
         // Expected: Should trigger -63102 because no "Registry Registrant ID" redaction found
         validate(-63102,
@@ -157,7 +161,7 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void testMixedRedactedObjects_WithValidRegistryRegistrantID_ShouldPass() {
         // Test mixed redacted objects where valid "Registry Registrant ID" exists among mixed objects
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
         String redactedValue = "{\n" +
                 "      \"name\": {\n" +
@@ -169,7 +173,7 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
                 "        \"description\": \"Server policy\"\n" +
                 "      }\n" +
                 "      }";
-        jsonObject.getJSONArray("redacted").put(0, new JSONObject(redactedValue));
+        array(jsonObject, "redacted").set(0, RdapJson.parseObject(redactedValue));
         // The base test data already has mixed redacted objects and valid "Registry Registrant ID"
         // Expected: Should pass because valid redaction exists despite mixed objects
         validate();
@@ -179,9 +183,9 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void testInvalidHandleFormat_ShouldTrigger63100() {
         // Test when handle exists but has invalid format
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.put("handle", "invalid_format"); // Invalid format - no dash
-        jsonObject.getJSONArray("redacted").remove(0);
+        array(jsonObject, "redacted").remove(0);
 
         // Expected: Should trigger -63100 for invalid handle format
         String expectedValue = "#/entities/0:{\"objectClassName\":\"entity\",\"vcardArray\":[\"vcard\",[[\"version\",{},\"text\",\"4.0\"],[\"fn\",{},\"text\",\"Administrative User\"],[\"org\",{},\"text\",\"Example Inc.\"],[\"adr\",{},\"text\",[\"\",\"Suite 1236\",\"4321 Rue Somewhere\",\"Quebec\",\"QC\",\"G1V 2M2\",\"Canada\"]],[\"email\",{},\"text\",\"administrative.user@example.com\"],[\"tel\",{\"type\":\"voice\"},\"uri\",\"tel:+1-555-555-1236;ext=789\"],[\"tel\",{\"type\":\"fax\"},\"uri\",\"tel:+1-555-555-6321\"]]],\"roles\":[\"registrant\"],\"handle\":\"invalid_format\"}";
@@ -192,11 +196,11 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void testValidPrePath_ShouldPass() {
         // Test when prePath is valid JSONPath expression and redaction is proper
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("prePath", "$.entities[?(@.roles[0]=='registrant')].handle");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "removal");
@@ -209,11 +213,11 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void testMissingPrePathProperty_ShouldPass() {
         // Test when prePath property is missing entirely
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.remove("prePath"); // Remove prePath property completely
         redactedObject.put("method", "removal");
         // Expected: Should pass because prePath is optional for removal method
@@ -224,11 +228,11 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void testMissingPathLangProperty_ShouldPass() {
         // Test when pathLang property is missing entirely
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("method", "removal");
         redactedObject.remove("pathLang"); // Remove pathLang property completely
 
@@ -240,30 +244,30 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void testNonStringRedactedName_ShouldSkipObject() {
         // Test when redacted name.type is not a string value
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONArray redactedArray = jsonObject.getJSONArray("redacted");
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ArrayNode redactedArray = array(jsonObject, "redacted");
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
 
         // Create redacted object with non-string name.type
-        JSONObject badRedactedObject = new JSONObject();
-        JSONObject badName = new JSONObject();
+        ObjectNode badRedactedObject = RdapJson.createObject();
+        ObjectNode badName = RdapJson.createObject();
         badName.put("type", 123); // Non-string type
-        badRedactedObject.put("name", badName);
+        badRedactedObject.set("name", badName);
 
         // Add valid "Registry Registrant ID" redaction after the bad one
-        JSONObject goodRedactedObject = new JSONObject();
-        JSONObject goodName = new JSONObject();
+        ObjectNode goodRedactedObject = RdapJson.createObject();
+        ObjectNode goodName = RdapJson.createObject();
         goodName.put("type", "Registry Registrant ID");
-        goodRedactedObject.put("name", goodName);
+        goodRedactedObject.set("name", goodName);
         goodRedactedObject.put("prePath", "$.entities[?(@.roles[0]=='registrant')].handle");
         goodRedactedObject.put("pathLang", "jsonpath");
         goodRedactedObject.put("method", "removal");
 
         // Clear and rebuild redacted array
-        jsonObject.put("redacted", new JSONArray());
-        jsonObject.getJSONArray("redacted").put(badRedactedObject);
-        jsonObject.getJSONArray("redacted").put(goodRedactedObject);
+        jsonObject.set("redacted", RdapJson.createArray());
+        array(jsonObject, "redacted").add(badRedactedObject);
+        array(jsonObject, "redacted").add(goodRedactedObject);
 
         // Expected: Should pass because the code skips bad object and finds valid redaction
         validate();
@@ -273,28 +277,28 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void testOnlyObjectsWithNameDescription_ShouldTrigger63102() {
         // Test when redacted array only contains objects with name.description (no name.type objects)
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
 
         // Create redacted objects that only have name.description
-        JSONArray newRedactedArray = new JSONArray();
+        ArrayNode newRedactedArray = RdapJson.createArray();
 
-        JSONObject adminContact = new JSONObject();
-        JSONObject adminName = new JSONObject();
+        ObjectNode adminContact = RdapJson.createObject();
+        ObjectNode adminName = RdapJson.createObject();
         adminName.put("description", "Administrative Contact");
-        adminContact.put("name", adminName);
+        adminContact.set("name", adminName);
         adminContact.put("method", "removal");
 
-        JSONObject techContact = new JSONObject();
-        JSONObject techName = new JSONObject();
+        ObjectNode techContact = RdapJson.createObject();
+        ObjectNode techName = RdapJson.createObject();
         techName.put("description", "Technical Contact");
-        techContact.put("name", techName);
+        techContact.set("name", techName);
         techContact.put("method", "removal");
 
-        newRedactedArray.put(adminContact);
-        newRedactedArray.put(techContact);
+        newRedactedArray.add(adminContact);
+        newRedactedArray.add(techContact);
 
-        jsonObject.put("redacted", newRedactedArray);
+        jsonObject.set("redacted", newRedactedArray);
 
         // Expected: Should trigger -63102 because no "Registry Registrant ID" redaction found
         String expectedValue = "#/redacted/0:{\"method\":\"removal\",\"name\":{\"description\":\"Administrative Contact\"}}, #/redacted/1:{\"method\":\"removal\",\"name\":{\"description\":\"Technical Contact\"}}";
@@ -307,7 +311,7 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         // Changed from @.roles[0]=='registrant' to @.roles contains 'registrant'
 
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
 
         // Test JSON has entity with roles: ["technical", "registrant"]
         // Now correctly found with 'contains' operator regardless of role position
@@ -320,16 +324,16 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void ResponseValidationRegistrationHandle_2024_63104_PrePathPointsToExistingData() {
         // Test -63104: prePath JSONPath evaluates to non-empty set (should trigger error)
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("pathLang", "jsonpath");
         // This prePath points to existing technical entity - should trigger -63104
         redactedObject.put("prePath", "$.entities[?(@.roles[0]=='technical')]");
 
-        String expectedValue = redactedObject.toString();
+        String expectedValue = RdapJson.toLegacyString(redactedObject);
         validate(-63104, expectedValue, "jsonpath must evaluate to a zero set for redaction by removal of Registry Registrant ID.");
     }
 
@@ -337,11 +341,11 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void ResponseValidationRegistrationHandle_2024_63104_PrePathPointsToEmptySet_ShouldPass() {
         // Test -63104: prePath JSONPath evaluates to empty set (should pass)
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("pathLang", "jsonpath");
         // This prePath points to non-existing role - should evaluate to empty set and pass
         redactedObject.put("prePath", "$.entities[?(@.roles[0]=='nonexistent')]");
@@ -355,11 +359,11 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void ResponseValidationRegistrationHandle_2024_63104_PrePathMissing_ShouldPass() {
         // Test -63104: prePath property absent (should pass)
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "removal");
         redactedObject.remove("prePath"); // Remove prePath property
@@ -372,11 +376,11 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void ResponseValidationRegistrationHandle_2024_63104_PathLangNotJsonpath_ShouldSkipValidation() {
         // Test -63104: pathLang is not "jsonpath" (should skip -63104 validation)
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("pathLang", "xpath"); // Not "jsonpath"
         // Even though this would match existing data, -63104 should not trigger because pathLang is not "jsonpath"
         redactedObject.put("prePath", "$.entities[?(@.roles[0]=='technical')]");
@@ -389,16 +393,16 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void ResponseValidationRegistrationHandle_2024_63104_PathLangAbsent_PrePathNonEmpty_ShouldTrigger() {
         // Test -63104: pathLang absent but prePath points to existing data (should trigger -63104)
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.remove("pathLang"); // Remove pathLang (defaults to jsonpath validation)
         // This prePath points to existing technical entity - should trigger -63104
         redactedObject.put("prePath", "$.entities[?(@.roles[0]=='technical')]");
 
-        String expectedValue = redactedObject.toString();
+        String expectedValue = RdapJson.toLegacyString(redactedObject);
         validate(-63104, expectedValue, "jsonpath must evaluate to a zero set for redaction by removal of Registry Registrant ID.");
     }
 
@@ -406,16 +410,16 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void ResponseValidationRegistrationHandle_2024_63104_PrePathPointsToExistingData2_ShouldTrigger() {
         // Test -63104: Another case where prePath points to existing data (not removed as expected)
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("pathLang", "jsonpath");
         // This prePath points to existing vcardArray data - should trigger -63104
         redactedObject.put("prePath", "$.entities[?(@.roles contains 'registrant')].vcardArray");
 
-        String expectedValue = redactedObject.toString();
+        String expectedValue = RdapJson.toLegacyString(redactedObject);
         validate(-63104, expectedValue, "jsonpath must evaluate to a zero set for redaction by removal of Registry Registrant ID.");
     }
 
@@ -423,11 +427,11 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void ResponseValidationRegistrationHandle_2024_63103_PrePathNotStringType_ShouldSkip() {
         // Test edge case: prePath value is not a string
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "removal");
         // Set prePath to a non-string value (number)
@@ -442,19 +446,19 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         // Test edge case: null redactedHandleName object
         // This is tricky to trigger naturally, but we can simulate it by having no valid redaction
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONArray redactedArray = jsonObject.getJSONArray("redacted");
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ArrayNode redactedArray = array(jsonObject, "redacted");
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
 
         // Replace redacted array with one containing wrong type
-        JSONArray newRedactedArray = new JSONArray();
-        JSONObject wrongRedacted = new JSONObject();
-        JSONObject wrongName = new JSONObject();
+        ArrayNode newRedactedArray = RdapJson.createArray();
+        ObjectNode wrongRedacted = RdapJson.createObject();
+        ObjectNode wrongName = RdapJson.createObject();
         wrongName.put("type", "Wrong Type"); // Not "Registry Registrant ID"
-        wrongRedacted.put("name", wrongName);
-        newRedactedArray.put(wrongRedacted);
-        jsonObject.put("redacted", newRedactedArray);
+        wrongRedacted.set("name", wrongName);
+        newRedactedArray.add(wrongRedacted);
+        jsonObject.set("redacted", newRedactedArray);
 
         // Should trigger -63102 because no "Registry Registrant ID" redaction found
         String expectedValue = "#/redacted/0:{\"name\":{\"type\":\"Wrong Type\"}}";
@@ -466,11 +470,11 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         // Test to exercise the JSONPath execution code path
         // Even if we don't trigger the exception, we want to test the execution path
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "removal");
 
@@ -488,7 +492,7 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         // Key: Use a properly formatted handle with an EPPROID that doesn't exist in the real dataset
 
         // Get the existing registrant entity and ensure it has a properly formatted handle
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
 
         // Use a handle that:
         // 1. Matches the regex pattern: (\\w|_){1,80}-\\w{1,8}
@@ -514,11 +518,11 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
             queryContext.getResults(),
             RDAPQueryType.DOMAIN
         );
-        testContext.setRdapResponseData(jsonObject.toString());
+        testContext.setRdapResponseData(RdapJson.toLegacyString(jsonObject));
         ResponseValidationRegistrantHandle_2024 validator = new ResponseValidationRegistrantHandle_2024(testContext);
 
         // Verify handle format is valid before validation
-        String handle = registrantEntity.optString("handle");
+        String handle = RdapJson.optString(registrantEntity, "handle");
         assertTrue(handle.matches(org.icann.rdapconformance.validator.CommonUtils.HANDLE_PATTERN), "Handle should match expected pattern");
 
         // Call validation
@@ -540,17 +544,17 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         // This is tricky - we need to call validateRedactedProperties with null
         // We can achieve this by manipulating the validation flow
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
 
         // Create a situation where no "Registry Registrant ID" redaction exists  
         // This causes redactedHandleName to be null, then validateRedactedProperties(null) is called
-        JSONArray redactedArray = jsonObject.getJSONArray("redacted");
+        ArrayNode redactedArray = array(jsonObject, "redacted");
 
         // Clear redacted array completely - this makes redactedHandleName null
-        JSONArray emptyRedactedArray = new JSONArray();
-        jsonObject.put("redacted", emptyRedactedArray);
+        ArrayNode emptyRedactedArray = RdapJson.createArray();
+        jsonObject.set("redacted", emptyRedactedArray);
 
         // Should trigger -63102 because no redacted objects at all
         String expectedValue = "";
@@ -562,7 +566,7 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         // Test Null redactedRegistrantName parameter
         // This happens when validatePostPathBasedOnPathLang is called with null
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
 
         registrantEntity.remove("handle"); // Remove handle to trigger redaction validation
 
@@ -570,9 +574,9 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         // with a non-null redactedHandleName, but we could potentially reach null conditions
         // Let's create a scenario that might cause this
 
-        JSONArray redactedArray = jsonObject.getJSONArray("redacted");
-        JSONArray emptyArray = new JSONArray();
-        jsonObject.put("redacted", emptyArray);
+        ArrayNode redactedArray = array(jsonObject, "redacted");
+        ArrayNode emptyArray = RdapJson.createArray();
+        jsonObject.set("redacted", emptyArray);
 
         // Should trigger -63102 for missing Registry Registrant ID
         validate(-63102, "", "a redaction of type Registry Registrant ID is required.");
@@ -583,11 +587,11 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         // Try to force JSONPath execution exception
         // This is very difficult with JsonPath library as it's quite robust
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
         registrantEntity.remove("handle");
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("method", "removal");
 
@@ -639,7 +643,7 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
             ResponseValidationRegistrantHandle_2024 validator = new ResponseValidationRegistrantHandle_2024(testContext);
 
             // Create a redacted object with various problematic prePaths
-            JSONObject redactedRegistrantName = new JSONObject();
+            ObjectNode redactedRegistrantName = RdapJson.createObject();
 
             // Try JSONPath expressions that might cause runtime exceptions
             String[] problematicPaths = {
@@ -668,21 +672,21 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     @Test
     public void test63105_MethodPresentNotRemoval_ShouldTrigger() {
         // method present and not 'removal' (should trigger -63105)
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         registrantEntity.remove("handle");
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("method", "invalid");
-        validate(-63105, redactedObject.toString(), "Registry Registrant ID redaction method must be removal if present");
+        validate(-63105, RdapJson.toLegacyString(redactedObject), "Registry Registrant ID redaction method must be removal if present");
     }
 
     @Test
     public void test63105_MethodPresentRemoval_ShouldPass() {
         // method present and is 'removal' (should pass)
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         registrantEntity.remove("handle");
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("method", "removal");
         validate();
     }
@@ -690,10 +694,10 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     @Test
     public void test63105_MethodAbsent_ShouldPass() {
         // method absent (should pass)
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         registrantEntity.remove("handle");
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.remove("method");
         validate();
     }
@@ -701,46 +705,46 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     @Test
     public void test63105_MethodNull_ShouldNotPass() {
         // method present and is null as string (should not pass)
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         registrantEntity.remove("handle");
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
-        redactedObject.put("method", org.json.JSONObject.NULL);
-        validate(-63105, redactedObject.toString(), "Registry Registrant ID redaction method must be removal if present");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
+        redactedObject.putNull("method");
+        validate(-63105, RdapJson.toLegacyString(redactedObject), "Registry Registrant ID redaction method must be removal if present");
     }
 
     @Test
     public void test63105_MethodNonString_ShouldTrigger() {
         // method present and is a non-string value (should trigger -63105 if not 'removal')
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         registrantEntity.remove("handle");
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("method", 12345);
-        validate(-63105, redactedObject.toString(), "Registry Registrant ID redaction method must be removal if present");
+        validate(-63105, RdapJson.toLegacyString(redactedObject), "Registry Registrant ID redaction method must be removal if present");
     }
 
     @Test
     public void testPrePathPointerNotEmpty_ShouldTrigger63104() {
         // Setup: prePath points to an existing entity, so getPointerFromJPath returns non-empty set
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
         registrantEntity.remove("handle");
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("prePath", "$.entities[?(@.roles[0]=='registrant')]");
         redactedObject.put("pathLang", "jsonpath");
         // Should trigger -63104
-        validate(-63104, redactedObject.toString(), "jsonpath must evaluate to a zero set for redaction by removal of Registry Registrant ID.");
+        validate(-63104, RdapJson.toLegacyString(redactedObject), "jsonpath must evaluate to a zero set for redaction by removal of Registry Registrant ID.");
     }
 
     @Test
     public void testNoHandleWithValidRedactedRegistryRegistrantId_ShouldPass() {
         // Remove handle from registrant entity
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.remove("handle");
         // Ensure redacted array has a valid Registry Registrant ID redaction
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("method", "removal");
         // Should pass validation
         validate();
@@ -749,16 +753,16 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     @Test
     public void testNoHandleWithNoValidRedactedRegistryRegistrantId_ShouldFail63102() {
         // Remove handle from registrant entity
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.remove("handle");
         // Replace redacted array with one missing valid Registry Registrant ID
-        JSONArray newRedactedArray = new JSONArray();
-        JSONObject wrongRedacted = new JSONObject();
-        JSONObject wrongName = new JSONObject();
+        ArrayNode newRedactedArray = RdapJson.createArray();
+        ObjectNode wrongRedacted = RdapJson.createObject();
+        ObjectNode wrongName = RdapJson.createObject();
         wrongName.put("type", "Wrong Type");
-        wrongRedacted.put("name", wrongName);
-        newRedactedArray.put(wrongRedacted);
-        jsonObject.put("redacted", newRedactedArray);
+        wrongRedacted.set("name", wrongName);
+        newRedactedArray.add(wrongRedacted);
+        jsonObject.set("redacted", newRedactedArray);
         // Should fail with -63102
         String expectedValue = "#/redacted/0:{\"name\":{\"type\":\"Wrong Type\"}}";
         validate(-63102, expectedValue, "a redaction of type Registry Registrant ID is required.");
@@ -767,10 +771,10 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     @Test
     public void testHandlePresentAndRedactedRegistryRegistrantIdPresent_ShouldTrigger63106() {
         // Handle present, valid, and Registry Registrant ID redaction present
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.put("handle", "REG123-EXAMPLE");
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("method", "removal");
         validate(-63106, getResultValueFromRedactedPointers(), "a redaction of type Registry Registrant ID was found but the registrant handle was not redacted.");
     }
@@ -778,22 +782,22 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     @Test
     public void testHandlePresentAndNoRedactedRegistryRegistrantId_ShouldNotTrigger63106() {
         // Handle present, valid, and Registry Registrant ID redaction absent
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.put("handle", "REG123-EXAMPLE");
-        JSONArray newRedactedArray = new JSONArray();
-        JSONObject wrongRedacted = new JSONObject();
-        JSONObject wrongName = new JSONObject();
+        ArrayNode newRedactedArray = RdapJson.createArray();
+        ObjectNode wrongRedacted = RdapJson.createObject();
+        ObjectNode wrongName = RdapJson.createObject();
         wrongName.put("type", "Wrong Type");
-        wrongRedacted.put("name", wrongName);
-        newRedactedArray.put(wrongRedacted);
-        jsonObject.put("redacted", newRedactedArray);
+        wrongRedacted.set("name", wrongName);
+        newRedactedArray.add(wrongRedacted);
+        jsonObject.set("redacted", newRedactedArray);
         validate(); // Should not trigger -63106
     }
 
     @Test
     public void testHandlePresentInvalidFormatAndRedactedRegistryRegistrantIdPresent_ShouldTrigger63100And63106() {
         // Handle present, invalid format, Registry Registrant ID redaction present
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.put("handle", "INVALIDFORMAT");
        validate(-63100, "#/entities/0:{\"objectClassName\":\"entity\",\"vcardArray\":[\"vcard\",[[\"version\",{},\"text\",\"4.0\"],[\"fn\",{},\"text\",\"Administrative User\"],[\"org\",{},\"text\",\"Example Inc.\"],[\"adr\",{},\"text\",[\"\",\"Suite 1236\",\"4321 Rue Somewhere\",\"Quebec\",\"QC\",\"G1V 2M2\",\"Canada\"]],[\"email\",{},\"text\",\"administrative.user@example.com\"],[\"tel\",{\"type\":\"voice\"},\"uri\",\"tel:+1-555-555-1236;ext=789\"],[\"tel\",{\"type\":\"fax\"},\"uri\",\"tel:+1-555-555-6321\"]]],\"roles\":[\"registrant\"],\"handle\":\"INVALIDFORMAT\"}", "The handle of the registrant does not comply with the format (\\w|_){1,80}-\\w{1,8} specified in RFC5730.");
     }
@@ -801,10 +805,10 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     @Test
     public void testHandlePresentValidButEppRoidInvalidAndRedactedRegistryRegistrantIdPresent_ShouldTrigger63101And63106() {
         // Handle present, valid, Registry Registrant ID redaction present, EPPROID invalid
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.put("handle", "REG123-INVALIDROID");
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("method", "removal");
         // Use a custom dataset that marks INVALIDROID as invalid
         RDAPDatasetServiceTestMock customDatasets = new RDAPDatasetServiceTestMock(java.util.Set.of("INVALIDROID"));
@@ -816,7 +820,7 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
             queryContext.getResults(),
             RDAPQueryType.DOMAIN
         );
-        testContext.setRdapResponseData(jsonObject.toString());
+        testContext.setRdapResponseData(RdapJson.toLegacyString(jsonObject));
         ResponseValidationRegistrantHandle_2024 validator = new ResponseValidationRegistrantHandle_2024(testContext);
         var validation = validator.doValidate();
         assertFalse(validation, "Expected validation to fail");
@@ -824,7 +828,7 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
 
     // Helper for expected value in -63106
     private String getResultValueFromRedactedPointers() {
-        return "#/redacted/0:" + jsonObject.getJSONArray("redacted").getJSONObject(0).toString();
+        return "#/redacted/0:" + RdapJson.toLegacyString(object(jsonObject, "redacted", 0));
     }
 
     // RCT-423 implementation: Test registrar mode conditional logic
@@ -832,7 +836,7 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
     public void testDoLaunch_NonDomainQuery_ReturnsFalse() {
         // Test that validation does not launch for non-DOMAIN queries
         QueryContext entityQueryContext = new QueryContext("test-entity", queryContext.getConfig(), queryContext.getDatasetService(), queryContext.getQuery(), queryContext.getResults(), RDAPQueryType.ENTITY);
-        entityQueryContext.setRdapResponseData(jsonObject.toString());
+        entityQueryContext.setRdapResponseData(RdapJson.toLegacyString(jsonObject));
         var validation = new ResponseValidationRegistrantHandle_2024(entityQueryContext);
         assertFalse(validation.doLaunch(), "Expected doLaunch to return false for non-DOMAIN queries");
     }
@@ -851,9 +855,9 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         doReturn(true).when(config).isGtldRegistrar();
 
         // Set up entity with invalid handle that would normally trigger -63100
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.put("handle", "INVALID_HANDLE"); // Invalid format - no dash
-        jsonObject.getJSONArray("redacted").remove(0);
+        array(jsonObject, "redacted").remove(0);
 
         // Add domain name to trigger lookup
         jsonObject.put("ldhName", "example.com");
@@ -877,9 +881,9 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         doReturn(false).when(config).isGtldRegistrar();
 
         // Set up entity with invalid handle
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.put("handle", "INVALID_HANDLE"); // Invalid format - no dash
-        jsonObject.getJSONArray("redacted").remove(0);
+        array(jsonObject, "redacted").remove(0);
 
         String expectedValue = "#/entities/0:{\"objectClassName\":\"entity\",\"vcardArray\":[\"vcard\",[[\"version\",{},\"text\",\"4.0\"],[\"fn\",{},\"text\",\"Administrative User\"],[\"org\",{},\"text\",\"Example Inc.\"],[\"adr\",{},\"text\",[\"\",\"Suite 1236\",\"4321 Rue Somewhere\",\"Quebec\",\"QC\",\"G1V 2M2\",\"Canada\"]],[\"email\",{},\"text\",\"administrative.user@example.com\"],[\"tel\",{\"type\":\"voice\"},\"uri\",\"tel:+1-555-555-1236;ext=789\"],[\"tel\",{\"type\":\"fax\"},\"uri\",\"tel:+1-555-555-6321\"]]],\"roles\":[\"registrant\"],\"handle\":\"INVALID_HANDLE\"}";
         validate(-63100, expectedValue, "The handle of the registrant does not comply with the format (\\w|_){1,80}-\\w{1,8} specified in RFC5730.");
@@ -892,9 +896,9 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         doReturn(true).when(config).isGtldRegistrar();
 
         // Set up entity with invalid handle but don't add domain name
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.put("handle", "INVALID_HANDLE"); // Invalid format - no dash
-        jsonObject.getJSONArray("redacted").remove(0);
+        array(jsonObject, "redacted").remove(0);
 
         // No domain name in response - registrar mode should still validate
         String expectedValue = "#/entities/0:{\"objectClassName\":\"entity\",\"vcardArray\":[\"vcard\",[[\"version\",{},\"text\",\"4.0\"],[\"fn\",{},\"text\",\"Administrative User\"],[\"org\",{},\"text\",\"Example Inc.\"],[\"adr\",{},\"text\",[\"\",\"Suite 1236\",\"4321 Rue Somewhere\",\"Quebec\",\"QC\",\"G1V 2M2\",\"Canada\"]],[\"email\",{},\"text\",\"administrative.user@example.com\"],[\"tel\",{\"type\":\"voice\"},\"uri\",\"tel:+1-555-555-1236;ext=789\"],[\"tel\",{\"type\":\"fax\"},\"uri\",\"tel:+1-555-555-6321\"]]],\"roles\":[\"registrant\"],\"handle\":\"INVALID_HANDLE\"}";
@@ -924,9 +928,9 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         jsonObject.put("unicodeName", "exámple.com");
 
         // Set up entity that will trigger domain extraction
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.put("handle", "TEST-HANDLE");
-        jsonObject.getJSONArray("redacted").remove(0);
+        array(jsonObject, "redacted").remove(0);
 
         var validation = new ResponseValidationRegistrantHandle_2024(queryContext);
 
@@ -988,9 +992,9 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         jsonObject.remove("unicodeName");
 
         // Set up entity that will trigger domain extraction
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.put("handle", "TEST-HANDLE");
-        jsonObject.getJSONArray("redacted").remove(0);
+        array(jsonObject, "redacted").remove(0);
 
         var validation = new ResponseValidationRegistrantHandle_2024(queryContext);
 
@@ -1006,11 +1010,11 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         doReturn(true).when(config).isGtldRegistry();
 
         // Remove handle to trigger redaction validation path
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.remove("handle");
 
         // Clear redacted array to make extractRedactedHandle return null
-        jsonObject.put("redacted", new JSONArray());
+        jsonObject.set("redacted", RdapJson.createArray());
 
         var validation = new ResponseValidationRegistrantHandle_2024(queryContext);
 
@@ -1034,12 +1038,12 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         // Test that redacted properties validation handles pathLang values that are not strings (e.g., numeric values)
         doReturn(true).when(config).isGtldRegistry();
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.remove("handle");
 
         // Create redacted object with non-string pathLang
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registry Registrant ID");
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registry Registrant ID");
         redactedObject.put("pathLang", 12345); // Non-string value
         redactedObject.put("method", "removal");
 
@@ -1054,9 +1058,9 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         doReturn(true).when(config).isGtldRegistrar();
 
         // Set up scenario where entity lookup might find entity in registry (the missing branch)
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.put("handle", "VALID-HANDLE");
-        jsonObject.getJSONArray("redacted").remove(0);
+        array(jsonObject, "redacted").remove(0);
         jsonObject.put("ldhName", "example.com");
 
         var validation = new ResponseValidationRegistrantHandle_2024(queryContext);
@@ -1072,9 +1076,9 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         doReturn(true).when(config).isGtldRegistry();
 
         // Set up entity with non-string handle to test the missed branch
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.put("handle", 12345); // Non-string handle
-        jsonObject.getJSONArray("redacted").remove(0);
+        array(jsonObject, "redacted").remove(0);
 
         var validation = new ResponseValidationRegistrantHandle_2024(queryContext);
         validation.doValidate();
@@ -1085,12 +1089,12 @@ public class ResponseValidationRegistrantHandle_2024Test extends ProfileJsonVali
         // Test branch in extractRedactedHandle where nameValue is not a String
         doReturn(true).when(config).isGtldRegistry();
 
-        JSONObject registrantEntity = jsonObject.getJSONArray("entities").getJSONObject(0);
+        ObjectNode registrantEntity = object(jsonObject, "entities", 0);
         registrantEntity.remove("handle");
 
         // Create redacted object with non-string name.type
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", 12345); // Non-string type
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", 12345); // Non-string type
 
         var validation = new ResponseValidationRegistrantHandle_2024(queryContext);
         validation.doValidate();

@@ -1,6 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
 import org.icann.rdapconformance.validator.QueryContext;
+import org.icann.rdapconformance.validator.json.RdapJson;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
@@ -40,12 +41,12 @@ public final class ResponseValidationGtldProfile3NameserverStatus extends Profil
 
     @Override
     protected boolean doValidate() {
-        if (jsonObject.has(STATUS)) {
+        if (json.has(STATUS)) {
             return true;
         }
         results.add(RDAPValidationResult.builder()
             .code(-66008)
-            .value(jsonObject.toString())
+            .value(RdapJson.toLegacyString(json))
             .message("The nameserver object must have a 'status' member.")
             .build(queryContext));
         return false;

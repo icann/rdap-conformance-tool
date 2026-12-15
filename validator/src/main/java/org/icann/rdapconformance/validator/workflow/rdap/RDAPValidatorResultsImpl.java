@@ -9,8 +9,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 
 public class RDAPValidatorResultsImpl implements RDAPValidatorResults {
@@ -145,7 +145,7 @@ public class RDAPValidatorResultsImpl implements RDAPValidatorResults {
     try {
       ObjectMapper mapper = org.icann.rdapconformance.validator.workflow.JsonMapperUtil.getSharedMapper();
       tupleListJson = mapper.writeValueAsString(new ArrayList<>(uniqueTuples));
-    } catch (JsonProcessingException e) {
+    } catch (JacksonException e) {
       logger.debug("Error serializing tuple list to JSON", e);
     }
 

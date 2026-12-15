@@ -5,8 +5,11 @@ import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -62,8 +65,8 @@ public class ResponseValidation2Dot7Dot4Dot1_2024 extends ProfileJsonValidation 
                 return false;
             } else {
                 for (String jsonPointer : vcardFnPointersValue) {
-                    JSONArray vcardFnArray = (JSONArray) jsonObject.query(jsonPointer);
-                    if(vcardFnArray.get(3) instanceof String fnValue) {
+                    ArrayNode vcardFnArray = (ArrayNode) RdapJson.query(json, jsonPointer);
+                    if(textOf(element(vcardFnArray, 3)) instanceof String fnValue) {
                         if(StringUtils.isEmpty(fnValue)) {
                             return validateRedactedArrayForFnValue();
                         } else {
@@ -111,17 +114,17 @@ public class ResponseValidation2Dot7Dot4Dot1_2024 extends ProfileJsonValidation 
         return validateRedactedProperties(redactedRegistrantName);
     }
 
-    private JSONObject extractRedactedRegistrantName() {
-        JSONObject redactedRegistrantName = null;
+    private ObjectNode extractRedactedRegistrantName() {
+        ObjectNode redactedRegistrantName = null;
         if (redactedPointersValue == null) {
             redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
         }
         for (String redactedJsonPointer : redactedPointersValue) {
-            JSONObject redacted = (JSONObject) jsonObject.query(redactedJsonPointer);
+            ObjectNode redacted = (ObjectNode) RdapJson.query(json, redactedJsonPointer);
             try {
-                JSONObject name = (JSONObject) redacted.get("name");
-                var nameValue = name.get("type");
-                if(nameValue instanceof String redactedName) {
+                ObjectNode name = (ObjectNode) RdapJson.get(redacted, "name");
+                var nameValue = RdapJson.get(name, "type");
+                if(textOf(nameValue) instanceof String redactedName) {
                     if(redactedName.trim().equalsIgnoreCase("Registrant Name")) {
                         redactedRegistrantName = redacted;
                         break; // Found the Registrant Name redaction, no need to continue
@@ -143,19 +146,19 @@ public class ResponseValidation2Dot7Dot4Dot1_2024 extends ProfileJsonValidation 
         return redactedRegistrantName;
     }
 
-    private boolean validateRedactedProperties(JSONObject redactedRegistrantName) {
+    private boolean validateRedactedProperties(ObjectNode redactedRegistrantName) {
         if(Objects.isNull(redactedRegistrantName)) {
             logger.debug("redactedRegistrantName object is null");
             return true;
         }
 
-        Object pathLangValue;
+        JsonNode pathLangValue;
 
         // If the pathLang property is either absent or is present as a JSON string of “jsonpath” verify postPath
         try {
             logger.debug("Extracting pathLang...");
-            pathLangValue = redactedRegistrantName.get("pathLang");
-            if(pathLangValue instanceof String pathLang) {
+            pathLangValue = RdapJson.get(redactedRegistrantName, "pathLang");
+            if(textOf(pathLangValue) instanceof String pathLang) {
                 if (pathLang.trim().equalsIgnoreCase("jsonpath")) {
                     return validatePostPathBasedOnPathLang(redactedRegistrantName);
                 }
@@ -168,16 +171,16 @@ public class ResponseValidation2Dot7Dot4Dot1_2024 extends ProfileJsonValidation 
     }
 
     // Verify that the postPath property is either absent or is present with a valid JSONPath expression.
-    private boolean validatePostPathBasedOnPathLang(JSONObject redactedRegistrantName) {
+    private boolean validatePostPathBasedOnPathLang(ObjectNode redactedRegistrantName) {
         if(Objects.isNull(redactedRegistrantName)) {
             logger.debug("redactedRegistrantName object for postPath validations is null");
             return true;
         }
 
         try {
-            var postPathValue = redactedRegistrantName.get("postPath");
+            var postPathValue = RdapJson.get(redactedRegistrantName, "postPath");
             logger.debug("postPath property is found, so verify value");
-            if(postPathValue instanceof String postPath) {
+            if(textOf(postPathValue) instanceof String postPath) {
                 try {
                     var postPathPointer = getPointerFromJPath(postPath);
                     logger.debug("postPath pointer with size {}", postPathPointer.size());
@@ -207,16 +210,16 @@ public class ResponseValidation2Dot7Dot4Dot1_2024 extends ProfileJsonValidation 
     }
 
     // Verify that the method property is either absent or is present as is a JSON string of “emptyValue”.
-    private boolean validateMethodProperty(JSONObject redactedRegistrantName) {
+    private boolean validateMethodProperty(ObjectNode redactedRegistrantName) {
         if(Objects.isNull(redactedRegistrantName)) {
             logger.debug("redactedPhone object for method validations is null");
             return true;
         }
 
         try {
-            var methodValue = redactedRegistrantName.get("method");
+            var methodValue = RdapJson.get(redactedRegistrantName, "method");
             logger.debug("method property is found, so verify value");
-            if(methodValue instanceof String method) {
+            if(textOf(methodValue) instanceof String method) {
                 if(!method.trim().equalsIgnoreCase("emptyValue")) {
                     results.add(RDAPValidationResult.builder()
                             .code(-63204)
@@ -233,5 +236,22 @@ public class ResponseValidation2Dot7Dot4Dot1_2024 extends ProfileJsonValidation 
         return true;
     }
 
-}
+    /**
+     * Raw string of a JSON string node, {@code null} for any other value (legacy {@code instanceof String} check).
+     */
+    private static String textOf(JsonNode node) {
+        return node != null && node.isString() ? node.asString() : null;
+    }
 
+    /**
+     * {@code JSONArray#get(index)}: fails when the index is out of range.
+     */
+    private static JsonNode element(JsonNode array, int index) {
+        JsonNode value = array.get(index);
+        if (value == null) {
+            throw new RdapJsonException("JSONArray[" + index + "] not found.");
+        }
+        return value;
+    }
+
+}

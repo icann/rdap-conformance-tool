@@ -1,18 +1,19 @@
 package org.icann.rdapconformance.validator.exception.parser;
 
-import org.everit.json.schema.ArraySchema;
-import org.everit.json.schema.ConstSchema;
-import org.everit.json.schema.Schema;
-import org.everit.json.schema.ValidationException;
+import org.icann.rdapconformance.validator.jsonschema.ArraySchema;
+import org.icann.rdapconformance.validator.jsonschema.ConstSchema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.ValidationException;
 import org.icann.rdapconformance.validator.exception.ValidationExceptionNode;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 public class ContainsConstExceptionParser extends ExceptionParser {
 
   protected ContainsConstExceptionParser(ValidationExceptionNode e, Schema schema,
-      JSONObject jsonObject,
+      JsonNode jsonObject,
       RDAPValidatorResults results, org.icann.rdapconformance.validator.QueryContext queryContext) {
     super(e, schema, jsonObject, results, queryContext);
   }
@@ -32,7 +33,7 @@ public class ContainsConstExceptionParser extends ExceptionParser {
     }
     RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
         .code(parseErrorCode(() -> (int)constSchema.getUnprocessedProperties().get("errorCode")))
-        .value(e.getPointerToViolation() + ":" + jsonObject.query(e.getPointerToViolation()))
+        .value(e.getPointerToViolation() + ":" + RdapJson.valueToString(RdapJson.query(jsonObject, e.getPointerToViolation())))
         .message(errorMsg);
 
     results.add(builder.build(queryContext));

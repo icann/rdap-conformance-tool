@@ -4,20 +4,21 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.everit.json.schema.ObjectSchema;
-import org.everit.json.schema.Schema;
-import org.everit.json.schema.ValidationException;
+import org.icann.rdapconformance.validator.jsonschema.ObjectSchema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.ValidationException;
 import org.icann.rdapconformance.validator.exception.ValidationExceptionNode;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 public class DependenciesExceptionParser extends ExceptionParser {
   static Pattern pattern = Pattern.compile("property \\[(.+)\\] is required");
   protected Matcher matcher;
 
   protected DependenciesExceptionParser(ValidationExceptionNode e, Schema schema,
-      JSONObject jsonObject,
+      JsonNode jsonObject,
       RDAPValidatorResults results,
       org.icann.rdapconformance.validator.QueryContext queryContext) {
     super(e, schema, jsonObject, results, queryContext);
@@ -45,7 +46,7 @@ public class DependenciesExceptionParser extends ExceptionParser {
     }
     RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
         .code(parseErrorCode(() -> (int) e.getPropertyFromViolatedSchema(key + "Missing")))
-        .value(jsonObject.query(e.getPointerToViolation()).toString())
+        .value(RdapJson.valueToString(java.util.Objects.requireNonNull(RdapJson.query(jsonObject, e.getPointerToViolation()))))
         .message("A " + parentKey + " structure was found but an " + key + " was not.");
 
     results.add(builder.build(queryContext));

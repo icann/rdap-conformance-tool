@@ -3,7 +3,8 @@ package org.icann.rdapconformance.validator.workflow.profile.rdap_response.gener
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.node.ArrayNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,15 +28,15 @@ public class ResponseValidationObsoleteProfile_2024 extends ProfileJsonValidatio
 
     @Override
     protected boolean doValidate() {
-        JSONArray rdapConformance = jsonObject.optJSONArray("rdapConformance");
+        ArrayNode rdapConformance = RdapJson.optArray(json, "rdapConformance");
 
         if (rdapConformance == null) {
             logger.debug("The rdapConformance array is missing or null, skipping -62006 check.");
             return true;
         }
 
-        for (int i = 0; i < rdapConformance.length(); i++) {
-            if (FORBIDDEN_VALUE.equals(rdapConformance.optString(i))) {
+        for (int i = 0; i < rdapConformance.size(); i++) {
+            if (FORBIDDEN_VALUE.equals(RdapJson.valueToString(rdapConformance.get(i)))) {
                 results.add(RDAPValidationResult.builder()
                         .code(-62006)
                         .value(getResultValue(JSON_POINTER))

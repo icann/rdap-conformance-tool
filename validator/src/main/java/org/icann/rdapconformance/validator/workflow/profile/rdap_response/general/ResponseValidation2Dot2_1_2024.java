@@ -9,7 +9,9 @@ import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.EPPRoid;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -73,8 +75,9 @@ public final class ResponseValidation2Dot2_1_2024 extends ProfileJsonValidation 
  private HandleObjectToValidate validateHandleInTopMostObject() {
       String handleValue = null;
         try {
-           var handleObject = jsonObject.get("handle");
-           if(handleObject instanceof String handle) {
+           var handleObject = RdapJson.get(json, "handle");
+           if(handleObject.isString()) {
+               String handle = handleObject.asString();
                handleValue = handle;
                if (!handle.matches(CommonUtils.HANDLE_PATTERN)) {
                    results.add(RDAPValidationResult.builder()
@@ -109,15 +112,16 @@ public final class ResponseValidation2Dot2_1_2024 extends ProfileJsonValidation 
  }
 
  private RedactedHandleObjectToValidate validateHandleInRedactedObject() {
-   JSONObject redactedRegistryDomain = null;
+   ObjectNode redactedRegistryDomain = null;
    redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
    for (String redactedJsonPointer : redactedPointersValue) {
-     JSONObject redacted = (JSONObject) jsonObject.query(redactedJsonPointer);
-     JSONObject name = (JSONObject) redacted.get("name");
+     ObjectNode redacted = (ObjectNode) RdapJson.query(json, redactedJsonPointer);
+     ObjectNode name = (ObjectNode) RdapJson.get(redacted, "name");
 
      try {
-         var nameValue = name.get("type");
-         if(nameValue instanceof String redactedName) {
+         var nameValue = RdapJson.get(name, "type");
+         if(nameValue.isString()) {
+             String redactedName = nameValue.asString();
              if(redactedName.trim().equalsIgnoreCase("Registry Domain ID")) {
                  redactedRegistryDomain = redacted;
                  break; // Found the Registry Domain ID redaction, no need to continue
@@ -150,13 +154,14 @@ public final class ResponseValidation2Dot2_1_2024 extends ProfileJsonValidation 
  }
 
  private boolean validateRedactedProperties(RedactedHandleObjectToValidate redactedHandleObject) {
-    Object pathLangValue;
+    JsonNode pathLangValue;
 
     // If the pathLang property is either absent or is present as a JSON string of “jsonpath” verify prePath
     try {
       logger.debug("pathLang is found");
-      pathLangValue = redactedHandleObject.registryRedacted().get("pathLang");
-      if(pathLangValue instanceof String pathLang) {
+      pathLangValue = RdapJson.get(redactedHandleObject.registryRedacted(), "pathLang");
+      if(pathLangValue.isString()) {
+        String pathLang = pathLangValue.asString();
         if (pathLang.trim().equalsIgnoreCase("jsonpath")) {
           return validatePrePathBasedOnPathLang(redactedHandleObject.registryRedacted());
         } else {
@@ -182,11 +187,12 @@ public final class ResponseValidation2Dot2_1_2024 extends ProfileJsonValidation 
  }
 
  // Verify that the prePath property is either absent or is present as a JSON string of “$.handle”.
- private boolean validatePrePathBasedOnPathLang(JSONObject registryRedacted) {
+ private boolean validatePrePathBasedOnPathLang(ObjectNode registryRedacted) {
     try {
-      var prePathValue = registryRedacted.get("prePath");
+      var prePathValue = RdapJson.get(registryRedacted, "prePath");
       logger.debug("pathPath property is found, so verify value");
-      if(prePathValue instanceof String prePath) {
+      if(prePathValue.isString()) {
+        String prePath = prePathValue.asString();
         if(!prePath.trim().equalsIgnoreCase("$.handle")) {
           results.add(RDAPValidationResult.builder()
                   .code(-46203)
@@ -206,9 +212,10 @@ public final class ResponseValidation2Dot2_1_2024 extends ProfileJsonValidation 
   // Verify that the method property is either absent or is present as is a JSON string of “removal”.
  private boolean validateMethodProperty(RedactedHandleObjectToValidate redactedHandleObject) {
   try {
-    var methodValue = redactedHandleObject.registryRedacted().get("method");
+    var methodValue = RdapJson.get(redactedHandleObject.registryRedacted(), "method");
     logger.debug("method property is found, so verify value");
-    if(methodValue instanceof String method) {
+    if(methodValue.isString()) {
+      String method = methodValue.asString();
       if(!method.trim().equalsIgnoreCase("removal")) {
         results.add(RDAPValidationResult.builder()
                 .code(-46204)
@@ -229,12 +236,13 @@ public final class ResponseValidation2Dot2_1_2024 extends ProfileJsonValidation 
  private boolean validateRedactionConsistency(String handleValue) {
    redactedPointersValue = getPointerFromJPath(REDACTED_PATH);
    for (String redactedJsonPointer : redactedPointersValue) {
-     JSONObject redacted = (JSONObject) jsonObject.query(redactedJsonPointer);
-     JSONObject name = (JSONObject) redacted.get("name");
+     ObjectNode redacted = (ObjectNode) RdapJson.query(json, redactedJsonPointer);
+     ObjectNode name = (ObjectNode) RdapJson.get(redacted, "name");
 
      try {
-         var nameValue = name.get("type");
-         if(nameValue instanceof String redactedName) {
+         var nameValue = RdapJson.get(name, "type");
+         if(nameValue.isString()) {
+             String redactedName = nameValue.asString();
              if(redactedName.trim().equalsIgnoreCase("Registry Domain ID")) {
                  // Found Registry Domain ID redaction but handle exists!
                  results.add(RDAPValidationResult.builder()
@@ -256,6 +264,6 @@ public final class ResponseValidation2Dot2_1_2024 extends ProfileJsonValidation 
  }
 }
 
-record RedactedHandleObjectToValidate(JSONObject registryRedacted, boolean isValid){}
+record RedactedHandleObjectToValidate(ObjectNode registryRedacted, boolean isValid){}
 record HandleObjectToValidate(String handleValue, boolean isValid){}
 

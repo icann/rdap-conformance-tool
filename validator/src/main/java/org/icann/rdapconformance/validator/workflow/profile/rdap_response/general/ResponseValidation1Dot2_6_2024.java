@@ -3,8 +3,8 @@ package org.icann.rdapconformance.validator.workflow.profile.rdap_response.gener
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
 
 import java.util.List;
 
@@ -37,32 +37,32 @@ public class ResponseValidation1Dot2_6_2024 extends ProfileJsonValidation {
     @Override
     protected boolean doValidate() {
         // Only validate if "redacted" is present in the topmost object
-        if (!jsonObject.has("redacted")) {
+        if (!json.has("redacted")) {
             return true;
         }
 
-        Object redactedObj = jsonObject.get("redacted");
+        JsonNode redactedArray = json.get("redacted");
 
         // If "redacted" is not a JSONArray, skip — handled by -62002
-        if (!(redactedObj instanceof JSONArray redactedArray)) {
+        if (!redactedArray.isArray()) {
             return true;
         }
 
         boolean isValid = true;
 
-        for (int i = 0; i < redactedArray.length(); i++) {
-            Object element = redactedArray.get(i);
+        for (int i = 0; i < redactedArray.size(); i++) {
+            JsonNode redactedItem = redactedArray.get(i);
 
             // If element is not a JSONObject, skip — handled by -62002
-            if (!(element instanceof JSONObject redactedItem)) {
+            if (!redactedItem.isObject()) {
                 continue;
             }
 
             for (String member : STRING_MEMBERS) {
-                if (redactedItem.has(member) && !(redactedItem.get(member) instanceof String)) {
+                if (redactedItem.has(member) && !redactedItem.get(member).isString()) {
                     results.add(RDAPValidationResult.builder()
                             .code(CODE)
-                            .value(redactedItem.toString())
+                            .value(RdapJson.toLegacyString(redactedItem))
                             .message(MESSAGE)
                             .build(queryContext));
                     isValid = false;

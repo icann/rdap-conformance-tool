@@ -1,13 +1,17 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.vcard;
 
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import static org.icann.rdapconformance.validator.util.TestJson.array;
+import static org.icann.rdapconformance.validator.util.TestJson.object;
+
 import static org.icann.rdapconformance.validator.schemavalidator.SchemaValidatorTest.getResource;
 
 import org.apache.commons.lang3.StringUtils;
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -43,47 +47,47 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
 
     @Test
     public void ResponseValidation2Dot7Dot4Dot4_2024_No_Registrant() {
-        JSONArray roles = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("roles");
-        roles.put(0, "registrar");
+        ArrayNode roles = array(jsonObject, "entities", 0, "roles");
+        roles.set(0, "registrar");
         validate();
     }
 
     @Test
     public void ResponseValidation2Dot7Dot4Dot4_2024_63500() {
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
 
-        cityValue.put(3, 3);
+        cityValue.set(3, 3);
         validate(-63500, cityPointer, "The city value of the adr property is required on the vcard for the registrant.");
     }
 
     @Test
     public void ResponseValidation2Dot7Dot4Dot4_2024_63501() {
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
 
-        cityValue.put(3, StringUtils.EMPTY);
-        redactedObject.getJSONObject("name").put("type", "test");
+        cityValue.set(3, StringUtils.EMPTY);
+        object(redactedObject, "name").put("type", "test");
         validate(-63501, namePointer, "a redaction of type Registrant City is required.");
     }
 
     @Test
     public void ResponseValidation2Dot7Dot4Dot4_2024_63502_By_PathLang_NotValid() {
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant City");
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant City");
 
-        cityValue.put(3, StringUtils.EMPTY);
+        cityValue.set(3, StringUtils.EMPTY);
         redactedObject.put("postPath", "$test");
         validate(-63502, pathLangBadPointer, "jsonpath is invalid for Registrant City.");
     }
 
     @Test
     public void ResponseValidation2Dot7Dot4Dot4_2024_63503_By_MissingPathLang_Bad_PrePath() {
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant City");
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant City");
 
-        cityValue.put(3, StringUtils.EMPTY);
+        cityValue.set(3, StringUtils.EMPTY);
         redactedObject.remove("pathLang");
         redactedObject.put("postPath", "$.status[*]");
         validate(-63503, postPathNotExistingPointer, "jsonpath must evaluate to non-empty set for redaction by empty value of Registrant City.");
@@ -91,11 +95,11 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
 
     @Test
     public void ResponseValidation2Dot7Dot4Dot4_2024_63504_By_Method() {
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant City");
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant City");
 
-        cityValue.put(3, StringUtils.EMPTY);
+        cityValue.set(3, StringUtils.EMPTY);
         redactedObject.put("method", "test2");
         validate(-63504, methodPointer, "Registrant City redaction method must be emptyValue.");
     }
@@ -108,7 +112,7 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
         
         // Load real-world data from icann.org RDAP response
         String realWorldContent = getResource("/validators/profile/response_validations/vcard/icann_org_city_real_world.json");
-        jsonObject = new JSONObject(realWorldContent);
+        jsonObject = RdapJson.parseObject(realWorldContent);
         
         // The real data has:
         // 1. registrant entity with empty city at adr[3][3]: ""
@@ -132,25 +136,25 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
         // redaction validations (-63501 to -63504) SHOULD be triggered to ensure
         // the empty city is properly redacted according to the specification.
         
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
         
         // Add a SECOND adr property with EMPTY city
-        JSONArray emptyCityAdr = new JSONArray();
-        emptyCityAdr.put("adr");           // [0] = property name
-        emptyCityAdr.put(new JSONObject()); // [1] = parameters
-        emptyCityAdr.put("text");          // [2] = type
-        JSONArray emptyCityValue = new JSONArray();
-        emptyCityValue.put("");  // [0] = post-office-box
-        emptyCityValue.put("");  // [1] = extended-address  
-        emptyCityValue.put("");  // [2] = street-address
-        emptyCityValue.put("");  // [3] = locality/city (EMPTY)
-        emptyCityValue.put("");  // [4] = region
-        emptyCityValue.put("");  // [5] = postal-code
-        emptyCityValue.put("");  // [6] = country-name
-        emptyCityAdr.put(emptyCityValue); // [3] = address array
+        ArrayNode emptyCityAdr = RdapJson.createArray();
+        emptyCityAdr.add("adr");           // [0] = property name
+        emptyCityAdr.add(RdapJson.createObject()); // [1] = parameters
+        emptyCityAdr.add("text");          // [2] = type
+        ArrayNode emptyCityValue = RdapJson.createArray();
+        emptyCityValue.add("");  // [0] = post-office-box
+        emptyCityValue.add("");  // [1] = extended-address  
+        emptyCityValue.add("");  // [2] = street-address
+        emptyCityValue.add("");  // [3] = locality/city (EMPTY)
+        emptyCityValue.add("");  // [4] = region
+        emptyCityValue.add("");  // [5] = postal-code
+        emptyCityValue.add("");  // [6] = country-name
+        emptyCityAdr.add(emptyCityValue); // [3] = address array
         
         // Insert the empty city adr property into the vcard array
-        vcardArray.put(emptyCityAdr);
+        vcardArray.add(emptyCityAdr);
         
         // The original adr property at index 3 still has city "Quebec"
         // So we now have:
@@ -171,12 +175,12 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
         // Test the logic at line 54: if(vcardAddressValuesArray.get(3) instanceof String city)
         // When city at index 3 is not a String, it should trigger -63500 validation error
         
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONArray adrProperty = vcardArray.getJSONArray(3); // Get the existing adr property
-        JSONArray adrValues = adrProperty.getJSONArray(3);  // Get the address values array
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ArrayNode adrProperty = array(vcardArray, 3); // Get the existing adr property
+        ArrayNode adrValues = array(adrProperty, 3);  // Get the address values array
         
         // Change the city from string to a number (non-string)
-        adrValues.put(3, 12345); // Now adr[3][3] is an integer, not a string
+        adrValues.set(3, 12345); // Now adr[3][3] is an integer, not a string
         
         // Expected: Since city is not a string, it should trigger -63500 error
         // The value will show the modified city (12345 instead of original value)
@@ -188,29 +192,29 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     public void testMixedCityTypes_OnlyStringValuesProcessed() {
         // Test multiple adr properties with mixed city types - only string values should be processed
         
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
         
         // First, modify the EXISTING adr property (at index 3) to have a non-string city
         // This ensures the non-string city is processed first in the validation loop
-        JSONArray existingAdrProperty = vcardArray.getJSONArray(3); // Get existing adr property
-        JSONArray existingAdrValues = existingAdrProperty.getJSONArray(3); // Get address values array
-        existingAdrValues.put(3, 999); // Change city from "Quebec" to integer 999
+        ArrayNode existingAdrProperty = array(vcardArray, 3); // Get existing adr property
+        ArrayNode existingAdrValues = array(existingAdrProperty, 3); // Get address values array
+        existingAdrValues.set(3, 999); // Change city from "Quebec" to integer 999
         
         // Add adr property with empty string city (should be reached after -63500 triggers)
-        JSONArray emptyStringCityAdr = new JSONArray();
-        emptyStringCityAdr.put("adr");
-        emptyStringCityAdr.put(new JSONObject());
-        emptyStringCityAdr.put("text");
-        JSONArray emptyStringCityValues = new JSONArray();
-        emptyStringCityValues.put("");
-        emptyStringCityValues.put("");
-        emptyStringCityValues.put("");
-        emptyStringCityValues.put(""); // Empty string city 
-        emptyStringCityValues.put("");
-        emptyStringCityValues.put("");
-        emptyStringCityValues.put("");
-        emptyStringCityAdr.put(emptyStringCityValues);
-        vcardArray.put(emptyStringCityAdr);
+        ArrayNode emptyStringCityAdr = RdapJson.createArray();
+        emptyStringCityAdr.add("adr");
+        emptyStringCityAdr.add(RdapJson.createObject());
+        emptyStringCityAdr.add("text");
+        ArrayNode emptyStringCityValues = RdapJson.createArray();
+        emptyStringCityValues.add("");
+        emptyStringCityValues.add("");
+        emptyStringCityValues.add("");
+        emptyStringCityValues.add(""); // Empty string city 
+        emptyStringCityValues.add("");
+        emptyStringCityValues.add("");
+        emptyStringCityValues.add("");
+        emptyStringCityAdr.add(emptyStringCityValues);
+        vcardArray.add(emptyStringCityAdr);
         
         // Expected: The non-string city should trigger -63500 error first
         // Since validation stops at first error, we expect -63500 for the non-string city
@@ -223,11 +227,11 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     public void testEmptyRedactedArray_ShouldTrigger63501() {
         // Test edge case where redacted array exists but is empty
         
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, StringUtils.EMPTY); // Make city empty to trigger redaction validation
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, StringUtils.EMPTY); // Make city empty to trigger redaction validation
         
         // Clear the redacted array 
-        jsonObject.put("redacted", new JSONArray());
+        jsonObject.set("redacted", RdapJson.createArray());
         
         // Expected: Should trigger -63501 because no "Registrant City" redaction found
         validate(-63501, 
@@ -239,8 +243,8 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     public void testCityNotEmpty_ShouldNotTriggerRedactionValidations() {
         // Test that when city has a value, no redaction validations are triggered
         
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "Los Angeles"); // Set city to non-empty value
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "Los Angeles"); // Set city to non-empty value
         
         // Expected: Since city is not empty, no redaction validations should trigger
         // Test should pass without any validation errors
@@ -251,7 +255,7 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     public void testNoAdrProperty_ShouldNotTriggerValidations() {
         // Test that when there's no adr property in vcard, no validations are triggered
         
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
         
         // Remove the adr property (it's at index 3)
         vcardArray.remove(3);
@@ -267,7 +271,7 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
         // Changed from @.roles[0]=='registrant' to @.roles contains 'registrant'
         
         String multiRoleContent = getResource("/validators/profile/response_validations/vcard/valid_org_multi_role.json");
-        jsonObject = new org.json.JSONObject(multiRoleContent);
+        jsonObject = RdapJson.parseObject(multiRoleContent);
         
         // Test JSON has entity with roles: ["technical", "registrant"]
         // Now correctly found with 'contains' operator regardless of role position
@@ -279,15 +283,14 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testRedactedNameTypeMatches_ShouldExtractRedactedCity() {
         // Add a redacted object with name.type matching "Registrant City"
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject().put("type", "Registrant City"));
-        redactedObject.put("reason", new JSONObject().put("description", "Server policy"));
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject().put("type", "Registrant City"));
+        redactedObject.set("reason", RdapJson.createObject().put("description", "Server policy"));
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
+        array(jsonObject, "redacted").add(redactedObject);
         // City is empty to trigger redaction validation
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should pass validation, redactedCity is found
         validate();
     }
@@ -295,15 +298,14 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testRedactedNameTypeMatchesWithSpacesAndCase_ShouldExtractRedactedCity() {
         // Add a redacted object with name.type matching "  registrant city  " (spaces, case-insensitive)
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject().put("type", "  registrant city  "));
-        redactedObject.put("reason", new JSONObject().put("description", "Server policy"));
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject().put("type", "  registrant city  "));
+        redactedObject.set("reason", RdapJson.createObject().put("description", "Server policy"));
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
+        array(jsonObject, "redacted").add(redactedObject);
         // City is empty to trigger redaction validation
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should pass validation, redactedCity is found
         validate();
     }
@@ -311,15 +313,14 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testRedactedNameTypeDoesNotMatch_ShouldNotExtractRedactedCity() {
         // Add a redacted object with name.type not matching
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject().put("type", "Other Redaction"));
-        redactedObject.put("reason", new JSONObject().put("description", "Server policy"));
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject().put("type", "Other Redaction"));
+        redactedObject.set("reason", RdapJson.createObject().put("description", "Server policy"));
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
+        array(jsonObject, "redacted").add(redactedObject);
         // City is empty to trigger redaction validation
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should trigger -63501 (no Registrant City redaction found)
         validate(-63501, "#/redacted/0:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Tech Phone\"},\"prePath\":\"$.entities[?(@.roles[0]=='technical')].vcardArray[1][?(@[1].type=='voice')]\"}, #/redacted/1:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Registrant Street\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\"pathLang\":\"jsonpath\"}, #/redacted/2:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Other Redaction\"}}", "a redaction of type Registrant City is required.");
     }
@@ -327,15 +328,14 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testRedactedNameTypeIsNonString_ShouldNotExtractRedactedCity() {
         // Add a redacted object with name.type as integer
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject().put("type", 123));
-        redactedObject.put("reason", new JSONObject().put("description", "Server policy"));
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject().put("type", 123));
+        redactedObject.set("reason", RdapJson.createObject().put("description", "Server policy"));
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
+        array(jsonObject, "redacted").add(redactedObject);
         // City is empty to trigger redaction validation
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should trigger -63501 (no Registrant City redaction found)
         validate(-63501, "#/redacted/0:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Tech Phone\"},\"prePath\":\"$.entities[?(@.roles[0]=='technical')].vcardArray[1][?(@[1].type=='voice')]\"}, #/redacted/1:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Registrant Street\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\"pathLang\":\"jsonpath\"}, #/redacted/2:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":123}}", "a redaction of type Registrant City is required.");
     }
@@ -343,15 +343,14 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testRedactedNameTypeMissing_ShouldCatchExceptionAndContinue() {
         // Add a redacted object with name missing type property
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject()); // no type property
-        redactedObject.put("reason", new JSONObject().put("description", "Server policy"));
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject()); // no type property
+        redactedObject.set("reason", RdapJson.createObject().put("description", "Server policy"));
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
+        array(jsonObject, "redacted").add(redactedObject);
         // City is empty to trigger redaction validation
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should trigger -63501 (no Registrant City redaction found)
         validate(-63501, "#/redacted/0:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Tech Phone\"},\"prePath\":\"$.entities[?(@.roles[0]=='technical')].vcardArray[1][?(@[1].type=='voice')]\"}, #/redacted/1:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Registrant Street\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\"pathLang\":\"jsonpath\"}, #/redacted/2:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{}}", "a redaction of type Registrant City is required.");
     }
@@ -359,11 +358,10 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testRedactedArrayForNotEmptyCityValue_ShouldTrigger63505() {
         // City is not empty and redacted object exists
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "New York"); // Non-empty city
-        JSONObject redactedObject = jsonObject.getJSONArray("redacted").getJSONObject(0);
-        redactedObject.getJSONObject("name").put("type", "Registrant City");
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "New York"); // Non-empty city
+        ObjectNode redactedObject = object(jsonObject, "redacted", 0);
+        object(redactedObject, "name").put("type", "Registrant City");
         // Should trigger -63505
         validate(-63505, "#/redacted/0:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"removal\",\"name\":{\"type\":\"Registrant City\"},\"prePath\":\"$.entities[?(@.roles[0]=='technical')].vcardArray[1][?(@[1].type=='voice')]\"}, #/redacted/1:{\"reason\":{\"description\":\"Server policy\"},\"method\":\"emptyValue\",\"name\":{\"type\":\"Registrant Street\"},\"postPath\":\"$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][:3]\",\"pathLang\":\"jsonpath\"}", "a redaction of type Registrant City was found but the city was not redacted.");
     }
@@ -371,8 +369,8 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testMalformedVcardAddressArray_ShouldCatchExceptionAndReturnTrue() {
         // Simulate a malformed vcard address array (missing index 3)
-        JSONArray vcardArray = jsonObject.getJSONArray("entities").getJSONObject(0).getJSONArray("vcardArray").getJSONArray(1);
-        JSONArray adrProperty = vcardArray.getJSONArray(3);
+        ArrayNode vcardArray = array(jsonObject, "entities", 0, "vcardArray", 1);
+        ArrayNode adrProperty = array(vcardArray, 3);
         // Remove index 3 from adrProperty to cause get(3) to throw an exception
         adrProperty.remove(3);
         // Should not throw, should log and return true (no validation error)
@@ -382,15 +380,14 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testPathLangIsJsonpath_ShouldCallValidatePostPath() {
         // pathLang is exactly "jsonpath"
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject().put("type", "Registrant City"));
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject().put("type", "Registrant City"));
         redactedObject.put("pathLang", "jsonpath");
         redactedObject.put("postPath", "$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][3]");
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        array(jsonObject, "redacted").add(redactedObject);
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should pass validation (postPath is valid and non-empty)
         validate();
     }
@@ -398,15 +395,14 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testPathLangIsJsonpathWithSpaces_ShouldCallValidatePostPath() {
         // pathLang is " JSONPATH " (case-insensitive, with spaces)
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject().put("type", "Registrant City"));
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject().put("type", "Registrant City"));
         redactedObject.put("pathLang", " JSONPATH ");
         redactedObject.put("postPath", "$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][3]");
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        array(jsonObject, "redacted").add(redactedObject);
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should pass validation (postPath is valid and non-empty)
         validate();
     }
@@ -414,15 +410,14 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testPathLangIsOtherString_ShouldReturnTrue() {
         // pathLang is a string but not "jsonpath"
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject().put("type", "Registrant City"));
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject().put("type", "Registrant City"));
         redactedObject.put("pathLang", "other");
         redactedObject.put("postPath", "$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][3]");
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        array(jsonObject, "redacted").add(redactedObject);
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should pass validation (returns true, does not call validatePostPathBasedOnPathLang)
         validate();
     }
@@ -430,15 +425,14 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testPathLangIsInteger_ShouldReturnTrue() {
         // pathLang is an integer
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject().put("type", "Registrant City"));
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject().put("type", "Registrant City"));
         redactedObject.put("pathLang", 123);
         redactedObject.put("postPath", "$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][3]");
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        array(jsonObject, "redacted").add(redactedObject);
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should pass validation (returns true, does not call validatePostPathBasedOnPathLang)
         validate();
     }
@@ -446,47 +440,44 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testPathLangIsBoolean_ShouldReturnTrue() {
         // pathLang is a boolean
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject().put("type", "Registrant City"));
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject().put("type", "Registrant City"));
         redactedObject.put("pathLang", true);
         redactedObject.put("postPath", "$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][3]");
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        array(jsonObject, "redacted").add(redactedObject);
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should pass validation (returns true, does not call validatePostPathBasedOnPathLang)
         validate();
     }
 
     @Test
     public void testPathLangIsJSONArray_ShouldReturnTrue() {
-        // pathLang is a JSONArray
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject().put("type", "Registrant City"));
-        redactedObject.put("pathLang", new JSONArray());
+        // pathLang is a ArrayNode
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject().put("type", "Registrant City"));
+        redactedObject.set("pathLang", RdapJson.createArray());
         redactedObject.put("postPath", "$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][3]");
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        array(jsonObject, "redacted").add(redactedObject);
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should pass validation (returns true, does not call validatePostPathBasedOnPathLang)
         validate();
     }
 
     @Test
     public void testPathLangIsJSONObject_ShouldReturnTrue() {
-        // pathLang is a JSONObject
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject().put("type", "Registrant City"));
-        redactedObject.put("pathLang", new JSONObject());
+        // pathLang is a ObjectNode
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject().put("type", "Registrant City"));
+        redactedObject.set("pathLang", RdapJson.createObject());
         redactedObject.put("postPath", "$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][3]");
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        array(jsonObject, "redacted").add(redactedObject);
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should pass validation (returns true, does not call validatePostPathBasedOnPathLang)
         validate();
     }
@@ -494,15 +485,14 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testPathLangIsNull_ShouldReturnTrue() {
         // pathLang is null
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject().put("type", "Registrant City"));
-        redactedObject.put("pathLang", JSONObject.NULL);
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject().put("type", "Registrant City"));
+        redactedObject.putNull("pathLang");
         redactedObject.put("postPath", "$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][3]");
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        array(jsonObject, "redacted").add(redactedObject);
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should pass validation (returns true, does not call validatePostPathBasedOnPathLang)
         validate();
     }
@@ -510,15 +500,14 @@ public class ResponseValidation2Dot7Dot4Dot4_2024Test extends ProfileJsonValidat
     @Test
     public void testPathLangMissing_ShouldCallValidatePostPathInCatch() {
         // pathLang property is missing, should trigger catch block and call validatePostPathBasedOnPathLang
-        JSONObject redactedObject = new JSONObject();
-        redactedObject.put("name", new JSONObject().put("type", "Registrant City"));
+        ObjectNode redactedObject = RdapJson.createObject();
+        redactedObject.set("name", RdapJson.createObject().put("type", "Registrant City"));
         // Do not set pathLang property
         redactedObject.put("postPath", "$.entities[?(@.roles[0]=='registrant')].vcardArray[1][?(@[0]=='adr')][3][3]");
         redactedObject.put("method", "emptyValue");
-        jsonObject.getJSONArray("redacted").put(redactedObject);
-        JSONArray cityValue = jsonObject.getJSONArray("entities").getJSONObject(0)
-            .getJSONArray("vcardArray").getJSONArray(1).getJSONArray(3).getJSONArray(3);
-        cityValue.put(3, "");
+        array(jsonObject, "redacted").add(redactedObject);
+        ArrayNode cityValue = array(jsonObject, "entities", 0, "vcardArray", 1, 3, 3);
+        cityValue.set(3, "");
         // Should pass validation (postPath is valid and non-empty)
         validate();
     }

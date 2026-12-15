@@ -6,8 +6,11 @@ import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfigurat
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.json.RdapJsonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * 8.8.1.6
@@ -23,12 +26,16 @@ public class ResponseValidation2Dot7Dot1DotXAndRelated6 extends
   }
 
   @Override
-  protected boolean doValidateEntity(String jsonPointer, JSONObject entity) {
+  protected boolean doValidateEntity(String jsonPointer, ObjectNode entity) {
     if (!getPointerFromJPath(entity, "[?(@.roles contains 'registrant')]").isEmpty()) {
       Set<String> adrPointers = getPointerFromJPath(entity, "vcardArray[1][?(@[0] == 'adr')]");
       for (String adrPointer : adrPointers) {
-        JSONArray adr = (JSONArray) entity.query(adrPointer);
-        if (!adr.getJSONObject(1).has("cc")) {
+        ArrayNode adr = (ArrayNode) RdapJson.query(entity, adrPointer);
+        JsonNode parameters = adr.get(1);
+        if (parameters == null || !parameters.isObject()) {
+          throw new RdapJsonException("JSONArray[1] is not a JSONObject.");
+        }
+        if (!parameters.has("cc")) {
           RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
               .code(-52105)
               .value(getResultValue(jsonPointer))

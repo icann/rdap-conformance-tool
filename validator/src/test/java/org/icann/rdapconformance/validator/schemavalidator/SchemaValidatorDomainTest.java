@@ -2,9 +2,11 @@ package org.icann.rdapconformance.validator.schemavalidator;
 
 import java.util.List;
 import java.util.Map;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 public class SchemaValidatorDomainTest extends SchemaValidatorObjectTest {
 
@@ -106,10 +108,10 @@ public class SchemaValidatorDomainTest extends SchemaValidatorObjectTest {
 
   @Test
   public void testInvalidVariantsSubProperty() {
-    JSONObject variant = new JSONObject();
+    ObjectNode variant = RdapJson.createObject();
     variant.put("relation", 0);
-    JSONArray jsonArray = new JSONArray(List.of(variant));
-    jsonObject.put("variants", jsonArray);
+    ArrayNode jsonArray = (ArrayNode) TestJson.wrap(List.of(variant));
+    jsonObject.set("variants", jsonArray);
     validateSubValidation("stdRdapVariantsValidation", "#/variants/0/relation:0", -12207);
   }
 

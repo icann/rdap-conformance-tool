@@ -1,10 +1,9 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response;
 
-import static org.json.JSONObject.NULL;
-
 import com.ibm.icu.text.IDNA;
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
+import org.icann.rdapconformance.validator.json.RdapJson;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
@@ -57,10 +56,10 @@ public abstract class QueryValidation extends ProfileJsonValidation {
     // Using equalsIgnoreCase based on nameToASCII method returns in lowercase domain name
     if (ldhNameBuilder.toString().equalsIgnoreCase(domainName)) {
       // URI contains only A-label or NR-LDH labels
-      if (NULL.equals(jsonObject.opt("ldhName"))) {
+      if (RdapJson.isNull(json, "ldhName")) {
         RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
             .code(code)
-            .value(jsonObject.toString())
+            .value(RdapJson.toLegacyString(json))
             .message(String.format("The RDAP Query URI contains only A-label or NR-LDH labels, "
                     + "the topmost %s object does not contain a ldhName member. "
                     + "See section %s of the RDAP_Response_Profile_2_1.",
@@ -71,10 +70,10 @@ public abstract class QueryValidation extends ProfileJsonValidation {
       }
     } else {
       // URI contains one or more U-label
-      if (NULL.equals(jsonObject.opt("unicodeName"))) {
+      if (RdapJson.isNull(json, "unicodeName")) {
         RDAPValidationResult.Builder builder = RDAPValidationResult.builder()
             .code(code - 1)  // CalculatedCode(s): -46101 (domain), -49101 (nameserver)
-            .value(jsonObject.toString())
+            .value(RdapJson.toLegacyString(json))
             .message(String.format("The RDAP Query URI contains one or more U-label, the topmost "
                     + "%s object does not contain a unicodeName member. "
                     + "See section %s of the RDAP_Response_Profile_2_1.",

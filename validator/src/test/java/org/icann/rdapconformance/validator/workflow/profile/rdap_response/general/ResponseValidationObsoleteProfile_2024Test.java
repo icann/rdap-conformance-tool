@@ -1,5 +1,7 @@
 package org.icann.rdapconformance.validator.workflow.profile.rdap_response.general;
 
+import org.icann.rdapconformance.validator.util.TestJson;
+
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidationTestBase;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileValidation;
 import org.junit.jupiter.api.Test;
@@ -25,11 +27,11 @@ public class ResponseValidationObsoleteProfile_2024Test extends ProfileJsonValid
     @Test
     @Override
     public void testValidate_ok() {
-        jsonObject.put("rdapConformance", List.of(
+        jsonObject.set("rdapConformance", TestJson.wrap(List.of(
                 "rdap_level_0",
                 "icann_rdap_technical_implementation_guide_1",
                 "icann_rdap_response_profile_1"
-        ));
+        )));
         validate();
     }
 
@@ -50,11 +52,11 @@ public class ResponseValidationObsoleteProfile_2024Test extends ProfileJsonValid
      */
     @Test
     public void testConformanceWithoutForbiddenValue_passes() {
-        jsonObject.put("rdapConformance", List.of(
+        jsonObject.set("rdapConformance", TestJson.wrap(List.of(
                 "rdap_level_0",
                 "icann_rdap_technical_implementation_guide_1",
                 "icann_rdap_response_profile_1"
-        ));
+        )));
         validate();
     }
 }

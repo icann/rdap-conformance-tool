@@ -3,8 +3,8 @@ package org.icann.rdapconformance.validator.schema;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import org.everit.json.schema.CombinedSchema;
-import org.everit.json.schema.Schema;
+import org.icann.rdapconformance.validator.jsonschema.CombinedSchema;
+import org.icann.rdapconformance.validator.jsonschema.Schema;
 
 public class CombinedSchemaNode extends SchemaNode {
 

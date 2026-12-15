@@ -2,6 +2,8 @@ package org.icann.rdapconformance.validator.workflow.profile.rdap_response.names
 
 import org.icann.rdapconformance.validator.configuration.RDAPValidatorConfiguration;
 import org.icann.rdapconformance.validator.QueryContext;
+import tools.jackson.databind.JsonNode;
+import org.icann.rdapconformance.validator.json.RdapJson;
 import org.icann.rdapconformance.validator.workflow.profile.ProfileJsonValidation;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPQueryType;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
@@ -28,12 +30,12 @@ public final class ResponseValidation4Dot1Handle_2024 extends ProfileJsonValidat
     protected boolean doValidate() {
         String handle = "";
 
-        Object obj = jsonObject.query("#/handle");
+        JsonNode obj = RdapJson.query(json, "#/handle");
         if (obj != null) {
             // have to use .toString() instead of cast (String),
             // because if the value is JSONObject.NULL, it won't cast
             // added testValidate_HandleIsNull_AddErrorCode unit test for this
-            handle = obj.toString();
+            handle = RdapJson.valueToString(obj);
         }
 
         if (handle != null && handle.endsWith("-ICANNRST")) {

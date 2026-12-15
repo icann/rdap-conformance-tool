@@ -5,7 +5,9 @@ Validator library module for the RDAP conformance tool
 # Architecture of json validation
 
 The architecture leverages the json schema draft 07 to validate rdap json responses.
-The main validation library used is [org.everit.json](https://github.com/everit-org/json-schema).
+JSON is handled with Jackson 3 (`tools.jackson`); schemas are validated by
+[networknt json-schema-validator](https://github.com/networknt/json-schema-validator) through the
+`jsonschema` package, which reproduces the Everit-style `ValidationException` tree consumed by the parsers.
 
 The json-schemas were adapted from the one from [Mario Loffredo and Maurizio Martinelli](https://gitlab.centralnic.com/centralnic/rdap-json-schemas).
 
@@ -182,7 +184,7 @@ us to specify different error codes for each of the combined schemas.
 
 The base class ExceptionParser defined two methods:
 
-1. matches(e) that tell if the ValidationException of org.everit.json matches the subclass at hand.
+1. matches(e) that tell if the `jsonschema.ValidationException` matches the subclass at hand.
    For instance, MissingKeyExceptionParser matches telling a required key is missing.
 2. parse() that will generate the right formatted errors for ICANN standards.
 
@@ -214,3 +216,54 @@ string, but we get an array). When they fail, we log an error like this:
 and we continue the execution. TigValidation1Dot12Dot1 stands for Tig
 -> [Technical Implementation Guide](https://www.icann.org/en/system/files/files/rdap-technical-implementation-guide-15feb19-en.pdf)
 section 1.12.1.
+## Regression corpus (RCT-593)
+
+Two gates pin every RDAP validation result (code, value, message, HTTP status) and validation
+group, so changes to the JSON stack can be proven not to alter conformance output. Both baselines
+live in `src/test/resources/corpus/baseline/` and were captured on `4.1.0-release` before any
+JSON-stack change.
+
+1. **Schema fixtures (automatic).** `RdapCorpusParityTest` runs on every `mvn test`. It replays the
+   1,290 JSON responses in `corpus/fixtures.zip` through each top-level RDAP schema and fails on
+   any difference from `schema-fixtures.txt.gz`.
+2. **Test-suite corpus (manual).** Record the results of every validator test, then compare them
+   with `test-suite.txt.gz` (requires Python 3):
+
+       mvn -pl validator test -Drct.corpus.dir=/tmp/rct-corpus
+       python3 validator/src/test/resources/corpus/corpus.py compare /tmp/rct-corpus \
+           validator/src/test/resources/corpus/baseline/test-suite.txt.gz
+
+   The expected output ends with `0 differences`.
+
+To regenerate the baselines after an intentional change in validation output, run:
+
+    mvn -pl validator test -Drct.corpus.dir=/tmp/rct-corpus -Drct.corpus.update=true
+    python3 validator/src/test/resources/corpus/corpus.py normalize /tmp/rct-corpus \
+        validator/src/test/resources/corpus/baseline/test-suite.txt.gz
+
+`-Drct.corpus.update=true` rewrites `schema-fixtures.txt.gz` and makes `RdapCorpusParityTest` fail
+on purpose. Review both diffs, commit them, and rerun without the flag.
+
+### Legacy serialization golden files
+
+`RdapJsonTest` checks that `RdapJson` serializes JSON exactly as org.json did, against two golden
+files in `src/test/resources/json/`. Both were produced with org.json 20201115 (the version
+Everit 1.12.2 brought in), which is no longer a project dependency:
+
+- `results-file-golden.json` is `new JSONObject(fileMap).toString(4)` for the map built in
+  `RdapJsonTest.resultsFileMap()`, with `JSONObject.NULL` in place of `NullNode`.
+- `legacy-serialization-golden.txt.gz` (gzipped UTF-8) covers every fixture in
+  `corpus/fixtures.zip` whose root org.json parses as an object or array
+  (`new JSONTokener(content).nextValue()`), in fixture-name order. Each fixture starts with a
+  `F<TAB>name` line, followed by a pre-order walk of its nodes:
+  - `V<TAB>pointer<TAB>String.valueOf(value)` for every node.
+  - For objects only, `K<TAB>pointer<TAB>key1<TAB>key2<TAB>...<TAB>`, with the keys in
+    `JSONObject.keySet()` order.
+  - Object children are visited in sorted key order and array elements by index. Pointers use
+    RFC 6901 `~0`/`~1` escaping. In names, pointers, keys and values, `\`, tab, newline and
+    carriage return are written as `\\`, `\t`, `\n` and `\r`.
+
+To regenerate them (for example after `fixtures.zip` changes), get the org.json jar with
+`mvn dependency:copy -Dartifact=org.json:json:20201115 -DoutputDirectory=/tmp/orgjson`, then
+reproduce the steps above with a small program on that classpath. Do not regenerate them with
+`RdapJson` itself: that would pin the current behavior instead of org.json's.

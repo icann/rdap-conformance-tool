@@ -6,8 +6,8 @@ import java.util.Set;
 import org.icann.rdapconformance.validator.QueryContext;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidatorResults;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.node.ArrayNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,8 +33,7 @@ public abstract class RDAPConformanceValidation extends ProfileJsonValidation {
   @Override
   protected boolean doValidate() {
     String jsonPointer = "#/rdapConformance";
-    JSONArray rdapConformance = (JSONArray) new JSONObject(jsonObject.toString())
-        .query(jsonPointer);
+    ArrayNode rdapConformance = (ArrayNode) RdapJson.query(json, jsonPointer);
 
     if (rdapConformance == null) {
       logger.info("The rdapConformance array is missing or null.");
@@ -48,7 +47,7 @@ public abstract class RDAPConformanceValidation extends ProfileJsonValidation {
     }
 
     Set<String> values = new HashSet<>();
-    rdapConformance.forEach(v -> values.add(v.toString()));
+    rdapConformance.forEach(v -> values.add(RdapJson.valueToString(v)));
 
     if (!values.contains(requiredValue)) {
       RDAPValidationResult.Builder builder = RDAPValidationResult.builder()

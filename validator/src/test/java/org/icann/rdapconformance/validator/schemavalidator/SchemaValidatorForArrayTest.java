@@ -2,8 +2,9 @@ package org.icann.rdapconformance.validator.schemavalidator;
 
 import java.util.List;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
+import tools.jackson.databind.node.ObjectNode;
 
 public abstract class SchemaValidatorForArrayTest extends SchemaValidatorTest {
 
@@ -14,32 +15,32 @@ public abstract class SchemaValidatorForArrayTest extends SchemaValidatorTest {
   }
 
   protected void insertForbiddenKey() {
-    JSONObject value = new JSONObject();
+    ObjectNode value = RdapJson.createObject();
     value.put("test", "value");
-    jsonObject.getJSONArray(name).getJSONObject(0).put("unknown", List.of(value));
+    TestJson.object(jsonObject, name, 0).set("unknown", TestJson.wrap(List.of(value)));
   }
 
   protected void validateSubValidation(String validationName, String keyValue, int errorCode) {
     if (!keyValue.contains(":")) {
-      ((JSONArray) jsonObject.get(name)).getJSONObject(0).put(keyValue, 0);
+      TestJson.object(jsonObject, name, 0).put(keyValue, 0);
       keyValue = "#/" + name + "/0/" + keyValue + ":0";
     }
     this.validateSubValidation(errorCode, validationName, keyValue);
   }
 
   public void keyDoesNotExistInArray(String key, int errorCode) {
-    jsonObject.getJSONArray(name).getJSONObject(0).remove(key);
+    TestJson.object(jsonObject, name, 0).remove(key);
     validateKeyMissing(errorCode, key);
   }
 
   protected String removeKey(String key) {
-    jsonObject.getJSONArray(name).getJSONObject(0).remove(key);
+    TestJson.object(jsonObject, name, 0).remove(key);
     return key;
   }
 
   protected String replaceArrayProperty(String key, Object value) {
-    jsonObject.put(name, List.of(jsonObject.getJSONArray(name).getJSONObject(0).put(key,
-        value)));
+    jsonObject.set(name, TestJson.wrap(List.of(TestJson.object(jsonObject, name, 0).set(key,
+        TestJson.wrap(value)))));
     return "#/" + name + "/0/" + key + ":" + value;
   }
 

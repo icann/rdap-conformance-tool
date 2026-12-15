@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.icann.rdapconformance.validator.json.RdapJson;
 
 public class SchemaValidatorWebUriTest extends SchemaValidatorTest {
 
@@ -58,7 +59,7 @@ public class SchemaValidatorWebUriTest extends SchemaValidatorTest {
   public void invalidALabelHostnamePart() {
     jsonObject.put("webUri", "http://m\u200Cn.com");
     // we can't use assertJ to compare this type of string...
-    assertThat(schemaValidator.validate(jsonObject.toString())).isFalse();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isFalse();
     assertThat(results.getAll())
         .filteredOn("code", -10402)
         .hasSize(1)
@@ -74,7 +75,7 @@ public class SchemaValidatorWebUriTest extends SchemaValidatorTest {
   @Test
   public void validIpv4HostnamePart() {
     jsonObject.put("webUri", "http://172.16.254.1#/subpath");
-    assertThat(schemaValidator.validate(jsonObject.toString())).isTrue();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isTrue();
   }
 
   /**
@@ -83,6 +84,6 @@ public class SchemaValidatorWebUriTest extends SchemaValidatorTest {
   @Test
   public void validIpv6HostnamePart() {
     jsonObject.put("webUri", "http://2001:db8:0000:1:1:1:1:1/subpath");
-    assertThat(schemaValidator.validate(jsonObject.toString())).isTrue();
+    assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isTrue();
   }
 }

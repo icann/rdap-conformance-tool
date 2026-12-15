@@ -6,12 +6,6 @@ import static org.icann.rdapconformance.validator.CommonUtils.ONE;
 import static org.icann.rdapconformance.validator.CommonUtils.SLASH;
 import static org.icann.rdapconformance.validator.CommonUtils.ZERO;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.ibm.icu.lang.UCharacter;
 import java.net.URI;
 import java.net.http.HttpResponse;
@@ -29,12 +23,19 @@ import org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResult;
 import org.icann.rdapconformance.validator.workflow.rdap.http.RDAPHttpRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.core.JacksonException;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 
 public class DomainCaseFoldingValidation extends ProfileValidation {
 
     private static final Logger logger = LoggerFactory.getLogger(DomainCaseFoldingValidation.class);
-    private static final ObjectMapper mapper = new ObjectMapper();
+    private static final ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
     private static final int CASE_FOLDING_MISMATCH_CODE = -10403;
     private static final String CASE_FOLDING_MISMATCH_MESSAGE =
             "RDAP responses do not match when handling domain label case folding.";
@@ -97,7 +98,7 @@ public class DomainCaseFoldingValidation extends ProfileValidation {
                 addCaseFoldingMismatch(uri, httpResponse.statusCode());
                 return false;
             }
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             logger.debug("Exception when processing JSON in [domainCaseFoldingValidation]", e);
             addCaseFoldingMismatch(uri, null);
             return false;
@@ -220,7 +221,7 @@ public class DomainCaseFoldingValidation extends ProfileValidation {
             if (absent1 || absent2) {
                 return absent1 && absent2;
             }
-            return v1.asText().equalsIgnoreCase(v2.asText());
+            return RdapJson.asLegacyText(v1).equalsIgnoreCase(RdapJson.asLegacyText(v2));
         }
 
         private static ObjectNode withoutLinkRuleProperties(ObjectNode link) {
