@@ -7,6 +7,7 @@ import java.util.List;
 import org.assertj.core.api.Assertions;
 import org.icann.rdapconformance.validator.workflow.rdap.dataset.model.NoticeAndRemarkJsonValues;
 import org.junit.jupiter.api.Test;
+import org.icann.rdapconformance.validator.json.RdapJson;
 
 public class SchemaValidatorNoticesTest extends SchemaValidatorForArrayTest {
 
@@ -82,7 +83,7 @@ public class SchemaValidatorNoticesTest extends SchemaValidatorForArrayTest {
   @Test
   public void descriptionNotJsonArray() {
     replaceArrayProperty("description", 0);
-    Assertions.assertThat(schemaValidator.validate(jsonObject.toString())).isFalse();
+    Assertions.assertThat(schemaValidator.validate(RdapJson.toLegacyString(jsonObject))).isFalse();
     assertThat(results.getAll()).filteredOn(r -> r.getCode() == -10708)
         .hasSize(1)
         .first()

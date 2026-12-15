@@ -1,13 +1,14 @@
 package org.icann.rdapconformance.validator.configuration;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class DefinitionWarningTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
 
     @Test
     public void testConstructor_ValidParameters() {
@@ -108,7 +109,7 @@ public class DefinitionWarningTest {
         
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> objectMapper.readValue(json, DefinitionWarning.class))
             .isInstanceOf(Exception.class)
-            .hasMessageContaining("Unrecognized field \"severity\"");
+            .hasMessageContaining("Unrecognized property \"severity\"");
     }
     
     @Test

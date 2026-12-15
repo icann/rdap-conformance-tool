@@ -2,8 +2,10 @@ package org.icann.rdapconformance.validator.schemavalidator;
 
 import java.io.IOException;
 import java.util.List;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
+import tools.jackson.databind.node.ObjectNode;
 
 public class SchemaValidatorNameserversSearchTest extends SchemaValidatorObjectTest {
 
@@ -54,16 +56,15 @@ public class SchemaValidatorNameserversSearchTest extends SchemaValidatorObjectT
   @Test
   public void noticesNotInTopMost() throws IOException {
     // insert an entity under nameserverSearchResults with a notices in it:
-    jsonObject
-        .getJSONArray("nameserverSearchResults")
-        .getJSONObject(0)
-        .put("entities", List.of(new JSONObject(getResource("/validators/entity/valid.json"))))
-        .getJSONArray("entities")
-        .getJSONObject(0).put("notices", jsonObject.get("notices"));
+    ObjectNode nameserverSearchResult = TestJson.object(jsonObject, "nameserverSearchResults", 0);
+    nameserverSearchResult.set("entities",
+        TestJson.wrap(List.of(RdapJson.parseObject(getResource("/validators/entity/valid.json")))));
+    TestJson.object(nameserverSearchResult, "entities", 0)
+        .set("notices", RdapJson.get(jsonObject, "notices"));
 
     validate(-12608,
-        "#/nameserverSearchResults/0/entities/0/notices:" + jsonObject.query(
-            "#/nameserverSearchResults/0/entities/0/notices"),
+        "#/nameserverSearchResults/0/entities/0/notices:" + RdapJson.valueToString(RdapJson.query(jsonObject,
+            "#/nameserverSearchResults/0/entities/0/notices")),
         "The value for the JSON name notices exists but " + name + " object is "
             + "not the topmost JSON object.");
   }

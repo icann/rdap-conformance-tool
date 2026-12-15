@@ -10,10 +10,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.NullNode;
@@ -56,11 +54,13 @@ public class RdapJsonTest {
   }
 
   /**
-   * Differential check against org.json on the whole RDAP fixtures corpus: every value reachable
-   * through a JSON pointer must serialize identically.
+   * Golden check on the whole RDAP fixtures corpus: every value reachable through a JSON pointer
+   * must serialize (and list its keys) exactly like org.json did. The expected outputs were
+   * produced with org.json and stored in {@value #LEGACY_GOLDEN}.
    */
   @Test
   public void legacySerialization_MatchesOrgJsonOnCorpus() throws Exception {
+    Map<String, List<String>> golden = readGolden();
     int compared = 0;
     List<String> mismatches = new ArrayList<>();
     try (InputStream in = getClass().getResourceAsStream("/corpus/fixtures.zip");
@@ -71,11 +71,8 @@ public class RdapJsonTest {
           continue;
         }
         String content = new String(zip.readAllBytes(), StandardCharsets.UTF_8);
-        Object legacy;
-        try {
-          legacy = content.trim().startsWith("[") ? new org.json.JSONArray(content)
-              : new org.json.JSONObject(content);
-        } catch (Exception e) {
+        List<String> expected = golden.get(entry.getName());
+        if (expected == null) {
           continue;
         }
         JsonNode node;
@@ -86,35 +83,104 @@ public class RdapJsonTest {
           continue;
         }
         compared++;
-        compare(entry.getName(), "", legacy, node, mismatches);
+        List<String> actual = new ArrayList<>();
+        walk("", node, actual);
+        if (!expected.equals(actual)) {
+          for (int i = 0; i < Math.max(expected.size(), actual.size()); i++) {
+            String e = i < expected.size() ? expected.get(i) : null;
+            String a = i < actual.size() ? actual.get(i) : null;
+            if (!java.util.Objects.equals(e, a)) {
+              mismatches.add(entry.getName() + " " + (e != null ? e : a).split("\t", 3)[1]);
+              break;
+            }
+          }
+        }
       }
     }
-    assertThat(compared).isGreaterThan(1000);
+    assertThat(compared).isGreaterThan(1000).isEqualTo(golden.size());
     assertThat(mismatches).isEmpty();
   }
 
-  private void compare(String file, String pointer, Object legacy, JsonNode node,
-      List<String> mismatches) {
-    if (!String.valueOf(legacy).equals(RdapJson.valueToString(node))) {
-      mismatches.add(file + " " + pointer);
-      return;
+  private static final String LEGACY_GOLDEN = "/json/legacy-serialization-golden.txt.gz";
+
+  private Map<String, List<String>> readGolden() throws Exception {
+    Map<String, List<String>> golden = new java.util.HashMap<>();
+    try (InputStream in = getClass().getResourceAsStream(LEGACY_GOLDEN);
+        java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(
+            new java.util.zip.GZIPInputStream(in), StandardCharsets.UTF_8))) {
+      List<String> current = null;
+      String line;
+      while ((line = reader.readLine()) != null) {
+        if (line.startsWith("F\t")) {
+          current = new ArrayList<>();
+          golden.put(unescape(line.substring(2)), current);
+        } else {
+          current.add(line);
+        }
+      }
     }
-    if (legacy instanceof org.json.JSONObject o) {
-      List<String> keys = new ArrayList<>(o.keySet());
+    return golden;
+  }
+
+  private void walk(String pointer, JsonNode node, List<String> lines) {
+    lines.add(valueLine(pointer, RdapJson.valueToString(node)));
+    if (node.isObject()) {
       List<String> legacyKeys = new ArrayList<>();
       RdapJson.legacyKeys(node).forEach(legacyKeys::add);
-      if (!keys.equals(legacyKeys)) {
-        mismatches.add(file + " keys " + pointer);
+      lines.add(keysLine(pointer, legacyKeys));
+      for (String key : new java.util.TreeSet<>(node.propertyNames())) {
+        walk(childPointer(pointer, key), node.get(key), lines);
       }
-      for (Map.Entry<String, JsonNode> e : node.properties()) {
-        String p = pointer + "/" + e.getKey().replace("~", "~0").replace("/", "~1");
-        compare(file, p, o.get(e.getKey()), e.getValue(), mismatches);
-      }
-    } else if (legacy instanceof org.json.JSONArray a) {
-      for (int i = 0; i < a.length(); i++) {
-        compare(file, pointer + "/" + i, a.get(i), node.get(i), mismatches);
+    } else if (node.isArray()) {
+      for (int i = 0; i < node.size(); i++) {
+        walk(pointer + "/" + i, node.get(i), lines);
       }
     }
+  }
+
+  static String childPointer(String pointer, String key) {
+    return pointer + "/" + key.replace("~", "~0").replace("/", "~1");
+  }
+
+  static String valueLine(String pointer, String value) {
+    return "V\t" + escape(pointer) + "\t" + escape(value);
+  }
+
+  static String keysLine(String pointer, List<String> keys) {
+    StringBuilder sb = new StringBuilder("K\t").append(escape(pointer)).append('\t');
+    for (String key : keys) {
+      sb.append(escape(key)).append('\t');
+    }
+    return sb.toString();
+  }
+
+  static String escape(String s) {
+    StringBuilder sb = new StringBuilder(s.length());
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      switch (c) {
+        case '\\' -> sb.append("\\\\");
+        case '\t' -> sb.append("\\t");
+        case '\n' -> sb.append("\\n");
+        case '\r' -> sb.append("\\r");
+        default -> sb.append(c);
+      }
+    }
+    return sb.toString();
+  }
+
+  private static String unescape(String s) {
+    StringBuilder sb = new StringBuilder(s.length());
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      if (c == '\\' && i + 1 < s.length()) {
+        char n = s.charAt(++i);
+        sb.append(n == 't' ? '\t' : n == 'n' ? '\n' : n == 'r' ? '\r' : n);
+      } else {
+        sb.append(c);
+      }
+    }
+    return sb.toString();
   }
 
   @Test
@@ -190,29 +256,34 @@ public class RdapJsonTest {
   }
 
   /**
-   * Differential check of the results-file serialization: RdapJson.toLegacyString must produce
-   * byte-identical output to the former {@code new JSONObject(fileMap).toString(4)}.
+   * Results-file serialization check: RdapJson.toLegacyString(fileMap, 4) must be byte-identical
+   * to the former {@code new JSONObject(fileMap).toString(4)}. {@value #RESULTS_FILE_GOLDEN} is
+   * that org.json 20201115 output for the map below (with JSONObject.NULL in place of NullNode).
    */
   @Test
-  public void toLegacyStringMatchesOrgJsonForResultsFileMap() {
-    Map<String, Object> jackson = resultsFileMap(NullNode::getInstance);
-    Map<String, Object> orgJson = resultsFileMap(() -> JSONObject.NULL);
+  public void toLegacyStringMatchesOrgJsonForResultsFileMap() throws Exception {
+    String expected;
+    try (InputStream in = getClass().getResourceAsStream(RESULTS_FILE_GOLDEN)) {
+      expected = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    }
 
-    assertThat(RdapJson.toLegacyString(jackson, 4)).isEqualTo(new JSONObject(orgJson).toString(4));
+    assertThat(RdapJson.toLegacyString(resultsFileMap(), 4)).isEqualTo(expected);
   }
 
-  private static Map<String, Object> resultsFileMap(Supplier<Object> jsonNull) {
+  private static final String RESULTS_FILE_GOLDEN = "/json/results-file-golden.json";
+
+  private static Map<String, Object> resultsFileMap() {
     List<Map<String, Object>> errors = new ArrayList<>();
     for (int i = 0; i < 3; i++) {
       Map<String, Object> error = new HashMap<>();
       error.put("code", -12300 - i);
       error.put("value", "#/entities/" + i + "/vcardArray:[\"vcard\",[[\"fn\",{},\"text\",\"\u00e9 </x> \\\" \u2028\"]]]");
       error.put("message", "The value for the JSON name value is not a syntactically valid vcardArray.");
-      error.put("receivedHttpStatusCode", i == 0 ? jsonNull.get() : 200 + i);
-      error.put("queriedURI", i == 1 ? jsonNull.get() : "https://example.com/domain/test.example?x=1&y=/");
+      error.put("receivedHttpStatusCode", i == 0 ? NullNode.getInstance() : 200 + i);
+      error.put("queriedURI", i == 1 ? NullNode.getInstance() : "https://example.com/domain/test.example?x=1&y=/");
       error.put("acceptMediaType", "application/rdap+json");
       error.put("httpMethod", "GET");
-      error.put("serverIpAddress", i == 2 ? jsonNull.get() : "2001:db8::1");
+      error.put("serverIpAddress", i == 2 ? NullNode.getInstance() : "2001:db8::1");
       error.put("notes", null);
       errors.add(error);
     }

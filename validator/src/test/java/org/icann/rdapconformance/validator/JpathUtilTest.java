@@ -1,7 +1,8 @@
 package org.icann.rdapconformance.validator;
 
 import org.icann.rdapconformance.validator.json.RdapJson;
-import org.json.JSONObject;
+import org.icann.rdapconformance.validator.util.TestJson;
+import tools.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -12,22 +13,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class JpathUtilTest {
 
     private JpathUtil jpathUtil;
-    private JSONObject testJsonObject;
+    private ObjectNode testJsonObject;
     private String testJsonString;
 
     @BeforeEach
     public void setUp() {
         jpathUtil = new JpathUtil();
         
-        testJsonObject = new JSONObject();
+        testJsonObject = RdapJson.createObject();
         testJsonObject.put("name", "example.com");
-        testJsonObject.put("status", new String[]{"active", "ok"});
+        testJsonObject.set("status", TestJson.wrap(new String[]{"active", "ok"}));
         
-        JSONObject contact = new JSONObject();
+        ObjectNode contact = RdapJson.createObject();
         contact.put("email", "admin@example.com");
-        testJsonObject.put("contact", contact);
+        testJsonObject.set("contact", contact);
         
-        testJsonString = testJsonObject.toString();
+        testJsonString = RdapJson.toLegacyString(testJsonObject);
     }
     
     @Test
@@ -197,13 +198,13 @@ public class JpathUtilTest {
     
     @Test
     public void testExists_ComplexJsonPath() {
-        JSONObject complexJson = new JSONObject();
-        complexJson.put("items", new JSONObject[]{
-            new JSONObject().put("name", "item1"),
-            new JSONObject().put("name", "item2")
-        });
+        ObjectNode complexJson = RdapJson.createObject();
+        complexJson.set("items", TestJson.wrap(new ObjectNode[]{
+            RdapJson.createObject().put("name", "item1"),
+            RdapJson.createObject().put("name", "item2")
+        }));
         
-        boolean exists = jpathUtil.exists(RdapJson.parse(complexJson.toString()), "$.items[?(@.name == 'item1')]");
+        boolean exists = jpathUtil.exists(RdapJson.parse(RdapJson.toLegacyString(complexJson)), "$.items[?(@.name == 'item1')]");
         
         assertThat(exists).isTrue();
     }

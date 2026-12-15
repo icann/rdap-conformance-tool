@@ -1,8 +1,6 @@
 package org.icann.rdapconformance.validator.schemavalidator;
 
 import java.util.List;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
 public class SchemaValidatorEntityTest extends SchemaValidatorObjectTest {

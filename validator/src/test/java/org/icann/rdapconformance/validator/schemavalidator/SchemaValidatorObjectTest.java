@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import org.assertj.core.api.Assertions;
+import org.icann.rdapconformance.validator.json.RdapJson;
+import org.icann.rdapconformance.validator.util.TestJson;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
@@ -77,9 +79,9 @@ public abstract class SchemaValidatorObjectTest extends SchemaValidatorTest {
   }
 
   protected void noticesNotInTopMost(int errorCode) {
-    jsonObject.getJSONArray("entities").getJSONObject(0).put("notices", jsonObject.get("notices"));
+    TestJson.object(jsonObject, "entities", 0).set("notices", RdapJson.get(jsonObject, "notices"));
     validate(errorCode,
-        "#/entities/0/notices:" + jsonObject.get("notices"),
+        "#/entities/0/notices:" + RdapJson.valueToString(RdapJson.get(jsonObject, "notices")),
         "The value for the JSON name notices exists but " + name + " object is "
             + "not the topmost JSON object.");
   }
