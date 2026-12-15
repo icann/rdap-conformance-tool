@@ -4,6 +4,12 @@
 
 The RDAP SchemaValidator system is a comprehensive JSON schema validation framework designed specifically for RDAP (Registration Data Access Protocol) responses. It combines JSON Schema Draft-07 validation with custom format validators, dataset validators, and specialized exception parsers to provide thorough validation of RDAP data structures against both syntactic and semantic rules.
 
+### JSON stack (RCT-593)
+
+- **JSON model:** Jackson 3 (`tools.jackson.databind.JsonNode`) everywhere; `json/RdapJson` provides the shared mapper (duplicate keys rejected, decimals as `BigDecimal`), JSON pointer queries and the legacy value serialization (`toLegacyString` / `valueToString`) that result values rely on.
+- **Schema engine (`validator/.../jsonschema`):** `SchemaLoader` builds a `Schema` backed by networknt json-schema-validator (draft-07 dialect with RDAP custom formats, strict integer typing, unknown keywords ignored, schemas resolved through the internal `rdap-schema://` scheme). Valid documents are accepted by the networknt fast path; for invalid documents `SchemaWalker` rebuilds the Everit-compatible `ValidationException` tree (keywords, pointers, messages) consumed by the exception parsers, so error codes are unchanged.
+- **Parity guards:** `SchemaWalkerGoldenTest` (golden Everit 1.12.2 output), `SchemaEngineAgreementTest` (networknt vs walker verdicts), `RdapJsonTest` (golden org.json serialization) and `RdapCorpusParityTest` + `corpus/` (full regression corpus).
+
 ## System Architecture
 
 ### Core Components

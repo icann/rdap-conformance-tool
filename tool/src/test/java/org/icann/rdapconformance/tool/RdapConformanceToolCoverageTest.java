@@ -111,6 +111,44 @@ public class RdapConformanceToolCoverageTest {
     }
 
     @Test
+    public void jsonAccessors_serializeResultsMap_likeLegacyOrgJson() {
+        RdapConformanceTool tool = newTool();
+        java.util.Map<String, Object> error = new java.util.HashMap<>();
+        error.put("code", -10100);
+        error.put("value", "a\"b</c>");
+        java.util.Map<String, Object> results = new java.util.HashMap<>();
+        results.put("error", java.util.List.of(error));
+        results.put("warning", java.util.List.of());
+        tool.queryContext = mockContextReturning(results);
+
+        assertThat(tool.getErrorsAsJson())
+            .isEqualTo("[{\n  \"value\": \"a\\\"b<\\/c>\",\n  \"code\": -10100\n}]");
+        assertThat(tool.getWarningsAsJson()).isEqualTo("[]");
+        assertThat(tool.getAllResultsAsJson()).contains("\"code\": -10100");
+    }
+
+    @Test
+    public void jsonAccessors_returnEmptyArray_whenResultListsMissing() {
+        RdapConformanceTool tool = newTool();
+        tool.queryContext = mockContextReturning(new java.util.HashMap<>());
+
+        assertThat(tool.getErrorsAsJson()).isEqualTo("[]");
+        assertThat(tool.getWarningsAsJson()).isEqualTo("[]");
+        assertThat(tool.getAllResultsAsJson()).isEqualTo("{}");
+    }
+
+    private static org.icann.rdapconformance.validator.QueryContext mockContextReturning(
+        java.util.Map<String, Object> results) {
+        org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResultFile file =
+            org.mockito.Mockito.mock(org.icann.rdapconformance.validator.workflow.rdap.RDAPValidationResultFile.class);
+        org.mockito.Mockito.when(file.createResultsMap()).thenReturn(results);
+        org.icann.rdapconformance.validator.QueryContext context =
+            org.mockito.Mockito.mock(org.icann.rdapconformance.validator.QueryContext.class);
+        org.mockito.Mockito.when(context.getResultFile()).thenReturn(file);
+        return context;
+    }
+
+    @Test
     public void jsonAccessors_returnFallback_whenNoValidationRun() {
         RdapConformanceTool tool = newTool();
 

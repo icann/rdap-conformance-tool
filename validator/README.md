@@ -5,7 +5,9 @@ Validator library module for the RDAP conformance tool
 # Architecture of json validation
 
 The architecture leverages the json schema draft 07 to validate rdap json responses.
-The main validation library used is [org.everit.json](https://github.com/everit-org/json-schema).
+JSON is handled with Jackson 3 (`tools.jackson`); schemas are validated by
+[networknt json-schema-validator](https://github.com/networknt/json-schema-validator) through the
+`jsonschema` package, which reproduces the Everit-style `ValidationException` tree consumed by the parsers.
 
 The json-schemas were adapted from the one from [Mario Loffredo and Maurizio Martinelli](https://gitlab.centralnic.com/centralnic/rdap-json-schemas).
 
@@ -182,7 +184,7 @@ us to specify different error codes for each of the combined schemas.
 
 The base class ExceptionParser defined two methods:
 
-1. matches(e) that tell if the ValidationException of org.everit.json matches the subclass at hand.
+1. matches(e) that tell if the `jsonschema.ValidationException` matches the subclass at hand.
    For instance, MissingKeyExceptionParser matches telling a required key is missing.
 2. parse() that will generate the right formatted errors for ICANN standards.
 

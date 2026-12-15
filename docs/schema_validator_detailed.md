@@ -198,7 +198,7 @@ The cache uses a clever strategy:
 
 ```java
 try {
-    schema.validate(jsonObject);  // This is where the Everit JSON Schema library does its magic
+    schema.validate(json);  // networknt fast path; on failure SchemaWalker builds the error tree
 } catch (ValidationException e) {
     parseException(e, jsonObject);  // Process all validation failures
 }
@@ -379,7 +379,7 @@ The parser:
 
 ### ValidationExceptionNode: Navigating Exception Hierarchy
 
-The `ValidationExceptionNode` class (`validator/src/main/java/org/icann/rdapconformance/validator/exception/ValidationExceptionNode.java`) wraps the complex exception hierarchy from the Everit library and provides easy navigation:
+The `ValidationExceptionNode` class (`validator/src/main/java/org/icann/rdapconformance/validator/exception/ValidationExceptionNode.java`) wraps the exception hierarchy produced by the `jsonschema` engine (Everit-compatible structure and messages) and provides easy navigation:
 
 ```java
 public int getErrorCodeFromViolatedSchema() {
@@ -519,7 +519,7 @@ Let's trace through exactly what happens when we validate `{"domain": "zz--main-
 4. **Format Validation Fails**: The IDN hostname validator (using IBM ICU IDNA library) detects two specific violations:
    - `LESS_THAN_TWO_LABELS`: Domain contains no dots, treated as single label instead of proper domain format
    - `HYPHEN_3_4`: Hyphens appear in positions 3-4 ("zz--") without the required "xn--" A-label prefix, violating IDNA UTS#46 rules
-5. **ValidationException Thrown**: The Everit JSON Schema library throws a format validation exception
+5. **ValidationException Thrown**: The `jsonschema` engine (networknt + `SchemaWalker`) reports a format validation exception
 6. **Exception Processing**: `IdnHostNameExceptionParser` matches the exception and extracts proper error codes from the schema definition
 7. **Error Results Generated**: Two structured error results are created with appropriate error codes:
    - **Error Code -10302**: "A domain name with less than two labels was found"  
