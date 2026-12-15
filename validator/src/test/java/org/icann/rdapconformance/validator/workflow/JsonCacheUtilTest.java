@@ -62,6 +62,39 @@ public class JsonCacheUtilTest {
   }
 
   @Test
+  public void testGetCachedJsonNodeEvictsAndKeepsNewEntry() {
+    for (int i = 0; i < 250; i++) {
+      String content = "{\"key" + i + "\":" + i + "}";
+      JsonNode node = JsonCacheUtil.getCachedJsonNode(content);
+
+      assertThat(JsonCacheUtil.getCachedJsonNode(content)).isSameAs(node);
+      assertThat(JsonCacheUtil.getJsonNodeCacheSize()).isLessThanOrEqualTo(100);
+    }
+  }
+
+  @Test
+  public void testGetCachedJsonNodeConcurrentEvictionCompletes() throws Exception {
+    java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+    try {
+      java.util.List<java.util.concurrent.Future<?>> futures = new java.util.ArrayList<>();
+      for (int t = 0; t < 8; t++) {
+        int thread = t;
+        futures.add(pool.submit(() -> {
+          for (int i = 0; i < 2_000; i++) {
+            assertThat(JsonCacheUtil.getCachedJsonNode("{\"t" + thread + "\":" + i + "}")).isNotNull();
+          }
+        }));
+      }
+      for (java.util.concurrent.Future<?> future : futures) {
+        future.get(30, java.util.concurrent.TimeUnit.SECONDS);
+      }
+    } finally {
+      pool.shutdownNow();
+    }
+    assertThat(JsonCacheUtil.getJsonNodeCacheSize()).isLessThanOrEqualTo(100 + 8);
+  }
+
+  @Test
   public void testGetCachedJsonNodeHandlesDifferentContent() {
     String json1 = "{\"key1\":\"value1\"}";
     String json2 = "{\"key2\":\"value2\"}";

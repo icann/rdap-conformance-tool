@@ -243,3 +243,27 @@ To regenerate the baselines after an intentional change in validation output, ru
 
 `-Drct.corpus.update=true` rewrites `schema-fixtures.txt.gz` and makes `RdapCorpusParityTest` fail
 on purpose. Review both diffs, commit them, and rerun without the flag.
+
+### Legacy serialization golden files
+
+`RdapJsonTest` checks that `RdapJson` serializes JSON exactly as org.json did, against two golden
+files in `src/test/resources/json/`. Both were produced with org.json 20201115 (the version
+Everit 1.12.2 brought in), which is no longer a project dependency:
+
+- `results-file-golden.json` is `new JSONObject(fileMap).toString(4)` for the map built in
+  `RdapJsonTest.resultsFileMap()`, with `JSONObject.NULL` in place of `NullNode`.
+- `legacy-serialization-golden.txt.gz` (gzipped UTF-8) covers every fixture in
+  `corpus/fixtures.zip` whose root org.json parses as an object or array
+  (`new JSONTokener(content).nextValue()`), in fixture-name order. Each fixture starts with a
+  `F<TAB>name` line, followed by a pre-order walk of its nodes:
+  - `V<TAB>pointer<TAB>String.valueOf(value)` for every node.
+  - For objects only, `K<TAB>pointer<TAB>key1<TAB>key2<TAB>...<TAB>`, with the keys in
+    `JSONObject.keySet()` order.
+  - Object children are visited in sorted key order and array elements by index. Pointers use
+    RFC 6901 `~0`/`~1` escaping. In names, pointers, keys and values, `\`, tab, newline and
+    carriage return are written as `\\`, `\t`, `\n` and `\r`.
+
+To regenerate them (for example after `fixtures.zip` changes), get the org.json jar with
+`mvn dependency:copy -Dartifact=org.json:json:20201115 -DoutputDirectory=/tmp/orgjson`, then
+reproduce the steps above with a small program on that classpath. Do not regenerate them with
+`RdapJson` itself: that would pin the current behavior instead of org.json's.
