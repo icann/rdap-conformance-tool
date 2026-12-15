@@ -10,10 +10,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.NullNode;
@@ -258,29 +256,34 @@ public class RdapJsonTest {
   }
 
   /**
-   * Differential check of the results-file serialization: RdapJson.toLegacyString must produce
-   * byte-identical output to the former {@code new JSONObject(fileMap).toString(4)}.
+   * Results-file serialization check: RdapJson.toLegacyString(fileMap, 4) must be byte-identical
+   * to the former {@code new JSONObject(fileMap).toString(4)}. {@value #RESULTS_FILE_GOLDEN} is
+   * that org.json 20201115 output for the map below (with JSONObject.NULL in place of NullNode).
    */
   @Test
-  public void toLegacyStringMatchesOrgJsonForResultsFileMap() {
-    Map<String, Object> jackson = resultsFileMap(NullNode::getInstance);
-    Map<String, Object> orgJson = resultsFileMap(() -> JSONObject.NULL);
+  public void toLegacyStringMatchesOrgJsonForResultsFileMap() throws Exception {
+    String expected;
+    try (InputStream in = getClass().getResourceAsStream(RESULTS_FILE_GOLDEN)) {
+      expected = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    }
 
-    assertThat(RdapJson.toLegacyString(jackson, 4)).isEqualTo(new JSONObject(orgJson).toString(4));
+    assertThat(RdapJson.toLegacyString(resultsFileMap(), 4)).isEqualTo(expected);
   }
 
-  private static Map<String, Object> resultsFileMap(Supplier<Object> jsonNull) {
+  private static final String RESULTS_FILE_GOLDEN = "/json/results-file-golden.json";
+
+  private static Map<String, Object> resultsFileMap() {
     List<Map<String, Object>> errors = new ArrayList<>();
     for (int i = 0; i < 3; i++) {
       Map<String, Object> error = new HashMap<>();
       error.put("code", -12300 - i);
       error.put("value", "#/entities/" + i + "/vcardArray:[\"vcard\",[[\"fn\",{},\"text\",\"\u00e9 </x> \\\" \u2028\"]]]");
       error.put("message", "The value for the JSON name value is not a syntactically valid vcardArray.");
-      error.put("receivedHttpStatusCode", i == 0 ? jsonNull.get() : 200 + i);
-      error.put("queriedURI", i == 1 ? jsonNull.get() : "https://example.com/domain/test.example?x=1&y=/");
+      error.put("receivedHttpStatusCode", i == 0 ? NullNode.getInstance() : 200 + i);
+      error.put("queriedURI", i == 1 ? NullNode.getInstance() : "https://example.com/domain/test.example?x=1&y=/");
       error.put("acceptMediaType", "application/rdap+json");
       error.put("httpMethod", "GET");
-      error.put("serverIpAddress", i == 2 ? jsonNull.get() : "2001:db8::1");
+      error.put("serverIpAddress", i == 2 ? NullNode.getInstance() : "2001:db8::1");
       error.put("notes", null);
       errors.add(error);
     }
