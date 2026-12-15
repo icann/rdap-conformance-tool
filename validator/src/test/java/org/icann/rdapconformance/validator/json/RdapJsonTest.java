@@ -4,14 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.NullNode;
 
 public class RdapJsonTest {
 
@@ -250,5 +253,99 @@ public class RdapJsonTest {
     assertThat(RdapJson.asLegacyText(node.get("b"))).isEqualTo("true");
     assertThat(RdapJson.asLegacyText(node.get("n"))).isEqualTo("null");
     assertThat(RdapJson.asLegacyText(node.path("missing"))).isEmpty();
+  }
+
+  private enum Sample { A }
+
+  @Test
+  public void parseAndPointer_EdgeCases_MatchOrgJson() {
+    assertThatThrownBy(() -> RdapJson.parse(null)).isInstanceOf(RdapJsonException.class);
+    assertThatThrownBy(() -> RdapJson.parse("  ")).isInstanceOf(RdapJsonException.class);
+    assertThatThrownBy(() -> RdapJson.parseObject("[1]"))
+        .isInstanceOf(RdapJsonException.class).hasMessage("A JSONObject text must begin with '{'");
+    assertThatThrownBy(() -> RdapJson.parseArray("{}"))
+        .isInstanceOf(RdapJsonException.class).hasMessage("A JSONArray text must start with '['");
+    assertThat(RdapJson.parseArray("[1]").size()).isEqualTo(1);
+
+    JsonNode doc = RdapJson.parse("{\"a\":[1],\"a b\":{\"\":5}}");
+    assertThatThrownBy(() -> RdapJson.query(doc, "/a/-1"))
+        .isInstanceOf(RdapJsonException.class).hasMessage("Error reading value at index position -1");
+    assertThat(RdapJson.query(doc, "#/a%20b/").intValue()).isEqualTo(5);
+    assertThatThrownBy(() -> RdapJson.query(doc, "#/a%20b//"))
+        .isInstanceOf(RdapJsonException.class)
+        .hasMessage("value [5] is not an array or object therefore its key  cannot be resolved");
+    assertThat(RdapJson.optQuery(doc, "/a/0/x")).isNull();
+    assertThat(RdapJson.optQuery(doc, "/a/0").intValue()).isEqualTo(1);
+    assertThat(RdapJson.query(doc, "#")).isSameAs(doc);
+    assertThatThrownBy(() -> RdapJson.query(doc, null)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> RdapJson.query(doc, "a"))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  public void legacyIndentedSerialization_PlainJavaValues_MatchOrgJson() {
+    List<Object> values = new ArrayList<>(java.util.Arrays.asList(
+        null, new int[] {1, 2}, Sample.A, new java.math.BigDecimal("1.000"), "\b\f\r"));
+    assertThat(RdapJson.toLegacyString(values, 0)).isEqualTo("[null,[1,2],\"A\",1,\"\\b\\f\\r\"]");
+    Map<Object, Object> nullKey = new java.util.HashMap<>();
+    nullKey.put(null, 1);
+    assertThatThrownBy(() -> RdapJson.toLegacyString(nullKey, 2)).isInstanceOf(NullPointerException.class);
+  }
+
+  /**
+   * Results-file serialization check: RdapJson.toLegacyString(fileMap, 4) must be byte-identical
+   * to the former {@code new JSONObject(fileMap).toString(4)}. {@value #RESULTS_FILE_GOLDEN} is
+   * that org.json 20201115 output for the map below (with JSONObject.NULL in place of NullNode).
+   */
+  @Test
+  public void toLegacyStringMatchesOrgJsonForResultsFileMap() throws Exception {
+    String expected;
+    try (InputStream in = getClass().getResourceAsStream(RESULTS_FILE_GOLDEN)) {
+      expected = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    }
+
+    assertThat(RdapJson.toLegacyString(resultsFileMap(), 4)).isEqualTo(expected);
+  }
+
+  private static final String RESULTS_FILE_GOLDEN = "/json/results-file-golden.json";
+
+  private static Map<String, Object> resultsFileMap() {
+    List<Map<String, Object>> errors = new ArrayList<>();
+    for (int i = 0; i < 3; i++) {
+      Map<String, Object> error = new HashMap<>();
+      error.put("code", -12300 - i);
+      error.put("value", "#/entities/" + i + "/vcardArray:[\"vcard\",[[\"fn\",{},\"text\",\"\u00e9 </x> \\\" \u2028\"]]]");
+      error.put("message", "The value for the JSON name value is not a syntactically valid vcardArray.");
+      error.put("receivedHttpStatusCode", i == 0 ? NullNode.getInstance() : 200 + i);
+      error.put("queriedURI", i == 1 ? NullNode.getInstance() : "https://example.com/domain/test.example?x=1&y=/");
+      error.put("acceptMediaType", "application/rdap+json");
+      error.put("httpMethod", "GET");
+      error.put("serverIpAddress", i == 2 ? NullNode.getInstance() : "2001:db8::1");
+      error.put("notes", null);
+      errors.add(error);
+    }
+    Map<String, Object> results = new HashMap<>();
+    results.put("error", errors);
+    results.put("warning", new ArrayList<>());
+    results.put("ignore", List.of(-2323, -2345, -2346));
+    results.put("notes", List.of("Developed by ICANN.", "Line with \t tab"));
+
+    Map<String, Object> fileMap = new HashMap<>();
+    fileMap.put("definitionIdentifier", "gTLD Profile Version 1.0");
+    fileMap.put("testedURI", URI.create("https://example.com/domain/test.example"));
+    fileMap.put("testedDate", "2026-12-14T12:00:00.123456Z");
+    fileMap.put("groupOK", List.of("stdRdapDomainLookupValidation", "tigSection_1_8_Validation"));
+    fileMap.put("groupErrorWarning", List.of());
+    fileMap.put("results", results);
+    fileMap.put("gtldRegistrar", true);
+    fileMap.put("gtldRegistry", false);
+    fileMap.put("thinRegistry", false);
+    fileMap.put("rdapProfileFebruary2024", true);
+    fileMap.put("additionalConformanceQueries", false);
+    fileMap.put("noIpv4", false);
+    fileMap.put("noIpv6", true);
+    fileMap.put("conformanceToolVersion", null);
+    fileMap.put("buildDate", "2026-12-14");
+    return fileMap;
   }
 }
